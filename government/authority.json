@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "halifax-authority-draft-v1",
+  "classification": "preliminary research; no action-level legal certification",
+  "asOf": "2026-11-30",
+  "modes": {
+    "realistic": "Municipal powers only after legal, funding and operational review",
+    "integrated": "Hypothetical added coordination only; separate ledgers; no real powers"
+  },
+  "roles": [
+    {
+      "id": "mayor",
+      "responsibility": "strategy and proposal coordination",
+      "canExecute": false
+    },
+    {
+      "id": "council",
+      "responsibility": "hypothetical deliberation, budget and policy decisions",
+      "canExecute": false
+    },
+    {
+      "id": "cao",
+      "responsibility": "implementation planning within adopted authority",
+      "canExecute": false
+    },
+    {
+      "id": "cfo",
+      "responsibility": "financial ledger and affordability review",
+      "canExecute": false
+    },
+    {
+      "id": "auditor",
+      "responsibility": "independent review, separate from proposer",
+      "canExecute": false
+    },
+    {
+      "id": "legal",
+      "responsibility": "statute and authority review",
+      "canExecute": false
+    },
+    {
+      "id": "science",
+      "responsibility": "evidence and model validation",
+      "canExecute": false
+    }
+  ],
+  "register": [
+    {
+      "id": "hrm-budget",
+      "domain": "Municipal budget and expenditures",
+      "authorizer": "HRM Regional Council subject to applicable legislation and delegations",
+      "funder": "HRM separate ledger",
+      "operator": "HRM administration via CAO",
+      "regulator": "Applicable Nova Scotia law",
+      "source": "https://nslegislature.ca/sites/default/files/legc/statutes/halifax%20regional%20municipality%20charter.pdf",
+      "locator": "2008 c.39 ss.34–35, 79A–79B, consolidation labelled 2025-10-03",
+      "status": "action_review_required"
+    },
+    {
+      "id": "hrm-planning",
+      "domain": "Municipal planning strategy and land use",
+      "authorizer": "HRM Council subject to applicable provincial law and approvals",
+      "funder": "HRM or separately identified parties",
+      "operator": "HRM administration",
+      "regulator": "Provincial and applicable municipal authorities",
+      "source": "https://nslegislature.ca/sites/default/files/legc/statutes/halifax%20regional%20municipality%20charter.pdf",
+      "locator": "ss.227–229; verify effective legislation and specific planning instrument",
+      "status": "action_review_required"
+    },
+    {
+      "id": "hrm-transit",
+      "domain": "Municipal bus and ferry services",
+      "authorizer": "HRM Council/delegates; specific authority unverified",
+      "funder": "HRM; transfers separately documented",
+      "operator": "Halifax Transit",
+      "regulator": "Applicable provincial/federal authorities; action-specific review required",
+      "source": "https://nslegislature.ca/sites/default/files/legc/statutes/halifax%20regional%20municipality%20charter.pdf",
+      "locator": "Exact operative authority not yet mapped",
+      "status": "research_required"
+    },
+    {
+      "id": "hrm-facilities",
+      "domain": "Municipal facility assessment planning",
+      "authorizer": "Council/delegates subject to budget and procurement authority",
+      "funder": "HRM separate ledger",
+      "operator": "CAO / responsible municipal unit",
+      "regulator": "Applicable law and municipal policy",
+      "source": "https://nslegislature.ca/sites/default/files/legc/statutes/halifax%20regional%20municipality%20charter.pdf",
+      "locator": "ss.34–35 and 79A–79B; specific policy/delegation unverified",
+      "status": "action_review_required"
+    },
+    {
+      "id": "water",
+      "domain": "Regulated water/wastewater/stormwater",
+      "authorizer": "Halifax Water and applicable regulator; precise approvals depend on action",
+      "funder": "Separate utility ledger",
+      "operator": "Halifax Water",
+      "regulator": "Nova Scotia Regulatory and Appeals Board",
+      "source": "https://nserbt.ca/nsrab/about/about-nova-scotia-regulatory-and-appeals-board",
+      "locator": "Mandate; verify action-specific statute, rate or capital order",
+      "status": "action_review_required"
+    },
+    {
+      "id": "health",
+      "domain": "Healthcare and hospital operations",
+      "authorizer": "Provincial authority and applicable health bodies; exact allocation unverified",
+      "funder": "Province/health bodies; federal transfers distinct",
+      "operator": "Relevant health authority",
+      "regulator": "Applicable provincial/federal law",
+      "source": null,
+      "locator": "Health Authorities Act and service-specific legislation require review",
+      "status": "research_required"
+    },
+    {
+      "id": "education",
+      "domain": "Education",
+      "authorizer": "Provincial authority; exact statutory assignment unverified",
+      "funder": "Province; separate accounts",
+      "operator": "Relevant education authority",
+      "regulator": "Applicable education legislation",
+      "source": null,
+      "locator": "Education Act and relevant instruments require review",
+      "status": "research_required"
+    },
+    {
+      "id": "intergovernmental",
+      "domain": "Federal and provincial resources, income support, housing and other joint programs",
+      "authorizer": "Actual program owner and any required agreement",
+      "funder": "Separate government ledgers",
+      "operator": "Action-specific body",
+      "regulator": "Action-specific authority",
+      "source": null,
+      "locator": "Program and legislation review required",
+      "status": "research_required"
+    }
+  ],
+  "automaticDecisionApproval": false,
+  "realWorldActionAllowed": false
+}
