@@ -172,7 +172,7 @@ def verify_snapshot(wrapper):
     require(set(wrapper)=={"id","state"} and wrapper["id"]==identity(wrapper["state"]),"City snapshot identity mismatch")
     s=wrapper["state"]
     require(s["schemaVersion"]==VERSION and s["classification"]=="historical_observations_not_current_city_state","Unknown snapshot class")
-    require(s["actualLedgerPostings"]==[] and all(v is None for v in s["actualLedgerBalances"].values()),"Observed evidence cannot become actual ledger postings")
+    require(s["actualLedgerPostings"]==[] and s["actualLedgerBalances"]=={k:None for k in PERIMETERS},"Observed evidence cannot become actual ledger postings or lose accounting perimeters")
     require(all(date(f["availableFrom"])<=date(s["cutoff"]) and f["actualLedgerEligible"] is False for f in s["facts"]),"Ineligible or future fact")
     return s
 
@@ -259,7 +259,7 @@ def connect(path, root=ROOT):
     db.executescript(SCHEMA)
     return db
 
-def check_history(db):
+def check_history(db, *, root=ROOT):
     prior=None
     snapshots={}
     known=[]
@@ -268,7 +268,11 @@ def check_history(db):
         require(obj["id"]==rid and previous==prior and seq==len(known)+1 and body==canonical(obj).decode(),"History identity/order mismatch")
         require(event==identity({"seq":seq,"kind":kind,"id":rid,"body":obj,"prior":prior,"storedAt":stored}),"History event hash mismatch")
         if kind=="snapshot":
-            verify_snapshot(obj);snapshots[rid]=obj
+            verify_snapshot(obj)
+            # A recomputed hash chain alone is not proof of historical evidence.
+            # Replay against the exact admitted repository bytes on every audit.
+            require(obj==snapshot(root,obj["state"]["cutoff"]),"Stored snapshot cannot reproduce from accepted repository evidence")
+            snapshots[rid]=obj
         else:
             p=obj["proposal"]
             require(p["snapshotId"] in snapshots,"Unknown prior snapshot")
@@ -281,7 +285,7 @@ def append(db,kind,obj,*,root=ROOT):
     require(kind in ("snapshot","proposal"),"Unknown record type")
     db.execute("BEGIN IMMEDIATE")
     try:
-        history=check_history(db)
+        history=check_history(db,root=root)
         # Reconstruct snapshots directly from pinned bytes; never accept a
         # fabricated observed state even if it has a self-consistent digest.
         if kind=="snapshot":

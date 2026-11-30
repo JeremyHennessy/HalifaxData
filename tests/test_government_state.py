@@ -89,6 +89,31 @@ class GovernmentStateTests(unittest.TestCase):
             with self.assertRaises(ValueError):m.append(db,"snapshot",forged)
             self.assertEqual(m.check_history(db),report);db.close()
             db=m.connect(p);self.assertEqual(m.check_history(db),report);db.close()
+    def test_rehashed_fabricated_snapshot_fails_evidence_replay(self):
+        # Simulate a privileged writer rebuilding a self-consistent event hash.
+        # Ordinary integrity-only checks would accept this altered observation.
+        with tempfile.TemporaryDirectory() as tmp:
+            db=m.connect(Path(tmp)/"state.sqlite")
+            try:
+                fake=copy.deepcopy(self.current)
+                fake["state"]["facts"][0]["rawValue"]="fabricated"
+                fake["id"]=m.identity(fake["state"])
+                stored="2026-11-30T00:00:00+00:00"
+                event=m.identity({"seq":1,"kind":"snapshot","id":fake["id"],"body":fake,"prior":None,"storedAt":stored})
+                db.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?)",(1,"snapshot",fake["id"],m.canonical(fake).decode(),None,event,stored))
+                with self.assertRaisesRegex(ValueError,"Stored snapshot cannot reproduce"):
+                    m.check_history(db)
+                with self.assertRaisesRegex(ValueError,"Stored snapshot cannot reproduce"):
+                    m.append(db,"snapshot",self.current)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM records").fetchone()[0],1)
+            finally:db.close()
+    def test_snapshot_perimeters_are_exact(self):
+        for balances in ({},{"hrm":None},{"hrm":None,"halifax-water":None,"nova-scotia":None,"canada":None,"merged":None}):
+            fake=copy.deepcopy(self.current)
+            fake["state"]["actualLedgerBalances"]=balances
+            fake["id"]=m.identity(fake["state"])
+            with self.assertRaisesRegex(ValueError,"accounting perimeters"):
+                m.verify_snapshot(fake)
     def test_tamper_chain_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=m.connect(Path(tmp)/"state.sqlite")
