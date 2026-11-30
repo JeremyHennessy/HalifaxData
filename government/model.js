@@ -10,3 +10,9 @@ return {modelVersion:"assessment-capacity-v1",classification:"exploratory_arithm
 export function checkDecision({mode,authorityId,registry}){const entry=registry.register.find(x=>x.id===authorityId);return{mode,authorityId,status:"blocked_pending_review",reason:!["realistic","integrated"].includes(mode)?"Unknown mode":!entry?"Unmapped authority":"Action-level legal, fiscal, operational and independent audit review not established",assumedAdditionalAuthority:mode==="integrated",realWorldActionAllowed:false};}
 
 export function verifyMap(m){if(m.mapping.length!==139||new Set(m.mapping.map(x=>x.id)).size!==139||m.collections.length!==26)throw Error("Mapping count mismatch");for(const r of m.mapping){if(!r.departments.length||r.departments.some(d=>!Object.hasOwn(m.departments,d)))throw Error("Unmapped reference: "+r.id);}for(const c of m.collections){if(c.completeSourceCoverage||c.scheduledRefreshConfigured||c.departments.some(d=>!Object.hasOwn(m.departments,d)))throw Error("Invalid collection routing");}return true;}
+
+export function compareAssessmentAlternatives(input){
+ const full=simulateAssessment(input);
+ const specs=[['no_additional_work','No additional assessments',{budgetCents:0,staffCapacity:0}],['half_envelope','Half assumed budget',{budgetCents:Math.floor(input.budgetCents/2)}],['full_envelope','Full assumed budget',{}]];
+ return specs.map(([id,label,changes])=>{const o=id==='full_envelope'?full:simulateAssessment({...input,...changes});return {id,label,assumptions:o.assumptions,result:o.result};});
+}

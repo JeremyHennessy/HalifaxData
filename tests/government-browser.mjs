@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
 
 // Serve only the isolated research preview and the exact public evidence it consumes.
-const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
-for(const id of ['source-references','hrm-facilities','hrm-capital','transit'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
+const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
+for(const id of ['source-references','hrm-facilities','hrm-capital','transit','municipal','municipal-capital','hrm-winter'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
+for(const name of ['context.json','publication-review.json'])paths.push('data/transit-finance/'+name);
 const allowed=new Set(paths);
 const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
 export async function governmentJourneys(browser,out,report){
@@ -35,6 +36,17 @@ export async function governmentJourneys(browser,out,report){
    assert.match(await page.locator('#state').innerText(),/^Historical evidence integrity checks passed/);
    assert.deepEqual(await page.locator('#facts strong').allTextContents(),['96','71% vs 85%','12 projects']);
    assert.equal(await page.locator('#sources tr').count(),139);
+   assert.match(await page.locator('#fiscal-status').innerText(),/11 historical HRM/);
+   assert.equal(await page.locator('#fiscal-year option').count(),11);
+   assert.equal(await page.locator('#fiscal-year').inputValue(),'2023-24');
+   assert.equal(await page.locator('#fiscal-rows tr').count(),23);
+   await page.locator('#fiscal-year').selectOption('2013-14');
+   assert.equal(await page.locator('#fiscal-rows tr').count(),23);
+   assert.equal(await page.locator('#capital-rows tr').count(),9);
+   assert.equal(await page.locator('#transit-money-rows tr').count(),4);
+   assert.equal(await page.locator('#winter-rows tr').count(),2);
+   assert.match(await page.locator('#winter-rows').innerText(),/Not established/);
+   assert.match(await page.locator('#treasury').innerText(),/Current financial position: not established/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'government viewport overflow '+width);
    await page.locator('#search').fill('SI001');
    assert.equal(await page.locator('#sources tr').count(),1);
@@ -47,6 +59,9 @@ export async function governmentJourneys(browser,out,report){
    assert.equal(await page.locator('#sources tr').count(),139);
    await page.locator('#simulate').click();
    assert.match(await page.locator('#result').innerText(),/50 assessments, 46 remaining/);
+   assert.equal(await page.locator('#alternative-results article').count(),3);
+   assert.match(await page.locator('[data-alternative=half_envelope]').innerText(),/25 assessments; 71 remaining/);
+   assert.match(await page.locator('[data-alternative=no_additional_work]').innerText(),/0 assessments; 96 remaining/);
    assert.match(await page.locator('#result').innerText(),/blocked_pending_review/);
    await page.locator('#mode').selectOption('integrated');
    await page.locator('#simulate').click();
@@ -55,6 +70,7 @@ export async function governmentJourneys(browser,out,report){
    await page.locator('#budget').fill('1e3');
    await page.locator('#simulate').click();
    assert.match(await page.locator('#result').innerText(),/CAD amount/);
+   assert.equal(await page.locator('#alternative-results article').count(),0);
    assert.equal((await page.request.get(root+'/package.json')).status(),404);
    report.assertions.push('Government preview '+width+': admitted historical facts, filters, bounded calculation, two fail-closed modes, invalid input, allowlist and responsive width');
   }
@@ -70,7 +86,12 @@ export async function governmentJourneys(browser,out,report){
   assert.match(await mismatch.locator('#state').innerText(),/Preview unavailable: Reference identity mismatch/);
   assert.equal(await mismatch.locator('#facts article').count(),0);
   assert.equal(await mismatch.locator('#simulate').isDisabled(),true);
-  report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display');
+  const missingFinance=await open(768,page=>page.route('**/data/municipal/records.json',route=>route.fulfill({status:404,body:'missing historical data'})));
+  assert.match(await missingFinance.locator('#fiscal-status').innerText(),/^Unavailable/);
+  assert.equal(await missingFinance.locator('#fiscal-year').isDisabled(),true);
+  assert.equal(await missingFinance.locator('#fiscal-rows tr').count(),0);
+  assert.equal(await missingFinance.locator('#capital-rows tr').count(),9);
+  report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display; independent historical Treasury panels and alternatives');
  }finally{
   for(const context of contexts)await context.close();
   await new Promise(resolve=>server.close(resolve));
