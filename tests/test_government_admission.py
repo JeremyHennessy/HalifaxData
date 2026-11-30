@@ -59,7 +59,17 @@ class DistrictStructure(unittest.TestCase):
     def test_valid_structure_does_not_admit(self):
         v=self.runcheck(self.fixture());self.assertEqual(v["districtFeatureCount"],16);self.assertEqual(v["totalVertices"],64)
         self.assertFalse(v["publicationAllowed"]);self.assertFalse(v["modelAdmissionAllowed"]);self.assertFalse(v["topologyValidated"])
-        self.assertNotIn("private",json.dumps(v));self.assertNotIn("Synthetic",json.dumps(v))
+        # Check actual input values rather than the generic synthetic-data disclaimer.
+        report=json.dumps(v)
+        self.assertNotIn('"private"',report)
+        self.assertNotIn("must not emit",report)
+        for feature in self.fixture()["features"]:
+            self.assertNotIn(json.dumps(feature["properties"]["name"]),report)
+        self.assertEqual(v["districtStatistics"],[
+            {"districtNumberCandidate":i,"polygonCount":1,"vertexCount":4}
+            for i in range(1,17)
+        ])
+        self.assertNotIn('"coordinates"',report)
     def test_invalid_identity_and_geometry(self):
         for mode in ("duplicate","missing","open","zero","nonfinite","invalid_type","crs"):
             d=self.fixture()
