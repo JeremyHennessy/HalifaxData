@@ -15,7 +15,7 @@ async function start(){
  $('baseline').textContent=map.baselineCommit;
  const registry=await getContext('source-references');
  const source=registry.bundle??registry;
- if(!Array.isArray(source.references)||source.references.length!==139||!source.references.every((r,i)=>r.id===map.mapping[i].id&&r.titleAsInventory===map.mapping[i].title&&r.officialURL===map.mapping[i].originalURL&&r.inventoryPriority===map.mapping[i].priority))throw Error('Reference identity mismatch');
+ if(!Array.isArray(source.references)||source.references.length!==139||!source.references.every((r,i)=>((r,m)=>r.id===m.id&&r.titleAsInventory===m.title&&r.officialURL===m.originalURL&&r.inventoryPriority===m.priority&&r.jurisdiction===m.jurisdiction&&(r.availabilityNote??null)===(m.availabilityNote??null)&&r.reviewedSubsetAvailable===m.coverageAtFrozenCheckpoint.reviewedSubset&&r.retainedCaptureEvidenceVerified===m.coverageAtFrozenCheckpoint.retainedCapture&&r.normalizedSubsetAvailable===m.coverageAtFrozenCheckpoint.normalizedSubset&&r.publishedSubsetAtCheckpoint===m.coverageAtFrozenCheckpoint.publishedSubset&&r.ongoingRefreshVerified===m.coverageAtFrozenCheckpoint.ongoingRefresh)(r,map.mapping[i])))throw Error('Reference identity mismatch');
  $('source-count').textContent=num(map.mapping.length)+' original references; '+num(map.collections.length)+' reviewed collection entries in repository catalogue. No source refresh configured.';
  const select=$('department');select.append(new Option('All departments',''));
  Object.entries(map.departments).forEach(([key,d])=>select.append(new Option(d.name,key)));

@@ -1,3 +1,4 @@
+import {governmentJourneys} from './government-browser.mjs';
 import {financeJourneys,financeFailures} from './transit-finance-browser.mjs';
 import {sharingJourneys} from './view-sharing-browser.mjs';
 import {transitJourneys,transitFailures} from './transit-browser.mjs';
@@ -16,6 +17,7 @@ async function waitRendered(page){await page.waitForFunction(()=>document.queryS
 const out='artifacts/browser';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});const report={routes:[],errors:[],assertions:[]};
 try{
+ await governmentJourneys(browser,out,report);
  for(const width of [360,768,1440]){
   const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});const page=await context.newPage();
   page.on('pageerror',e=>report.errors.push(e.message));
