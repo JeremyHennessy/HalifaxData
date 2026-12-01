@@ -53,4 +53,4 @@ class StatcanPopulationTests(unittest.TestCase):
         self.assertEqual(calls,[s.METHODS[0]])
         with self.assertRaises(ValueError):s.metadata(b'[{"status":"SUCCESS","status":"FAILED"}]')
         with self.assertRaises(urllib.error.HTTPError):
-            s.NoRedirect().redirect_request(None,None,302,"",None,"https://example.com")
+            s.NoRedirect().redirect_request(__import__("urllib.request",fromlist=["Request"]).Request(s.BASE+s.METHODS[0]),None,302,"",None,"https://example.com")
