@@ -9,7 +9,7 @@ import {cyclePanel} from './policy-cycle.js';
 const $=id=>document.getElementById(id);
 const root=$('content');
 const fetcher=(path,options)=>fetch(new URL('../'+path,import.meta.url),{...options,redirect:'error'});
-const nav=[['briefing','Briefing'],['territory','Territory'],['services','Services'],['money','Treasury'],['delivery','Delivery'],['investigate','Investigation'],['policy','Policy desk'],['assurance','Assurance']];
+const nav=[['briefing','Briefing'],['territory','Territory'],['services','Services'],['money','Treasury'],['delivery','Delivery'],['investigate','Investigate'],['policy','Policy desk'],['assurance','Assurance']];
 let controller,version=0,inspectorVersion=0,returnFocus=null;
 const num=v=>v===null||v===undefined?'Unknown':typeof v==='number'?v.toLocaleString('en-CA'):String(v);
 const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(v/100);
