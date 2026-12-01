@@ -13,7 +13,7 @@ from government import source_admission, transfer_context
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
-    "cityos/lifecycle-model.js","cityos/lifecycle.js","cityos/shell.css",
+    "cityos/lifecycle-model.js","cityos/lifecycle.js","cityos/browser-cycle.js","cityos/shell.css",
     "government/model.js","government/operations-model.js","government/procurement-model.js",
     "government/funding-model.js","government/utility-approval-model.js",
     "app/tenders.js","app/model.js","app/transfers.js","app/budget-tables.js",
@@ -92,7 +92,7 @@ def workbench_assets(root,validated):
     html=html.replace(old,boot).replace("</footer>",'<span><a href="../watchdog.html#/">Original public evidence desk</a></span></footer>')
     assets["cityos/index.html"]=html.encode()
     return {"id":identity,"entry":"cityos/","legacyEntry":"watchdog.html#/","files":hashes,
-            "runtime":"public_static_local_cycle_export","unadmittedResearchPublished":False},assets
+            "runtime":"public_static_browser_cycle_with_local_canonical_replay","unadmittedResearchPublished":False},assets
 def default_entry(legacy):
     # Existing #/ bookmarked routes are preserved in the original document.
     # The default (no fragment) now goes to the new workbench. Explicit legacy

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 export async function publishedCityosJourneys(browser,out,report,root){
  const base=root.replace(/\/$/,'')+'/',origin=new URL(base).origin;
  const manifest=await (await fetch(base+'release.json')).json();
- assert.equal(manifest.workbench.runtime,'public_static_local_cycle_export');
+ assert.equal(manifest.workbench.runtime,'public_static_browser_cycle_with_local_canonical_replay');
  assert.equal(manifest.workbench.unadmittedResearchPublished,false);
  const codePath='workbench/'+manifest.workbench.id+'/';
  const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -23,10 +23,11 @@ export async function publishedCityosJourneys(browser,out,report,root){
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
    await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);
    await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Unadmitted population and district source research is not published/);
-   await nav('policy');assert.match(await page.locator('#content').innerText(),/coordinated Python engine runs locally only/);
-   assert.equal(await page.getByRole('button',{name:'Evaluate government cycle'}).isDisabled(),true);
+   await nav('policy');assert.match(await page.locator('#content').innerText(),/Canonical Python snapshot and history replay remains local/);
+   await page.getByText('Browser scenario engine available; exact retained context checked.').waitFor();
    await page.getByRole('button',{name:'Load synthetic example',exact:true}).click();await page.getByRole('button',{name:'Compare alternatives',exact:true}).click();assert.match(await page.locator('#content').innerText(),/50/);
    if(width===1440){
+    await page.getByRole('button',{name:'Load explicit synthetic assumptions'}).click();await page.getByRole('button',{name:'Evaluate government cycle'}).click();await page.getByText('Browser scenario arithmetic completed. No canonical history or adoption.').waitFor();assert.match(await page.locator('#content').innerText(),/Prospective evaluation protocol/);assert.match(await page.locator('#content').innerText(),/Unknown/);
     await nav('money');await page.getByRole('button',{name:'Verify matched funding windows'}).click();await page.getByText('Historical evidence dossier checked. No actual payment or action established.').waitFor();assert.match(await page.locator('#content').innerText(),/Difference from prior window/);
     await nav('investigate?scope=tenders');await page.locator('#investigation-publisher').selectOption('Halifax Water');await page.getByRole('button',{name:'Search retained records'}).click();await page.getByText(/661 matching record-section occurrences across 33,670/).waitFor({timeout:60000});
     await page.getByRole('button',{name:'Next result block'}).click();await page.getByText(/Showing 251–500/).waitFor({timeout:60000});

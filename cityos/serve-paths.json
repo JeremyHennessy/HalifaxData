@@ -5,6 +5,7 @@
   "app/transfers.js",
   "app/water-approvals.js",
   "app/water-projects.js",
+  "cityos/browser-cycle.js",
   "cityos/catalog.js",
   "cityos/evidence.js",
   "cityos/index.html",

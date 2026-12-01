@@ -1,5 +1,6 @@
 import {cents} from '../government/model.js';
 import {isStatic} from './evidence.js';
+import {browserEvidence,evaluateBrowserCycle} from './browser-cycle.js';
 
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);if(text!=='')n.textContent=String(text);if(cls)n.className=cls;return n;};
 const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n/100);
@@ -9,7 +10,7 @@ function table(headers,rows){const w=el('div','','table-wrap'),t=el('table'),h=e
 function detail(title,data){const d=el('details');d.append(el('summary',title),el('pre',JSON.stringify(data,null,2)));return d;}
 const nextDate=(date,days)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 const roles=['legal','finance','science','audit'],poolIds=['shared_staff_hours','shared_equipment_hours','shared_servicing_review_slots'],departments=['hrm-facilities','hrm-transit','hrm-planning'];
-export function cyclePanel(ctx){
+export function cyclePanel(ctx,opts){
  const panel=section('Coordinated government cycle'),form=el('form'),fields={},output=el('div'),status=el('p','Checking local scenario engine availability…','muted');status.setAttribute('role','status');
  const run=el('button','Evaluate government cycle','primary');run.type='submit';run.disabled=true;
  const example=el('button','Load explicit synthetic assumptions');example.type='button';const exportButton=el('button','Export scenario configuration');exportButton.type='button';
@@ -56,18 +57,25 @@ export function cyclePanel(ctx){
   e.preventDefault();run.disabled=true;output.replaceChildren();status.textContent='Replaying exact offline government engine…';
   try{
    const assumptions=config();
-   const response=await fetch(new URL('api/cycle',import.meta.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(assumptions),signal:ctx.signal,redirect:'error'});
-   const data=await response.json();if(!response.ok)throw Error(data.error??'Scenario rejected.');
+   let data;
+   if(isStatic())data=await evaluateBrowserCycle(assumptions,opts);
+   else{const response=await fetch(new URL('api/cycle',import.meta.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(assumptions),signal:ctx.signal,redirect:'error'});
+   data=await response.json();if(!response.ok)throw Error(data.error??'Scenario rejected.');}
    if(data.persisted!==false||data.summary.realWorldActionAllowed!==false||data.summary.actualDecisionAdopted!==false||data.summary.actualLedgerPostings.length!==0)throw Error('Unexpected actual-action state; result withheld.');
    if(ctx.signal.aborted)return;
    const s=data.summary,b=s.budgetCheck;
-   status.textContent='Read-only engine evaluation completed. No history write or adoption.';
+   status.textContent=isStatic()?'Browser scenario arithmetic completed. No canonical history or adoption.':'Read-only engine evaluation completed. No history write or adoption.';
    output.append(el('h3','Coordinated comparison'),table(['Budget check','Hypothetical value'],[['Shared assumed envelope',money(b.assumedSharedEnvelopeCents)],['Requested envelopes',money(b.requestedDepartmentEnvelopesCents)],['Envelope shortfall',money(b.envelopeShortfallCents)],['Fictional review',s.fictionalReview.status],['Fictional ballot',s.fictionalBallot?.status??'Not requested'],['Shared resource status',s.resourceCheck]]),el('h3','Prospective evaluation protocol'),table(['Metric','AI Halifax conditional bounds','No-additional-program bounds','Real Halifax'],s.prospectiveMetrics.map(m=>[m.metricId,m.aiHalifaxConditional.lower+'–'+m.aiHalifaxConditional.upper,m.noAdditionalProgramConditional.lower+'–'+m.noAdditionalProgramConditional.upper,'Unknown'])),el('h3','Resource checks'),table(['Pool','Assumed capacity','Known demand lower bound','Exact assumed demand','Status'],data.resources.map(r=>[r.poolId,r.assumedCapacity,r.knownAssumedDemandLowerBound,r.exactAssumedDemand,r.status])),el('p','Common model horizon and actual capacity remain unverified. No actual independent review, funding or outcome is established.','notice'),detail('Exact departmental alternatives and assumptions',data.departments),detail('Replay identity and complete result',s),detail('Submitted synthetic configuration',assumptions));
+   if(isStatic())output.append(detail('Retained evidence and browser limits',{evidence:data.retainedEvidence,context:data.historicalContext,limits:data.limitations}));
   }catch(e){if(!ctx.signal.aborted){status.textContent='Scenario unavailable or rejected.';output.append(el('p',e.message,'notice'));}}
   finally{if(!ctx.signal.aborted)run.disabled=false;}
  });
  const actions=el('div','','toolbar');actions.append(example,exportButton,run);form.append(...groups,actions);panel.append(el('p','Uses the existing offline Python cycle through an explicit same-origin loopback bridge. No private database is opened. Blank shared resources are unknown. Fictional review and votes cannot establish independent or legal approval.'),status,form,output);
- if(isStatic()){status.textContent='Public static release: coordinated Python engine runs locally only. Export the scenario configuration; no hosted execution or fake results.';panel.append(el('p','Run the exported configuration in a trusted repository checkout: python3 -m government.cycle < halifax-hypothetical-cycle.json. The facility comparison above runs directly in this browser.','notice'));return panel;}
+ if(isStatic()){
+  status.textContent='Checking exact retained scenario context…';
+  panel.append(el('p','The public workbench evaluates conditional arithmetic in the browser. Canonical Python snapshot and history replay remains local: python3 -m government.cycle < halifax-hypothetical-cycle.json. Browser results are not stored canonical decisions.','notice'));
+  browserEvidence(opts).then(()=>{if(!ctx.signal.aborted){run.disabled=false;status.textContent='Browser scenario engine available; exact retained context checked.';}}).catch(()=>{if(!ctx.signal.aborted)status.textContent='Required retained scenario evidence unavailable. Browser evaluation blocked.';});return panel;
+ }
  fetch(new URL('api/capabilities',import.meta.url),{signal:ctx.signal,redirect:'error'}).then(r=>r.ok?r.json():Promise.reject(Error('unavailable'))).then(v=>{if(ctx.signal.aborted)return;if(v.mode!=='local_read_only'||v.realWorldActionAllowed!==false||v.persisted!==false)throw Error('unsafe');run.disabled=false;status.textContent='Local read-only engine available. Declare explicit hypothetical assumptions.';}).catch(()=>{if(!ctx.signal.aborted)status.textContent='Local engine unavailable in this host. Export a configuration for the existing offline runner; no fake results.';});
  return panel;
 }
