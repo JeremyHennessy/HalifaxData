@@ -1,0 +1,27 @@
+name: CityOS live smoke diagnostic (no deployment)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  live-smoke:
+    if: github.head_ref == 'diagnostic/cityos-live-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - run: node diagnostics/cityos-live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cityos-live-smoke-evidence
+          path: artifacts/cityos-live
+          if-no-files-found: warn
+          retention-days: 14
