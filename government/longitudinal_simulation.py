@@ -191,6 +191,28 @@ def validate_result(r):
             if previous is not None:state.require(x["startInclusive"]==previous["endExclusive"],"Noncontiguous trajectory")
             prior=x["periodId"];previous=x
         state.require(world["head"]==prior,"Trajectory head mismatch")
+    # Hash chains detect accidental byte drift, not a self-consistent rewrite.
+    # Replay the frozen synthetic parameters and require the exact modeled worlds.
+    # This does not independently authenticate the historical facility cohort,
+    # snapshot identity, source commit or actual municipal outcomes.
+    initial=cycle.exact_keys(r["initialState"],("facilityRemaining","transitOnTime","housingEligible"),"trajectory initial state")
+    state.integer(initial["facilityRemaining"],0,1_000_000)
+    state.require(type(initial["transitOnTime"]) is int and initial["transitOnTime"]==p["mobility"]["onTime"] and
+                  type(initial["housingEligible"]) is int and initial["housingEligible"]==p["housing"]["eligibleUnits"],
+                  "Trajectory initial state disagrees with profile")
+    start=state.date(p["window"]["startInclusive"])
+    state.require(annual_end(start)==state.date(p["window"]["endExclusive"]),"First window must be one calendar year")
+    first_rows=portfolio_rows(initial,p,p["weights"])
+    eligible=[x for x in first_rows if x["eligible"]]
+    zero=next(x for x in first_rows if tuple(x["alternativeIds"][d] for d in DEPTS)==BASELINE)
+    baseline={"consideredPortfolio":min(eligible,key=one.rank) if eligible else zero,
+              "decision":{"simulatedDecisionAdopted":bool(eligible)}}
+    for name in WORLDS:
+        expected=run_world(name,p,t,initial,start,first_rows,baseline)
+        state.require(state.canonical(r["worlds"][name])==state.canonical(expected),"Trajectory semantic replay mismatch")
+    expected_checks={"firstPeriodAll27Matched":True,"annualBudgetAndStockConservation":True,"trajectoryStockConservation":True,
+                     "portfoliosEvaluated":27*t["periods"]*len(WORLDS),"policyUsesOnlyPriorModeledState":True}
+    state.require(state.canonical(r["checks"])==state.canonical(expected_checks),"Trajectory check claims mismatch")
     return r
 
 def public_projection(root=state.ROOT):

@@ -71,4 +71,28 @@ class LongitudinalSimulationTests(unittest.TestCase):
         altered["trajectoryId"]=state.identity({k:v for k,v in altered.items() if k!="trajectoryId"})
         with self.assertRaisesRegex(ValueError,"Broken trajectory chain"):l.validate_result(altered)
 
+    def test_rehashed_semantic_rewrite_rejected(self):
+        altered=copy.deepcopy(self.r)
+        altered["worlds"]["adaptive"]["summary"]["supportedHousingCompletions"]+=1
+        altered["trajectoryId"]=state.identity({k:v for k,v in altered.items() if k!="trajectoryId"})
+        with self.assertRaisesRegex(ValueError,"Trajectory semantic replay mismatch"):
+            l.validate_result(altered)
+        altered=copy.deepcopy(self.r)
+        world=altered["worlds"]["fixed"]
+        world["periods"][0]["closingState"]["facilityRemaining"]+=1
+        prior=None
+        for period in world["periods"]:
+            period["previousPeriodId"]=prior
+            period["periodId"]=state.identity({k:v for k,v in period.items() if k!="periodId"})
+            prior=period["periodId"]
+        world["head"]=prior
+        altered["trajectoryId"]=state.identity({k:v for k,v in altered.items() if k!="trajectoryId"})
+        with self.assertRaisesRegex(ValueError,"Trajectory semantic replay mismatch"):
+            l.validate_result(altered)
+        altered=copy.deepcopy(self.r)
+        altered["checks"]["portfoliosEvaluated"]=406
+        altered["trajectoryId"]=state.identity({k:v for k,v in altered.items() if k!="trajectoryId"})
+        with self.assertRaisesRegex(ValueError,"Trajectory check claims mismatch"):
+            l.validate_result(altered)
+
 if __name__=="__main__":unittest.main()
