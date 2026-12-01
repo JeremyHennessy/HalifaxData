@@ -163,6 +163,41 @@ export async function loadCitywideExperiment(opts,first){
  }
  return r;
 }
+export async function loadCitywideFrontier(opts,citywide){
+ const r=isStatic()?(await publishedContext()).citywideFrontier:
+   await fetch(new URL('api/citywide-frontier',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Citywide frontier unavailable');return x.json();});
+ check(r?.schemaVersion==='public-citywide-frontier-v1'&&r.classification==='synthetic_program_balance_not_actual_policy_or_geographic_equity'&&r.citywideId===citywide.citywideId&&r.baselineDecisionId===citywide.baselineDecisionId&&r.snapshotId===citywide.snapshotId&&r.cutoff===citywide.cutoff&&r.cutoff<=opts.cutoff,'Frontier identity mismatch');
+ check(r.routineHumanReviewRequired===false&&r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.geographicFairnessMeasured===false&&r.persisted===false,'Frontier scope mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {frontierId,...body}=r,encoded=canonical(body);
+ check(/^[\x00-\x7f]*$/.test(encoded)&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))===frontierId&&canonical(r.baseline)===canonical(citywide),'Frontier baseline or hash mismatch');
+ check(Object.keys(r.worlds).sort().join(',')==='integrated,realistic','Frontier world scope mismatch');
+ const p=citywide.profile;
+ const sums=(a,k)=>a.reduce((n,x)=>n+x[k],0);
+ function selection(v){
+  check(v.selected.map(x=>x.domain).join(',')===citywide.programDomains.join(',')&&v.selected.every(x=>x.eligible===true),'Frontier program scope mismatch');
+  const a=v.selected,bp=a.filter(x=>x.modeledNeed>0).map(x=>x.attainmentBp);
+  check(a.every(x=>x.attainmentBp===(x.modeledNeed?Math.floor(Math.min(x.completed,x.modeledNeed)*10000/x.modeledNeed):0)&&Number.isSafeInteger(x.completed)&&x.completed>=0&&x.completed<=x.attempts),'Frontier outcome mismatch');
+  check(v.minimumPositiveNeedAttainmentBp===(bp.length?Math.min(...bp):null)&&v.unservedPositiveNeedDomains===bp.filter(x=>x===0).length&&v.positiveNeedDomains===bp.length&&v.housingCompletions===a.find(x=>x.domain==='planning').completed,'Frontier balance mismatch');
+  check(v.weightedAttainment===a.reduce((n,x)=>n+x.attainmentBp*p.weights[x.domain],0)&&v.reservedCents===sums(a,'reservedCents')&&v.allocatedCents===sums(a,'allocatedCents')&&v.allocatedCents<=v.reservedCents&&v.reservedCents<=p.budgetCents,'Frontier objective or budget mismatch');
+  for(const [pool,cap] of Object.entries(p.resourceCapacities))check(Number.isSafeInteger(cap)&&v.resources[pool]===a.reduce((n,x)=>n+x.resourceDemands[pool],0)&&v.resources[pool]<=cap,'Frontier resource mismatch');
+ }
+ for(const [mode,w] of Object.entries(r.worlds)){
+  const baseline=citywide.worlds[mode];check(w.mode===mode&&w.portfoliosEvaluated===59049&&w.eligiblePortfolios===baseline.eligiblePortfolios&&w.objectiveDenominator===baseline.objective.denominator,'Frontier search identity mismatch');
+  if(!w.eligiblePortfolios){check(w.weightedOptimum===null&&w.balancedOptimum===null&&w.housingFloors.every(x=>x.best===null&&x.eligiblePortfolios===0),'Deferred frontier mismatch');continue;}
+  selection(w.weightedOptimum);selection(w.balancedOptimum);
+  check(canonical(w.weightedOptimum.selected)===canonical(baseline.selected)&&w.weightedOptimum.weightedAttainment===baseline.objective.weightedAttainment&&w.balancedOptimum.weightedAttainment<=w.weightedOptimum.weightedAttainment&&w.weightedAttainmentLossForBalance===w.weightedOptimum.weightedAttainment-w.balancedOptimum.weightedAttainment,'Frontier weighted optimum mismatch');
+  check(w.balancedOptimum.minimumPositiveNeedAttainmentBp>=w.weightedOptimum.minimumPositiveNeedAttainmentBp,'Balanced minimum mismatch');
+  let previous=-1,priorCount=w.eligiblePortfolios;
+  for(const f of w.housingFloors){check(Number.isSafeInteger(f.minimumHousingCompletions)&&f.minimumHousingCompletions>previous&&f.eligiblePortfolios<=priorCount&&f.eligiblePortfolios>=0,'Housing floor sequence mismatch');
+   if(f.best){selection(f.best);check(f.eligiblePortfolios>0&&f.best.housingCompletions>=f.minimumHousingCompletions&&f.weightedAttainmentLoss===w.weightedOptimum.weightedAttainment-f.best.weightedAttainment&&f.weightedAttainmentLoss>=0,'Housing floor optimum mismatch');}
+   else check(f.eligiblePortfolios===0&&f.weightedAttainmentLoss===null,'Infeasible housing floor mismatch');
+   previous=f.minimumHousingCompletions;priorCount=f.eligiblePortfolios;
+  }
+  check(w.housingFloors[0].minimumHousingCompletions===0&&w.housingFloors[0].eligiblePortfolios===w.eligiblePortfolios&&canonical(w.housingFloors[0].best)===canonical(w.weightedOptimum),'Zero-floor parity mismatch');
+ }
+ return r;
+}
 export async function loadLongitudinalExperiment(opts,first){
  const r=isStatic()?(await publishedContext()).longitudinalExperiment:
    await fetch(new URL('api/longitudinal-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local longitudinal experiment unavailable');return x.json();});

@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -226,6 +226,23 @@ function autonomousPanel(ctx){
      table(['Oversight function','Automatic check'],Object.entries(w.oversight)),disclose('Program scope, constraints and synthetic assumptions',{world:w,profile:v.profile}));co.append(detail);
    }
    co.append(note('These are within-program completion proxies, not a measured quality-of-life index. Integrated mode changes modeled planning capacity only; it confers no real authority.'),disclose('City-wide receipt and exact evidence identities',{citywideId:v.citywideId,baselineDecisionId:v.baselineDecisionId,snapshotId:v.snapshotId,limitations:v.limitations}));
+   const frontier=section('Balanced program priorities','Compare the weighted optimum, worst-served program and housing commitments'),fs=status('Checking exact policy trade-offs…'),fo=el('div');frontier.append(fs,fo);citywide.append(frontier);
+   loadCitywideFrontier(context(ctx),v).then(f=>{
+    if(!active(ctx))return;
+    fs.textContent='Balanced policy comparison: exact portfolio trade-offs verified';
+    const pct=(value,denom)=>value===null?'Unknown':(100*value/denom).toFixed(2)+'%';
+    fo.append(note('Separate synthetic comparison only. Max-min serves the worst-served positive-need program first, then maximizes the existing weighted score. It is not measured resident or geographic equity.'));
+    for(const [k,label] of Object.entries(modes)){
+     const w=f.worlds[k],d=el('details');d.append(el('summary',label+' · balance and housing floors'));if(k==='realistic')d.open=true;
+     if(w.weightedOptimum&&w.balancedOptimum){
+      d.append(table(['Policy rule','Housing completions','Lowest program attainment','Weighted attainment','Allocated capacity'],[['Original weighted optimum',w.weightedOptimum],['Balanced max-min',w.balancedOptimum]].map(([name,x])=>[name,num(x.housingCompletions),pct(x.minimumPositiveNeedAttainmentBp,10000),pct(x.weightedAttainment,w.objectiveDenominator),money(x.allocatedCents)])),
+       table(['Minimum housing completions','Eligible portfolios','Best weighted attainment','Allocation'],w.housingFloors.map(x=>[num(x.minimumHousingCompletions),num(x.eligiblePortfolios),x.best?pct(x.best.weightedAttainment,w.objectiveDenominator):'Infeasible',x.best?money(x.best.allocatedCents):'Unknown'])),
+       table(['Balanced program','Modeled output','Target attainment'],w.balancedOptimum.selected.map(x=>[labels[x.domain],num(x.completed)+' '+x.unit,pct(x.attainmentBp,10000)])));
+     }else d.append(note('No feasible portfolio under these exact constraints.'));
+     fo.append(d);
+    }
+    fo.append(disclose('Exact frontier identity and comparison limitations',{frontierId:f.frontierId,citywideId:f.citywideId,limitations:f.limitations}));
+   }).catch(()=>{if(active(ctx)){fs.textContent='Balanced policy comparison unavailable.';fo.append(note('No new policy trade-off is inferred.'));}});
   }).catch(()=>{if(active(ctx)){cs.textContent='City-wide experiment unavailable.';co.append(note('No city-wide outcome is inferred when verification fails.'));}});
   const trajectory=section('Multi-year simulated city','Adaptive policy, fixed policy and no-program comparator'),ts=status('Checking exact longitudinal trajectories…'),to=el('div');trajectory.append(ts,to);s.append(trajectory);
   loadLongitudinalExperiment(context(ctx),r).then(v=>{
