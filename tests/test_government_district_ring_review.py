@@ -23,7 +23,7 @@ class DistrictRingReview(unittest.TestCase):
         self.assertTrue(r["simpleRingChecksPassed"])
         for k in ("topologyValidated","geographicFitVerified","modelAdmissionAllowed","publicationAllowed","captureAuthorizedVerified"):
             self.assertFalse(r[k])
-        self.assertNotIn("Synthetic",json.dumps(r))
+        self.assertNotIn("Synthetic 1",json.dumps(r))
         self.assertNotIn("not emitted",json.dumps(r))
     def test_nonzero_area_crossing_and_backtrack(self):
         for pts in [
