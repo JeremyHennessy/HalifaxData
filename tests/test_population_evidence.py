@@ -26,6 +26,25 @@ class QualifiedPopulationEvidence(unittest.TestCase):
         self.assertFalse(r["predictiveModelAdmissionAllowed"]);self.assertFalse(r["realWorldActionAllowed"])
         self.assertEqual(r["projectionId"],state.identity({k:v for k,v in r.items() if k!="projectionId"}))
 
+    def test_publisher_integral_decimal_token_is_not_fractional_person_count(self):
+        import json
+        from decimal import Decimal
+        outcome=json.loads(self.files["attempts/"+self.result["attemptId"]+"/outcome.json"])
+        capture=outcome["capture"]
+        path="raw/"+capture["rawSha256"][source.METHODS[2]]+".json"
+        doc=json.loads(self.files[path],parse_float=Decimal)
+        self.assertTrue(all(type(x["value"]) is Decimal and x["value"]==x["value"].to_integral_value()
+                            for x in doc[0]["object"]["vectorDataPoint"]))
+        # Change the source token to a fractional value and rebind only the
+        # raw digest; the independent extractor must refuse the numeric value.
+        original=self.files[path]
+        target=str(doc[0]["object"]["vectorDataPoint"][0]["value"]).encode()
+        changed=original.replace(b'"value":'+target,b'"value":'+str(doc[0]["object"]["vectorDataPoint"][0]["value"]+Decimal("0.5")).encode(),1)
+        self.assertNotEqual(original,changed)
+        digest=state.digest(changed);bad=copy.deepcopy(capture);bad["rawSha256"][source.METHODS[2]]=digest
+        with self.assertRaisesRegex(ValueError,"Invalid raw person count"):
+            p.second_extract({**self.files,"raw/"+digest+".json":changed},bad)
+
     def test_raw_byte_and_outcome_tamper_rejected(self):
         raw=next(k for k in self.files if k.startswith("raw/"))
         bad={**self.files,raw:self.files[raw]+b" "}

@@ -1,5 +1,6 @@
 """Qualify an exact archived public aggregate capture without new source access."""
 import json
+from decimal import Decimal
 from pathlib import Path
 import re
 from government import city_state as state, statcan_journal as journal, statcan_population as source
@@ -46,7 +47,7 @@ def second_extract(files,capture):
     for name,digest in capture["rawSha256"].items():
         raw=files["raw/"+digest+".json"]
         need(state.digest(raw)==digest,"Raw SHA-256 mismatch")
-        doc=json.loads(raw)
+        doc=json.loads(raw,parse_float=Decimal)
         need(type(doc) is list and len(doc)==1 and doc[0]["status"]=="SUCCESS","Source response unsuccessful")
         o=doc[0]["object"];need(str(o["productId"])==str(source.PID) and o["responseStatusCode"]==0,"Wrong source product")
         objects[name]=o
@@ -68,7 +69,9 @@ def second_extract(files,capture):
              and x["refPer2"]==x["refPerRaw2"]=="" and x["scalarFactorCode"]==x["decimals"]==x["securityLevelCode"]==0
              and x["statusCode"]==0 and x["symbolCode"]==0 and x["frequencyCode"]==12,
              "Only unflagged July 1 annual integer person observations admitted")
-        persons=x["value"];need(type(persons) is int and 0<persons<=100_000_000,"Invalid raw person count")
+        value=x["value"]
+        need(type(value) in (int,Decimal) and Decimal(value).is_finite() and Decimal(value)==Decimal(value).to_integral_value() and 0<value<=100_000_000,"Invalid raw person count")
+        persons=int(value)
         rows.append({"referenceDate":date.isoformat(),"persons":persons,"releaseTimeAsReported":x["releaseTime"],
                      "sourceRefPer":x["refPer"],"sourceRefPerRaw":x["refPerRaw"],"statusCode":x["statusCode"],"symbolCode":x["symbolCode"]})
     rows.sort(key=lambda x:x["referenceDate"])
