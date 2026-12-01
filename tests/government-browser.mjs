@@ -3,9 +3,10 @@ import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
 
 // Serve only the isolated research preview and the exact public evidence it consumes.
-const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','government/operations.js','government/operations-model.js','app/hrm-audits.js','app/water-projects.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
+const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','government/operations.js','government/operations-model.js','government/procurement.js','government/procurement-model.js','app/hrm-audits.js','app/water-projects.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
 for(const id of ['source-references','hrm-facilities','hrm-capital','transit','municipal','municipal-capital','hrm-winter','hrm-audits','water-projects'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
 for(const name of ['context.json','publication-review.json'])paths.push('data/transit-finance/'+name);
+for(const name of ['tender-index.json','publication-review.json',...Array.from({length:34},(_,i)=>'tenders-'+String(i).padStart(3,'0')+'.json')])paths.push('data/tenders/'+name);
 const allowed=new Set(paths);
 const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
 export async function governmentJourneys(browser,out,report){
@@ -73,6 +74,23 @@ export async function governmentJourneys(browser,out,report){
    await page.locator('#mode').selectOption('integrated');
    await page.locator('#simulate').click();
    assert.match(await page.locator('#result').innerText(),/blocked_pending_review/);
+   assert.match(await page.locator('#procurement-status').innerText(),/^Not loaded/);
+   assert.equal(await page.locator('#procurement-rows tr').count(),0);
+   if(width!==768){
+    await page.locator('#procurement-load').click();
+    await page.waitForFunction(()=>!document.querySelector('#procurement-load').disabled,{},{timeout:60000});
+    assert.match(await page.locator('#procurement-status').innerText(),/33,670 observations verified across 34/);
+    assert.equal(await page.locator('#procurement-summary tr').count(),3);
+    assert.match(await page.locator('#procurement-page').innerText(),/3,880 observations/);
+    await page.locator('#procurement-label').selectOption('Halifax Regional Municipality');
+    await page.locator('#procurement-year').selectOption('2026');
+    assert.match(await page.locator('#procurement-page').innerText(),/209 observations/);
+    assert.equal(await page.locator('#procurement-rows tr').count(),25);
+    await page.locator('#procurement-next').click();
+    assert.match(await page.locator('#procurement-page').innerText(),/page 2 of 9/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'procurement viewport overflow '+width);
+    report.assertions.push('Government procurement '+width+': exact label/year/pagination and complete retained snapshot');
+   }
    await page.screenshot({path:out+'/government-'+width+'.png',fullPage:true});
    await page.locator('#budget').fill('1e3');
    await page.locator('#simulate').click();
@@ -109,6 +127,15 @@ export async function governmentJourneys(browser,out,report){
   assert.match(await alteredAudit.locator('#audit-queue-status').innerText(),/^Unavailable/);
   assert.equal(await alteredAudit.locator('#audit-question-rows tr').count(),0);
   assert.equal(await alteredAudit.locator('#water-group-rows tr').count(),2);
+  const missingTender=await open(768,page=>page.route('**/data/tenders/tenders-033.json',route=>route.fulfill({status:404,body:'test missing shard'})));
+  await missingTender.locator('#procurement-load').click();
+  await missingTender.waitForFunction(()=>!document.querySelector('#procurement-load').disabled,{},{timeout:60000});
+  assert.match(await missingTender.locator('#procurement-status').innerText(),/^Unavailable/);
+  assert.equal(await missingTender.locator('#procurement-summary tr').count(),0);
+  assert.equal(await missingTender.locator('#procurement-rows tr').count(),0);
+  assert.equal(await missingTender.locator('#procurement-label').isDisabled(),true);
+  assert.equal(await missingTender.locator('#audit-question-rows tr').count(),18);
+  report.assertions.push('Government procurement: missing final shard rejects all partial results');
   report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display; independent historical Treasury panels and alternatives');
  }finally{
   for(const context of contexts)await context.close();

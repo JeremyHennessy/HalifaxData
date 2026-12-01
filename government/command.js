@@ -5,6 +5,7 @@ import {getContext} from '../app/source-references.js';
 import {cents,simulateAssessment,checkDecision,verifyMap,compareAssessmentAlternatives} from './model.js';
 import {initTreasury} from './treasury.js';
 import {initHistoricalOperations} from './operations.js';
+import {initProcurement} from './procurement.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const num=n=>Number(n).toLocaleString('en-CA');
@@ -30,6 +31,7 @@ async function start(){
  for(const c of map.collections){const item=el('li',c.title+' — '+num(c.count)+' '+c.countUnit+' (review '+c.reviewedOn+')');const a=el('a',' Evidence');a.href='index.html'+c.route;item.append(a);$('collections').append(item);}
  const treasury=initTreasury();
  const operations=initHistoricalOperations();
+ initProcurement();
  const loaded=await Promise.allSettled([getFacilities(),getTransit(),getCapital()]);
  const root=$('facts');let facility=null;
  for(const [i,r] of loaded.entries()){if(r.status!=='fulfilled'){fact(root,['Facilities','Transit','Capital'][i],'Unavailable','Evidence integrity gate failed; no zero substituted.',null);continue;}const b=r.value.bundle;
