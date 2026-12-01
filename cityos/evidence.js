@@ -1,0 +1,78 @@
+import {CATALOG,entry} from './catalog.js';
+import {verifiedJSON,validateTenderIndex,validateTenderShard} from '../app/tenders.js';
+const check=(ok,msg)=>{if(!ok)throw Error(msg);};
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+export function available(e,cutoff){check(typeof cutoff==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(cutoff)&&!Number.isNaN(Date.parse(cutoff))&&new Date(cutoff).toISOString().slice(0,10)===cutoff,'Valid evidence date required');return e.reviewedOn<cutoff;}
+async function exact(path,blob,size,{signal,fetcher=fetch}){
+ check(Number.isSafeInteger(size)&&size>0&&size<=2000000,'Retained file size outside bound');
+ const r=await fetcher(path,{signal,cache:'no-cache',redirect:'error'});
+ check(r.ok,'Retained file unavailable');
+ const reader=r.body?.getReader();check(reader,'Retained file stream unavailable');
+ const bytes=new Uint8Array(size);let offset=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;check(offset+value.length<=size,'Retained file size mismatch');bytes.set(value,offset);offset+=value.length;}}
+ catch(e){await reader.cancel().catch(()=>{});throw e;}finally{reader.releaseLock();}
+ check(offset===size,'Retained file size mismatch');
+ const prefix=new TextEncoder().encode('blob '+size+'\0'),git=new Uint8Array(prefix.length+size);git.set(prefix);git.set(bytes,prefix.length);
+ check(hex(await crypto.subtle.digest('SHA-1',git))===blob,'Retained Git blob mismatch');
+ return {json:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),sha256:hex(await crypto.subtle.digest('SHA-256',bytes))};
+}
+const cache=new Map();
+export async function loadEvidence(id,{cutoff='2026-11-30',signal,fetcher=fetch}={}){
+ const e=entry(id);check(e&&available(e,cutoff),'Evidence unavailable at selected cutoff');
+ if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+ if(fetcher===fetch&&cache.has(id))return cache.get(id);
+ const r=await exact(e.reviewPath,e.receiptGitBlob,e.receiptBytes,{signal,fetcher}),receipt=r.json;
+ check(receipt.status==='accepted'&&receipt.reviewedOn===e.reviewedOn&&typeof receipt.evidenceId==='string','Receipt identity mismatch');
+ const b=await exact(e.path,e.artifactGitBlob,e.artifactBytes,{signal,fetcher});
+ check((id==='tenders'?receipt.indexSha256:receipt.bundleSha256)===b.sha256,'Receipt artifact binding mismatch');
+ if(id==='tenders')validateTenderIndex(b.json);
+ const out={entry:e,receipt,bundle:b.json,receiptSha256:r.sha256,artifactSha256:b.sha256};
+ if(fetcher===fetch){cache.set(id,out);if(cache.size>8)cache.delete(cache.keys().next().value);}
+ return out;
+}
+export function recordsFor(doc,section){
+ check(doc.entry.id!=='tenders'&&doc.entry.sections.includes(section),'Invalid retained record section');
+ if(section==='@')return [doc.bundle];
+ if(section==='orders[].records')return doc.bundle.orders.flatMap(o=>o.records.map(r=>({...r,retainedParentOrderId:o.id})));
+ const rows=doc.bundle[section];check(Array.isArray(rows),'Missing retained record section');return rows;
+}
+export const normalize=x=>String(x??'').normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+export function matching(row,q){const s=normalize(JSON.stringify(row));return normalize(q).trim().split(/\s+/).filter(Boolean).every(w=>s.includes(w));}
+export function recordTitle(r,i=0){
+ if(r===null||typeof r!=='object')return String(r??'Not reported');
+ const k=['title','titleAsInventory','projectNameAsReported','institutionAsReported','supplierLabel','label','sourceLabel','municipalityLabel','sourceMunicipalityLabel','measureAsReported','appropriatedEntityAsReported','tenderId','auditTitle','programLabel','id','observationId'].find(k=>typeof r[k]==='string'&&r[k]);
+ const period=r.fiscalYearLabel??r.yearAsReported??r.fiscalYear??r.sourcePeriodLabel??r.periodLabel;
+ return (k?r[k]:'Source record '+(i+1))+(period?' · '+period:'');
+}
+export const recordId=(r,i)=>String(r?.id??r?.observationId??r?.sourceRowId??('section-row-'+(i+1)));
+export function preview(r){if(r===null||typeof r!=='object')return String(r??'Not reported');const keys=['stage','financialBasis','statusAsReported','availability','presence','unit','currency','rawValue','reportedAmount','value','count','facilityCount','offloadCount','withinThresholdPercent','publisherEntityLabel','fiscalYearLabel','sourceRowId','projectNumberAsReported'];return keys.filter(k=>Object.hasOwn(r,k)&&(r[k]===null||typeof r[k]!=='object')).slice(0,5).map(k=>k+': '+(r[k]??'Unknown')).join(' · ')||Object.entries(r).filter(([k,v])=>!['id','title'].includes(k)&&typeof v==='string').slice(0,3).map(([k,v])=>k+': '+v.slice(0,100)).join(' · ')||'Inspect original fields';}
+export async function tenderScan(doc,{signal,fetcher=fetch,onProgress=()=>{},visit}={}){
+ check(doc.entry.id==='tenders','Exact tender index required');const index=validateTenderIndex(doc.bundle);let count=0;const ids=new Set(),sources=new Set();
+ for(const [i,s] of index.shards.entries()){
+  if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+  const body=await verifiedJSON('data/tenders/'+s.path,s.sha256,s.bytes,signal,fetcher);
+  for(const r of validateTenderShard(body,s.records)){check(!ids.has(r.id)&&!sources.has(r.sourceRowId),'Duplicate retained source row');ids.add(r.id);sources.add(r.sourceRowId);visit(r,count++);}
+  onProgress(i+1,index.shards.length);
+ }
+ check(count===index.recordCount,'Incomplete tender snapshot');return count;
+}
+export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onProgress=()=>{},limit=250,publisher='',year=''}){
+ check(typeof query==='string'&&query.length<=160&&Array.isArray(ids)&&ids.length>0&&ids.length<=CATALOG.length&&new Set(ids).size===ids.length,'Invalid search scope');
+ check(Number.isInteger(limit)&&limit>=1&&limit<=500&&(!year||/^\d{4}$/.test(year)),'Invalid result bound or year');
+ const hits=[],errors=[],withheld=[];let total=0,scanned=0;
+ for(const id of ids){
+  if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+  const e=entry(id);check(e,'Unknown projection');
+  if(!available(e,cutoff)){withheld.push(id);continue;}
+  try{
+   const doc=await loadEvidence(id,{cutoff,signal,fetcher}),local=[];let n=0,seen=0;
+   const visit=(row,section,i)=>{seen++;if(id==='tenders'&&((publisher&&row.publisherEntityLabel!==publisher)||(year&&!row.dateFields.awarded_date?.startsWith(year+'-'))))return;if(!matching(row,query))return;n++;if(local.length<limit)local.push({entryId:id,section,index:i,id:recordId(row,i),row});};
+   if(id==='tenders')await tenderScan(doc,{signal,fetcher,visit:(r,i)=>visit(r,'records',i),onProgress:(n,m)=>onProgress(e.title+' · shard '+n+' / '+m)});
+   else for(const section of e.sections)recordsFor(doc,section).forEach((r,i)=>visit(r,section,i));
+   total+=n;scanned+=seen;hits.push(...local.slice(0,Math.max(0,limit-hits.length)));
+  }catch(error){if(signal?.aborted)throw error;errors.push({id,message:'Exact retained evidence unavailable or integrity check failed'});}
+  onProgress('Checked '+e.title);
+ }
+ return {hits,total,scanned,errors,withheld,limited:total>hits.length,complete:errors.length===0&&withheld.length===0};
+}
+export async function linkedTender(row,options){check(typeof row.observationId==='string'&&typeof row.sourceRowId==='string','Exact association IDs required');const doc=await loadEvidence('tenders',options);let match=null;await tenderScan(doc,{...options,visit:r=>{if(r.id===row.observationId&&r.sourceRowId===row.sourceRowId){check(!match,'Duplicate association');match=r;}}});return match;}

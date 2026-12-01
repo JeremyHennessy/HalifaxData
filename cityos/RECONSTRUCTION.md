@@ -1,0 +1,9 @@
+# Clean-slate municipal workbench — reconstruction 2026-12-01
+
+Exact baseline: verified funding candidate 9dfda9637b1d26295f7e6b818cf01e55c6da87c5, run 46673850417 attempt 2; main 40cd5eae94048386ba7726c880a5af17c4457ab2. Separate candidate. Preserve concurrent utility, transfer and retention successors. No merge or deployment.
+
+Independent concept from the municipal workflow: situation → issue → affected place/service → finance/delivery evidence → alternative policy → independent review. Full-width work surface, horizontal task navigation, contextual evidence inspector, warm paper/ink-green/amber uncertainty palette, fine rules and compact tables rather than generic cards. No decorative geographic invention or fictitious live activity. Initial concept established from the attached mandate, not an existing interface template. Existing logic is reusable for functional parity only.
+
+Registry enumerates 39 exact projection/receipt pairs including optional/superseded contexts and original inventory; no claim of 39 unique sources or populations. Receipt and artifact Git blob identities pinned to exact baseline, SHA256 receipt binding verified from actual bytes, conservative next-day known-at. Tender archive scanned in bounded shards, capped hits, no unbounded browser load. Keep evidence scopes and no implied current accounting, entity or legal linkage.
+
+Implementation ledger: design and registry established; evidence search gateway candidate; next implement native workbench views, existing domain analytics, policy interface to existing engines, source and authority/department review, responsive and browser tests. Existing watchdog remains preserved and available until native functional parity, independent review and release gates. Current finance, official GIS, source histories, private operational admission and predictive validation outstanding. No collector activation, new costs or real government action.
