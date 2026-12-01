@@ -9,6 +9,20 @@ export async function publishedCityosJourneys(browser,out,report,root){
  for(const [p,h] of Object.entries(manifest.workbench.files)){
   const r=await fetch(base+codePath+p);assert.equal(r.status,200);assert.equal(await sha(await r.arrayBuffer()),h);assert.equal(manifest.files[codePath+p],h);
  }
+ assert.ok(Array.isArray(manifest.workbenchReleases));
+ assert.ok(manifest.workbenchReleases.length>=1&&manifest.workbenchReleases.length<=7);
+ assert.deepEqual(manifest.workbenchReleases[0],{id:manifest.workbench.id,files:manifest.workbench.files});
+ const retainedIds=new Set();
+ for(const entry of manifest.workbenchReleases){
+  assert.match(entry.id,/^[a-f0-9]{64}$/);assert.ok(!retainedIds.has(entry.id));retainedIds.add(entry.id);
+  const canonical=JSON.stringify(Object.fromEntries(Object.entries(entry.files).sort(([a],[b])=>a<b?-1:a>b?1:0)));
+  assert.equal(await sha(new TextEncoder().encode(canonical)),entry.id);
+  if(entry.id===manifest.workbench.id)continue;
+  for(const [p,h] of Object.entries(entry.files)){
+   const path='workbench/'+entry.id+'/'+p;
+   assert.equal(manifest.files[path],h);const r=await fetch(base+path);assert.equal(r.status,200);assert.equal(await sha(await r.arrayBuffer()),h);
+  }
+ }
  assert.equal(manifest.files['watchdog.html'],await sha(await (await fetch(base+'watchdog.html')).arrayBuffer()));
  for(const path of ['government/research/20261201/provincial-profile.json','government/source-map.json','government/evidence_intake.py','cityos/local_server.py','cityos/serve-paths.json'])assert.equal((await fetch(base+path)).status,404,path);
  for(const width of [360,768,1440]){
