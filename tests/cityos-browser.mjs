@@ -11,7 +11,7 @@ export async function cityosJourneys(browser,out,report){
  try{
   for(const width of [360,768,1440]){
    const page=await open(width);assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/cityos-briefing-'+width+'.png',fullPage:true});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await page.locator('.status').isVisible(),true);assert.equal(await page.locator('#navigation a').count(),8);assert.ok(await page.evaluate(()=>document.querySelector('#navigation').scrollWidth<=document.querySelector('#navigation').clientWidth+1));await page.screenshot({path:out+'/cityos-briefing-'+width+'.png',fullPage:true});
    await nav(page,'territory');assert.equal(await page.locator('.districts button').count(),16);await page.locator('.districts button').nth(10).click();assert.match(await page.locator('#content').innerText(),/District 11 · evidence status/);assert.match(await page.locator('#content').innerText(),/Geometry unavailable/i);
    await nav(page,'services');assert.equal(await page.locator('.bar-row').count(),7);assert.match(await page.locator('#content').innerText(),/Departmental responsibility index/);
    await nav(page,'money');await page.locator('#finance-year').selectOption('2023-24');assert.equal(await page.locator('#content table').nth(1).locator('tbody tr').count(),23);
