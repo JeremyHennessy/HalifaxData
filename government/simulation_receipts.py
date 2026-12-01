@@ -11,12 +11,13 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal
+from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal, citywide_policy as citywide
 
 REF = "refs/heads/simulation/receipts"
 SCHEMA = "public-synthetic-simulation-receipt-v1"
 KIND = "synthetic_experiment_receipt_not_actual_government"
 TRAJECTORY_SCHEMA = "public-synthetic-trajectory-receipt-v1"
+CITYWIDE_SCHEMA = "public-synthetic-citywide-receipt-v1"
 MAX_RECEIPTS = 256
 MAX_FILE = 262144
 MAX_TOTAL = 32*1024*1024
@@ -54,10 +55,18 @@ def make_trajectory(source_commit,projection):
     return {"schemaVersion":TRAJECTORY_SCHEMA,"classification":KIND,"sourceCommit":source_commit,
             "decisionId":p["trajectoryId"],"receiptId":state.identity(p),"projection":p}
 
+def make_citywide(source_commit,projection):
+    state.require(type(source_commit) is str and SHA.fullmatch(source_commit),"Exact source commit required")
+    p=citywide.validate_result(projection)
+    return {"schemaVersion":CITYWIDE_SCHEMA,"classification":KIND,"sourceCommit":source_commit,
+            "decisionId":p["citywideId"],"receiptId":state.identity(p),"projection":p}
+
 def receipt_bundle(source_commit,root=state.ROOT):
     first=model.public_projection(root);trajectory=longitudinal.public_projection(root)
     state.require(trajectory["baselineDecisionId"]==first["recordId"] and trajectory["snapshotId"]==first["snapshotId"],"Receipt baseline mismatch")
-    return [make(source_commit,first),make_trajectory(source_commit,trajectory)]
+    city=citywide.public_projection(root)
+    state.require(city["baselineDecisionId"]==first["recordId"] and city["snapshotId"]==first["snapshotId"],"Citywide receipt baseline mismatch")
+    return [make(source_commit,first),make_trajectory(source_commit,trajectory),make_citywide(source_commit,city)]
 
 def bundle_identity(receipts):
     return state.identity([r["receiptId"] for r in receipts])
@@ -71,7 +80,7 @@ def decode(body):
     state.require(type(body) is bytes and 0<len(body)<=MAX_FILE,"Receipt size limit")
     r=json.loads(body)
     state.require(type(r) is dict and set(r)=={"schemaVersion","classification","sourceCommit","decisionId","receiptId","projection"}
-                  and r==({"public-synthetic-simulation-receipt-v1":make,TRAJECTORY_SCHEMA:make_trajectory}.get(r["schemaVersion"],lambda *_:None))(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
+                  and r==({"public-synthetic-simulation-receipt-v1":make,TRAJECTORY_SCHEMA:make_trajectory,CITYWIDE_SCHEMA:make_citywide}.get(r["schemaVersion"],lambda *_:None))(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
     return r
 
 def git(root,*args,data=None,env=None):

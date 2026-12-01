@@ -41,11 +41,13 @@ class SimulationReceiptsTests(unittest.TestCase):
             self.assertEqual(r.existing_receipts(local,created["branchHead"]),{self.receipt["receiptId"]:self.receipt,second["receiptId"]:second})
 
     def test_trajectory_receipt_preserves_exact_v1_and_resumes_idempotently(self):
-        pair=r.receipt_bundle("a"*40)
+        bundle=r.receipt_bundle("a"*40)
+        self.assertEqual(len(bundle),3)
+        pair=bundle[:2]
         self.assertEqual(pair[0],self.receipt)
         self.assertEqual(pair[1]["schemaVersion"],r.TRAJECTORY_SCHEMA)
         self.assertEqual(pair[1]["projection"]["baselineDecisionId"],self.receipt["decisionId"])
-        self.assertEqual(r.bundle_identity(pair),r.bundle_identity(r.receipt_bundle("b"*40)))
+        self.assertEqual(r.bundle_identity(bundle),r.bundle_identity(r.receipt_bundle("b"*40)))
         self.assertEqual(r.decode(r.encode(pair[1])),pair[1])
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);remote=root/"remote.git";local=root/"local";remote.mkdir();local.mkdir()
@@ -57,6 +59,14 @@ class SimulationReceiptsTests(unittest.TestCase):
             self.assertEqual(r.git(local,"rev-parse",next_result["branchHead"]+"^").decode().strip(),first["branchHead"])
             self.assertFalse(r.append(local,pair[1])["created"])
             self.assertEqual(r.existing_receipts(local,next_result["branchHead"]),{x["receiptId"]:x for x in pair})
+            city=bundle[2]
+            self.assertEqual(city["schemaVersion"],r.CITYWIDE_SCHEMA)
+            self.assertEqual(city["projection"]["baselineDecisionId"],self.receipt["decisionId"])
+            self.assertEqual(r.decode(r.encode(city)),city)
+            third=r.append(local,city)
+            self.assertEqual(third["receiptCount"],3)
+            self.assertFalse(r.append(local,city)["created"])
+            self.assertEqual(r.existing_receipts(local,third["branchHead"]),{x["receiptId"]:x for x in bundle})
 
     def test_unexpected_branch_path_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:

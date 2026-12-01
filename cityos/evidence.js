@@ -128,6 +128,28 @@ export async function loadAutonomousExperiment(opts){
  check(r.decision.simulatedDecisionAdopted?(r.decision.status==='simulated_implemented'&&r.selection!==null&&r.outcomes!==null):(r.decision.status==='simulated_deferred'&&r.selection===null&&r.outcomes===null),'Simulation status mismatch');
  return r;
 }
+export async function loadCitywideExperiment(opts,first){
+ const r=isStatic()?(await publishedContext()).citywideExperiment:
+   await fetch(new URL('api/citywide-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Citywide experiment unavailable');return x.json();});
+ check(r?.schemaVersion==='public-citywide-experiment-v1'&&r.classification==='synthetic_citywide_portfolio_not_actual_government'&&r.baselineDecisionId===first.recordId&&r.snapshotId===first.snapshotId&&r.cutoff===first.cutoff&&r.cutoff<=opts.cutoff,'Citywide model identity mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.collectionAuthorized===false&&r.privateHistoryPublished===false&&r.persisted===false,'Citywide authority boundary mismatch');
+ const domains=['works','mobility','planning','economy','safety','wellbeing','environment','water','culture','procurement'];
+ check(r.programDomains.join(',')===domains.join(',')&&r.oversightDomains.join(',')==='treasury,governance,audit,science'&&Object.keys(r.worlds).sort().join(',')==='integrated,realistic','Citywide domain scope mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {citywideId,...body}=r;const raw=canonical(body);
+ check(/^[\x00-\x7f]*$/.test(raw)&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===citywideId,'Citywide projection hash mismatch');
+ for(const [mode,w] of Object.entries(r.worlds)){
+  check(w.mode===mode&&w.portfoliosEvaluated===59049&&Number.isInteger(w.eligiblePortfolios)&&w.eligiblePortfolios>=0&&w.eligiblePortfolios<=59049&&w.actualDecisionAdopted===false&&w.routineHumanReviewRequired===false,'Invalid citywide world');
+  const b=w.budget;check(b.assumedEnvelopeCents===r.profile.budgetCents&&b.allocatedCents+b.unallocatedReservedCents===b.reservedCents&&b.reservedCents+b.unassignedCents===b.assumedEnvelopeCents&&Object.values(b).every(x=>Number.isSafeInteger(x)&&x>=0),'Citywide budget mismatch');
+  if(w.status==='simulated_deferred'){check(w.selected===null&&w.simulatedLedger.length===0&&w.eligiblePortfolios===0&&b.allocatedCents===0,'Invalid deferred portfolio');continue;}
+  check(w.status==='simulated_implemented'&&w.eligiblePortfolios>0&&w.selected.map(x=>x.domain).join(',')===domains.join(',')&&w.selected.every(x=>x.eligible===true&&Number.isSafeInteger(x.completed)&&Number.isSafeInteger(x.attempts)&&x.completed>=0&&x.completed<=x.attempts&&Number.isSafeInteger(x.attainmentBp)&&x.attainmentBp>=0&&x.attainmentBp<=10000&&x.attainmentBp===(x.modeledNeed?Math.floor(Math.min(x.completed,x.modeledNeed)*10000/x.modeledNeed):0)),'Citywide program mismatch');
+  const sum=(rows,k)=>rows.reduce((n,x)=>n+x[k],0);
+  check(sum(w.selected,'reservedCents')===b.reservedCents&&sum(w.selected,'allocatedCents')===b.allocatedCents&&sum(w.simulatedLedger,'allocatedCents')===b.allocatedCents&&w.simulatedLedger.every(x=>x.world==='simulation'&&x.currency==='CAD'),'Citywide allocation mismatch');
+  for(const [pool,v] of Object.entries(w.resources))check(v.capacity===r.profile.resourceCapacities[pool]&&Number.isSafeInteger(v.capacity)&&v.demand===w.selected.reduce((n,x)=>n+x.resourceDemands[pool],0)&&v.demand<=v.capacity,'Citywide resource mismatch');
+  check(w.objective.weightedAttainment===w.selected.reduce((n,x)=>n+x.attainmentBp*r.profile.weights[x.domain],0)&&w.objective.denominator===10000*Object.values(r.profile.weights).reduce((a,b)=>a+b,0),'Citywide objective mismatch');
+ }
+ return r;
+}
 export async function loadLongitudinalExperiment(opts,first){
  const r=isStatic()?(await publishedContext()).longitudinalExperiment:
    await fetch(new URL('api/longitudinal-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local longitudinal experiment unavailable');return x.json();});

@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -196,6 +196,24 @@ function autonomousPanel(ctx){
   out.append(table(['Shared resource','Assumed capacity','Modeled demand','Check'],Object.entries(r.selectedResources).map(([pool,v])=>[pool,v.capacity,v.demand,v.status])),
     disclose('All 27 considered portfolios and exact scores',r.portfolios),disclose('Synthetic assumptions and objective weights',r.profile),
     disclose('Canonical decision and evidence identities',{recordId:r.recordId,snapshotId:r.snapshotId,evidence:r.evidence,limits:r.limitations}));
+  const citywide=section('City-wide policy experiment','Ten program domains and four automatic oversight functions'),cs=status('Checking city-wide policy portfolios…'),co=el('div');citywide.append(cs,co);s.append(citywide);
+  loadCitywideExperiment(context(ctx),r).then(v=>{
+   if(!active(ctx))return;
+   const labels={works:'Public works',mobility:'Mobility',planning:'Housing and planning',economy:'Economic development',safety:'Safety preparedness',wellbeing:'Social well-being',environment:'Environment',water:'Utility coordination',culture:'Culture and recreation',procurement:'Procurement and administration'};
+   const modes={realistic:'Municipal constraints',integrated:'Integrated experimental capacity'};
+   cs.textContent='City-wide experiment: 59,049 portfolios per mode verified';
+   co.append(note('Additional one-year synthetic experiment, not a second budget commitment or actual government decision. The seven new program workloads, costs and capacities are explicit assumptions. The original three-program and five-year experiments remain unchanged.'),
+    table(['Government mode','Eligible portfolios','Normalized modeled attainment','Reserved capacity','Allocated capacity'],Object.entries(modes).map(([k,label])=>{const w=v.worlds[k];return [label,num(w.eligiblePortfolios),w.status==='simulated_implemented'?(100*w.objective.weightedAttainment/w.objective.denominator).toFixed(2)+'%':'Deferred',money(w.budget.reservedCents),money(w.budget.allocatedCents)];})));
+   for(const [k,label] of Object.entries(modes)){
+    const w=v.worlds[k],detail=el('details');detail.append(el('summary',label+' · selected program portfolio'));
+    if(k==='realistic')detail.open=true;
+    if(w.selected)detail.append(table(['Program','Selected modeled output','Assumed target','Allocated capacity','Attainment'],w.selected.map(x=>[labels[x.domain],num(x.completed)+' '+x.unit,num(x.modeledNeed),money(x.allocatedCents),(x.attainmentBp/100).toFixed(2)+'%'])));
+    else detail.append(note('No feasible portfolio under the declared constraints. No modeled allocation.')); 
+    detail.append(table(['Shared pool','Assumed capacity','Modeled demand'],Object.entries(w.resources).map(([name,x])=>[name,x.capacity??'Unknown',x.demand])),
+     table(['Oversight function','Automatic check'],Object.entries(w.oversight)),disclose('Program scope, constraints and synthetic assumptions',{world:w,profile:v.profile}));co.append(detail);
+   }
+   co.append(note('These are within-program completion proxies, not a measured quality-of-life index. Integrated mode changes modeled planning capacity only; it confers no real authority.'),disclose('City-wide receipt and exact evidence identities',{citywideId:v.citywideId,baselineDecisionId:v.baselineDecisionId,snapshotId:v.snapshotId,limitations:v.limitations}));
+  }).catch(()=>{if(active(ctx)){cs.textContent='City-wide experiment unavailable.';co.append(note('No city-wide outcome is inferred when verification fails.'));}});
   const trajectory=section('Multi-year simulated city','Adaptive policy, fixed policy and no-program comparator'),ts=status('Checking exact longitudinal trajectories…'),to=el('div');trajectory.append(ts,to);s.append(trajectory);
   loadLongitudinalExperiment(context(ctx),r).then(v=>{
    if(!active(ctx))return;
