@@ -141,7 +141,7 @@ def compute(captures,source_projection_id,journal_head):
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,"sourceProjectionId":source_projection_id,
           "journalHead":journal_head,"geography":{"type":"census subdivision","sgc2021":"1209034","boundaryVintage":2021},
           "availableByDate":journal.timestamp(latest["capturedAt"]).date().isoformat(),"captures":captures,
-          "retrospective":evaluate(rows),"latestForecast":origin(latest),"forecastHistory":origins,
+          "retrospective":evaluate(rows),"latestForecast":next(x["forecast"] for x in origins if x["forecast"]["vintageId"]==origin(latest)["vintageId"]),"forecastHistory":origins,
           "laterSourceComparisonCount":sum(x["firstLaterSourceComparison"] is not None for x in origins),
           "independentlyVerifiedProspectiveCount":0,"horizonScenarios":sensitivity,"thirtyDayScenario":None,
           "currentPopulation":None,"districtPopulation":None,"empiricalModelValidated":False,"realWorldActionAllowed":False,

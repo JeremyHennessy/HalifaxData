@@ -40,6 +40,10 @@ class PopulationBenchmark(unittest.TestCase):
         # Explicit synthetic later-capture fixture, never published as source evidence.
         first=copy.deepcopy(self.captures[0]);old=b.compute([first],"a"*64,"b"*40)
         duplicate=copy.deepcopy(first);duplicate.update(attemptId="000002",capturedAt="2026-12-08T22:00:00+00:00")
+        repeated=b.compute([first,duplicate],"e"*64,"f"*40)
+        self.assertEqual(repeated["latestForecast"],old["latestForecast"])
+        self.assertEqual(len(repeated["forecastHistory"]),1)
+        b.preserve_prior(old,repeated)
         later=copy.deepcopy(first);later.update(attemptId="000003",capturedAt="2027-02-01T12:00:00+00:00",
                     sourceReleaseTimeAsReported="2027-01-15T08:30")
         later["observations"]=later["observations"][1:]+[{"referenceDate":"2026-07-01","persons":520000,"releaseTimeAsReported":"2027-01-15T08:30"}]
