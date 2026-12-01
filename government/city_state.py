@@ -286,6 +286,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="prospective-protocol-v1":
         from government import prospective
         return prospective.rebuild(wrapper,p,root=root)
+    if version=="reviewed-context-extension-v1":
+        from government import context_extension
+        return context_extension.extension(wrapper,root=root)
     if version=="shared-resource-diagnostic-v1":
         from government import shared_resources
         return shared_resources.rebuild(wrapper,p,root=root)
