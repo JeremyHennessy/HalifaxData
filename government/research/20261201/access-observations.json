@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "manual-research-access-observations-v1",
+  "classification": "append_only_research_observations_not_canonical_collection_history",
+  "date": "2026-12-01",
+  "observations": [
+    {
+      "id": "hrm-finance-portal",
+      "url": "https://www.halifax.ca/city-hall/budget-finances",
+      "originalReferenceIds": [
+        "SI013"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "tool_reported_http_403",
+      "httpStatus": 403,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-community-council-order",
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/legislation-by-laws/AO48.pdf",
+      "originalReferenceIds": [],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "tool_reported_http_403",
+      "httpStatus": 403,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-2025-consolidated-statements",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/financialstatementsmarch312025_0.pdf",
+      "originalReferenceIds": [],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "tool_reported_http_403",
+      "httpStatus": 403,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "provincial-district-federal-catalogue",
+      "url": "https://open.canada.ca/data/en/dataset/94ab3675-1b4c-7795-77e8-636f02cd2cf7",
+      "originalReferenceIds": [],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "tool_reported_http_403",
+      "httpStatus": 403,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "provincial-profile-landing",
+      "url": "https://www.novascotia.ca/documents/municipal-profile-and-financial-condition-indicators-report-2024-2025-halifax-regional-municipality",
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "rendered_public_metadata_available",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "provincial-profile-render",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/1-2752/halifax-regional-municipality-municipal-profile-and-financial-condition-indicators-results-2024-2025-municipal-report-en.pdf",
+      "observedOn": "2026-12-01",
+      "observationMethod": "public_document_view_and_page_images",
+      "result": "rendered_39_page_document_available",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "provincial-profile-raw-copy",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/1-2752/halifax-regional-municipality-municipal-profile-and-financial-condition-indicators-results-2024-2025-municipal-report-en.pdf",
+      "observedOn": "2026-12-01",
+      "observationMethod": "one_direct_download_for_private_provenance_copy",
+      "result": "download_failed_no_status_available",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "statcan-population-table",
+      "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710015501&request_locale=en",
+      "observedOn": "2026-12-01",
+      "observationMethod": "official_indexed_table_and_opened_metadata",
+      "result": "indexed_row_visible_opened_page_metadata_only",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": false,
+      "collectionAuthorized": false
+    }
+  ],
+  "priorRestrictionsPreserved": true,
+  "canonicalHistoryComplete": false,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "limitations": [
+    "These are reported tool outcomes for specific research requests, not a determination that a publisher or dataset is unavailable to other users.",
+    "No denial was retried or bypassed. The raw-copy failure is distinct from HTTP 403; its cause is unknown.",
+    "Successful rendering or indexed text does not clear older restrictions or establish operational access.",
+    "Original hold history remains separate and incomplete. No source transport or scheduler was activated."
+  ]
+}
