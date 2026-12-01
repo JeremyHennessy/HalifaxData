@@ -99,7 +99,25 @@ export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onPr
 export async function linkedTender(row,options){check(typeof row.observationId==='string'&&typeof row.sourceRowId==='string','Exact association IDs required');const doc=await loadEvidence('tenders',options);let match=null;await tenderScan(doc,{...options,visit:r=>{if(r.id===row.observationId&&r.sourceRowId===row.sourceRowId){check(!match,'Duplicate association');match=r;}}});return match;}
 
 const RESEARCH_FILES=Object.freeze({"government/source-map.json":{"blob":"a51a338929182a2222e269aa972b88829c0d1b9a","size":108054},"government/authority.json":{"blob":"5ebd5112789b9320f8660e0ab59dfe56eb6028bb","size":5688},"government/research/20261201/access-observations.json":{"blob":"23a91e5cf001951aa62c88755acd48bffc923986","size":5221},"government/research/20261201/district-authority.json":{"blob":"1134c3b9f2f8f07fe630aaa645ce94e3c9cb8db9","size":4277},"government/research/20261201/population.json":{"blob":"596f43c58e46b45c1337005a8245741661221626","size":4856},"government/research/20261201/provincial-profile.json":{"blob":"87ad89d0296b7b809880991c99a2d262c5522825","size":31378}});
+export const isStatic=()=>typeof document!=='undefined'&&document.querySelector('meta[name="cityos-runtime"]')?.content==='static';
+async function publishedContext(){check(isStatic(),'Public context is available only in the built workbench');const c=(await import('./public-context.js')).default;check(c.schemaVersion==='cityos-public-context-v1'&&c.collectionAuthorized===false&&c.realWorldActionAllowed===false,'Public context boundary mismatch');return c;}
+export async function loadPublishedTransfer(opts){
+ check(isStatic(),'Public transfer report requires built workbench');
+ const c=await publishedContext(),r=c.transferReport;
+ check(opts.cutoff>='2026-10-29'&&r.status==='historical_context_replayed'&&r.realWorldActionAllowed===false&&r.currentHrmAllocation===null&&r.actualLedgerPostings.length===0,'Historical report unavailable at cutoff');
+ for(const id of ['federal-transfers','transfer-links','province-budget']){
+  const d=await loadEvidence(id,opts),p=r.evidence[d.entry.path];
+  check(p&&p.sha256===d.artifactSha256&&p.receiptSha256===d.receiptSha256&&p.reviewId===d.receipt.evidenceId,'Public transfer report evidence mismatch');
+ }
+ return {...r,selectedEvidenceCutoff:opts.cutoff,execution:'build_time_replay_of_retained_evidence'};
+}
 export async function loadResearch(path,opts={}){
+ if(isStatic()){
+  const c=await publishedContext();
+  if(path==='government/source-map.json')return c.map;
+  if(path==='government/authority.json')return c.authority;
+  throw Error('Unadmitted research is not a public asset');
+ }
  const p=RESEARCH_FILES[path];check(p,'Unknown research artifact');
  const v=await exact(path,p.blob,p.size,opts);return v.json;
 }

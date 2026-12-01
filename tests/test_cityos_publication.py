@@ -1,0 +1,39 @@
+import json
+import pathlib
+import sys
+import unittest
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"scripts"))
+from cityos_publication import workbench_assets,default_entry,is_retired_workbench_path,registry,safe_context,CODE_FILES,GENERATED
+from code_bundles import digest,version_html
+
+class WorkbenchPublication(unittest.TestCase):
+    def paths(self):
+        # Tests supply the known data paths. The actual builder additionally
+        # passes only paths returned by all existing independent validators.
+        return json.loads((ROOT/"cityos/serve-paths.json").read_text())
+    def test_public_code_and_neutral_context_exact(self):
+        release,assets=workbench_assets(ROOT,self.paths())
+        self.assertEqual(len(release["files"]),len(CODE_FILES)+1)
+        self.assertTrue(all(digest(assets["workbench/"+release["id"]+"/"+p])==h for p,h in release["files"].items()))
+        self.assertIn(b'content="static"',assets["cityos/index.html"])
+        self.assertIn(b'../watchdog.html#/',assets["cityos/index.html"])
+        self.assertTrue(all(p.startswith("workbench/") or p=="cityos/index.html" for p in assets))
+        self.assertFalse(any(p.endswith(".py") or "research/" in p for p in assets))
+        c=safe_context(ROOT)
+        self.assertEqual(len(c["map"]["mapping"]),139)
+        self.assertEqual(len(c["map"]["departments"]),14)
+        self.assertTrue(all(r["authorizer"]=="Not established" for r in c["authority"]["register"]))
+        self.assertEqual(len(c["transferReport"]["matchedWindows"]),12)
+        self.assertFalse(c["realWorldActionAllowed"])
+    def test_missing_public_evidence_blocks_build(self):
+        with self.assertRaisesRegex(ValueError,"original verified public allowlist"):
+            registry(ROOT,set(self.paths())-{"data/transit/publication-review.json"})
+    def test_default_entry_preserves_legacy_hash_routing(self):
+        old=version_html((ROOT/"index.html").read_bytes(),"a"*64)
+        new=default_entry(old)
+        self.assertIn(b'if(!location.hash||location.hash==="#")',new)
+        self.assertIn(b'location.replace(new URL("cityos/"',new)
+        self.assertEqual(new.replace(b'<script>if(!location.hash||location.hash==="#"){location.replace(new URL("cityos/"+location.search,location.href));}</script>',b''),old)
+        self.assertTrue(is_retired_workbench_path("workbench/"+"a"*64+"/cityos/main.js"))
+        self.assertFalse(is_retired_workbench_path("workbench/"+"a"*64+"/private.json"))

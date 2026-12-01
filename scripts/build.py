@@ -33,6 +33,7 @@ from capital_explanation_publication import capital_explanation_files
 from collection_coverage import build_collection_coverage
 from code_bundles import assemble,version_html,digest
 from review_receipts import validate_receipt
+from cityos_publication import workbench_assets,default_entry,is_retired_workbench_path
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'dist'
 FILES=['app/transit-finance.js','app/transit.js','index.html','app/main.js','app/navigation.js','app/view-sharing.js','app/finder.js','app/model.js','app/tenders.js','app/suppliers.js','app/municipal.js','app/municipal-capital.js','app/capital-explanation.js','app/reporting.js','app/audits.js','app/hrm-audits.js','app/hrm-audit-context.js','app/hrm-capital.js','app/hrm-facilities.js','app/hrm-winter.js','app/housing-audit.js','app/ambulance.js','app/shelburne.js','app/budget-tables.js','app/transfers.js','app/governance.js','app/institution.js','app/authorizations.js','app/authorization-trace.js','app/authorization-purpose.js','app/cash-bridge.js','app/coverage.js','app/source-references.js','app/physician-categories.js','app/nshealth.js','app/richmond-register.js','app/water-projects.js','app/water-approvals.js','data/collection-coverage.json','app/styles.css','data/foundation.json','data/publication-review.json']
@@ -57,12 +58,15 @@ def build():
     (ROOT/'data/collection-coverage.json').write_text(json.dumps(coverage,indent=2)+'\n')
     files=FILES+transit_finance_files(ROOT)+transit_files(ROOT)+hrm_winter_files(ROOT)+hrm_facilities_files(ROOT)+hrm_audit_context_files(ROOT)+hrm_capital_files(ROOT)+hrm_audit_files(ROOT)+water_approval_files(ROOT)+health_files(ROOT)+richmond_files(ROOT)+water_files(ROOT)+reference_files(ROOT)+tender_files(ROOT)+supplier_files(ROOT)+municipal_files(ROOT)+reporting_files(ROOT)+audit_files(ROOT)+housing_files(ROOT)+ambulance_files(ROOT)+shelburne_files(ROOT)+budget_files(ROOT)+transfer_files(ROOT)+governance_files(ROOT)+institution_files(ROOT)+authorization_files(ROOT)+cash_files(ROOT)+purpose_files(ROOT)+capital_files(ROOT)+capital_explanation_files(ROOT)
     current_code,code_releases,code_assets=assemble(ROOT,files)
+    workbench,cityos_assets=workbench_assets(ROOT,files)
+    legacy=version_html((ROOT/'index.html').read_bytes(),current_code['id'])
+    cityos_assets['watchdog.html']=legacy
     OUT.mkdir(exist_ok=True)
-    known=set(files+list(code_assets)+['release.json','.nojekyll'])
+    known=set(files+list(code_assets)+list(cityos_assets)+['release.json','.nojekyll'])
     for path in OUT.rglob('*'):
         if path.is_file() and path.relative_to(OUT).as_posix() not in known:
             relative=path.relative_to(OUT).as_posix()
-            if re.fullmatch(r'code/[a-f0-9]{64}/app/[a-z0-9-]+\.(js|css)',relative):path.unlink()
+            if re.fullmatch(r'code/[a-f0-9]{64}/app/[a-z0-9-]+\.(js|css)',relative) or is_retired_workbench_path(relative):path.unlink()
             else:raise RuntimeError('Unexpected file in public output: '+str(path))
     hashes={}
     for name in files:
@@ -70,13 +74,13 @@ def build():
         assert source.is_file() and not source.is_symlink(),name
         dest=OUT/name;dest.parent.mkdir(parents=True,exist_ok=True)
         body=source.read_bytes()
-        if name=='index.html':body=version_html(body,current_code['id'])
+        if name=='index.html':body=default_entry(legacy)
         dest.write_bytes(body)
         hashes[name]=digest(body)
-    for name,body in code_assets.items():
+    for name,body in {**code_assets,**cityos_assets}.items():
         dest=OUT/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(body);hashes[name]=digest(body)
     (OUT/'.nojekyll').write_text('')
-    release={'schemaVersion':1,'release':'fresh-foundation-1','sourceCommitSha':source_commit,'codeReleases':code_releases,'codeRetentionPolicy':'Current plus up to six prior code-only bundles; older tabs can reload. No historical data copies.','evidenceAsOf':bundle['asOf'],'files':hashes,'scope':'Neutral reviewed evidence; not comprehensive government coverage'}
+    release={'schemaVersion':1,'release':'fresh-foundation-1','sourceCommitSha':source_commit,'codeReleases':code_releases,'workbench':workbench,'codeRetentionPolicy':'Current plus up to six prior code-only bundles; older tabs can reload. No historical data copies.','evidenceAsOf':bundle['asOf'],'files':hashes,'scope':'Neutral reviewed evidence; not comprehensive government coverage'}
     (OUT/'release.json').write_text(json.dumps(release,indent=2)+'\n')
     print(json.dumps({'publicFiles':len(hashes)+2,'financialFacts':len(bundle['moneyFacts']),'guideReferences':139,'publishedComparisons':len(bundle['investigations']),'reviewedReportingQuestions':int((ROOT/'data/reporting-question/case.json').exists()),'reviewedGovernanceLinks':int((ROOT/'data/governance/case.json').exists())}))
 if __name__=='__main__':build()

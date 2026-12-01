@@ -1,4 +1,5 @@
 import {cents} from '../government/model.js';
+import {isStatic} from './evidence.js';
 
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);if(text!=='')n.textContent=String(text);if(cls)n.className=cls;return n;};
 const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n/100);
@@ -66,6 +67,7 @@ export function cyclePanel(ctx){
   finally{if(!ctx.signal.aborted)run.disabled=false;}
  });
  const actions=el('div','','toolbar');actions.append(example,exportButton,run);form.append(...groups,actions);panel.append(el('p','Uses the existing offline Python cycle through an explicit same-origin loopback bridge. No private database is opened. Blank shared resources are unknown. Fictional review and votes cannot establish independent or legal approval.'),status,form,output);
+ if(isStatic()){status.textContent='Public static release: coordinated Python engine runs locally only. Export the scenario configuration; no hosted execution or fake results.';panel.append(el('p','Run the exported configuration in a trusted repository checkout: python3 -m government.cycle < halifax-hypothetical-cycle.json. The facility comparison above runs directly in this browser.','notice'));return panel;}
  fetch(new URL('api/capabilities',import.meta.url),{signal:ctx.signal,redirect:'error'}).then(r=>r.ok?r.json():Promise.reject(Error('unavailable'))).then(v=>{if(ctx.signal.aborted)return;if(v.mode!=='local_read_only'||v.realWorldActionAllowed!==false||v.persisted!==false)throw Error('unsafe');run.disabled=false;status.textContent='Local read-only engine available. Declare explicit hypothetical assumptions.';}).catch(()=>{if(!ctx.signal.aborted)status.textContent='Local engine unavailable in this host. Export a configuration for the existing offline runner; no fake results.';});
  return panel;
 }

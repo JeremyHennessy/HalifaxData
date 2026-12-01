@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+export async function publishedCityosJourneys(browser,out,report,root){
+ const base=root.replace(/\/$/,'')+'/',origin=new URL(base).origin;
+ const manifest=await (await fetch(base+'release.json')).json();
+ assert.equal(manifest.workbench.runtime,'public_static_local_cycle_export');
+ assert.equal(manifest.workbench.unadmittedResearchPublished,false);
+ const codePath='workbench/'+manifest.workbench.id+'/';
+ const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+ for(const [p,h] of Object.entries(manifest.workbench.files)){
+  const r=await fetch(base+codePath+p);assert.equal(r.status,200);assert.equal(await sha(await r.arrayBuffer()),h);assert.equal(manifest.files[codePath+p],h);
+ }
+ assert.equal(manifest.files['watchdog.html'],await sha(await (await fetch(base+'watchdog.html')).arrayBuffer()));
+ for(const path of ['government/research/20261201/provincial-profile.json','government/source-map.json','government/evidence_intake.py','cityos/local_server.py','cityos/serve-paths.json'])assert.equal((await fetch(base+path)).status,404,path);
+ for(const width of [360,768,1440]){
+  const c=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});const page=await c.newPage();
+  const requested=[];page.on('pageerror',e=>report.errors.push('published CityOS: '+e.message));
+  await page.route('**/*',route=>{const url=new URL(route.request().url());requested.push(url.pathname);return url.origin===origin?route.continue():route.abort();});
+  try{
+   await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');assert.ok(page.url().startsWith(base+'cityos/'));
+   assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);assert.equal(await page.locator('.status').isVisible(),true);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-'+width+'.png',fullPage:true});
+   const nav=async p=>{await page.goto(base+'cityos/#/'+p);await page.waitForFunction(k=>document.querySelector('main')?.dataset.route===k,p.split('?')[0].split('/')[0]);};
+   await nav('services');assert.equal(await page.locator('#content details').count(),14);
+   await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);
+   await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Unadmitted population and district source research is not published/);
+   await nav('policy');assert.match(await page.locator('#content').innerText(),/coordinated Python engine runs locally only/);
+   assert.equal(await page.getByRole('button',{name:'Evaluate government cycle'}).isDisabled(),true);
+   await page.getByRole('button',{name:'Load synthetic example',exact:true}).click();await page.getByRole('button',{name:'Compare alternatives',exact:true}).click();assert.match(await page.locator('#content').innerText(),/50/);
+   if(width===1440){
+    await nav('money');await page.getByRole('button',{name:'Verify matched funding windows'}).click();await page.getByText('Historical evidence dossier checked. No actual payment or action established.').waitFor();assert.match(await page.locator('#content').innerText(),/Difference from prior window/);
+    await nav('investigate?scope=tenders');await page.locator('#investigation-publisher').selectOption('Halifax Water');await page.getByRole('button',{name:'Search retained records'}).click();await page.getByText(/661 matching record-section occurrences across 33,670/).waitFor({timeout:60000});
+    await page.getByRole('button',{name:'Next result block'}).click();await page.getByText(/Showing 251–500/).waitFor({timeout:60000});
+   }
+   assert.ok(!requested.some(p=>p.includes('/cityos/api/')),'Static workbench must not call local API');
+   await page.getByRole('link',{name:'Original public evidence desk'}).click();
+   await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='#/');
+   assert.ok(page.url().includes('/watchdog.html#/'));
+   await page.goto(base+'#/money');await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='#/money');assert.ok(!page.url().includes('/cityos/'));
+   report.assertions.push('Published CityOS '+width+': default entry, exact static assets, native evidence, offline boundary and legacy bookmark preserved');
+  }finally{await c.close();}
+ }
+}
