@@ -1,0 +1,104 @@
+"""Loopback-only, read-only municipal workbench. No collector, DB or external transport."""
+import argparse
+import json
+import mimetypes
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from government import cycle, city_state
+
+ROOT=Path(__file__).resolve().parents[1]
+MAX_FILE=2_000_000
+MAX_OUTPUT=2_000_000
+ALLOWLIST=frozenset(json.loads((ROOT/"cityos"/"serve-paths.json").read_bytes()))
+
+def evaluate(raw, root=ROOT):
+    config=cycle.parse(raw)
+    records, summary=cycle.prepare(config,root=root)
+    proposals={r["proposal"]["schemaVersion"]:r["proposal"] for kind,r in records if kind=="proposal"}
+    result={"summary":summary,"departments":[
+        {"schemaVersion":k,"historicalContext":proposals[k].get("historicalContext"),
+         "assumptions":proposals[k]["assumptions"],"alternatives":proposals[k]["alternatives"],
+         "limitations":proposals[k]["limitations"]}
+        for k in ("assessment-proposal-v1","mobility-feasibility-v1","housing-capacity-v1")],
+        "resources":proposals["shared-resource-diagnostic-v1"]["poolChecks"],
+        "persisted":False,"externallyAnchored":False,"operationalSchedulingAuthorized":False}
+    city_state.require(summary["realWorldActionAllowed"] is False and summary["actualLedgerPostings"]==[] and summary["actualDecisionAdopted"] is False,"Unsafe cycle result")
+    return result
+
+class Handler(BaseHTTPRequestHandler):
+    server_version="HalifaxData-Loopback"
+    sys_version=""
+    def setup(self):
+        self.request.settimeout(20)
+        super().setup()
+    def valid_host(self):
+        return self.headers.get("Host")==f"127.0.0.1:{self.server.server_port}"
+    def send_bytes(self, status, data, content_type):
+        self.send_response(status)
+        self.send_header("Content-Type",content_type)
+        self.send_header("Content-Length",str(len(data)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Content-Security-Policy","default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        self.end_headers()
+        self.wfile.write(data)
+    def send_json(self,status,body):
+        raw=json.dumps(body,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+        if len(raw)>MAX_OUTPUT:
+            status=500;raw=b'{"error":"Bounded response exceeded"}'
+        self.send_bytes(status,raw,"application/json; charset=utf-8")
+    def do_GET(self):
+        if not self.valid_host():
+            self.send_json(403,{"error":"Loopback host required"});return
+        if self.path=="/cityos/api/capabilities":
+            self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"realWorldActionAllowed":False,"persisted":False});return
+        path="cityos/index.html" if self.path in ("/","/cityos/") else self.path.removeprefix("/")
+        if path not in ALLOWLIST:
+            self.send_json(404,{"error":"Path not in preview allowlist"});return
+        try:
+            file=ROOT
+            for part in path.split("/"):
+                if part in ("",".",".."):raise ValueError("Unsafe path")
+                file=file/part
+                if file.is_symlink():raise ValueError("Symlink")
+            if not file.is_file() or file.stat().st_size>MAX_FILE:raise ValueError("Unavailable")
+            with file.open("rb") as f:raw=f.read(MAX_FILE+1)
+            if len(raw)>MAX_FILE:raise ValueError("Oversized")
+            kind={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json"}.get(file.suffix)
+            if kind is None:raise ValueError("Unsupported type")
+            self.send_bytes(200,raw,kind+"; charset=utf-8")
+        except (OSError,ValueError):
+            self.send_json(404,{"error":"Retained preview file unavailable"})
+    def do_POST(self):
+        if not self.valid_host() or self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
+            self.send_json(403,{"error":"Exact same-origin loopback request required"});return
+        if self.path!="/cityos/api/cycle":
+            self.send_json(404,{"error":"No such operation"});return
+        if self.headers.get("Content-Type")!="application/json" or self.headers.get("Transfer-Encoding") is not None:
+            self.send_json(415,{"error":"Bounded JSON request required"});return
+        try:
+            n=int(self.headers["Content-Length"])
+            if not 0<n<=cycle.MAX_INPUT_BYTES:raise ValueError("Input size")
+            raw=self.rfile.read(n)
+            if len(raw)!=n:raise ValueError("Incomplete body")
+            result=evaluate(raw)
+            self.send_json(200,result)
+        except (ValueError,TypeError,KeyError,OverflowError):
+            self.send_json(400,{"error":"Scenario rejected: check explicit inputs, cutoff and existing model gates."})
+        except OSError:
+            self.send_json(503,{"error":"Retained model evidence unavailable."})
+    def log_message(self,format,*args):
+        # Do not log supplied assumptions or private paths.
+        pass
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--port",type=int,default=4174)
+    args=p.parse_args()
+    with HTTPServer(("127.0.0.1",args.port),Handler) as server:
+        print(f"CITYOS_READY {server.server_port}",flush=True)
+        server.serve_forever()
+
+if __name__=="__main__":
+    main()

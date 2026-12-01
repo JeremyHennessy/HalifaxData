@@ -76,3 +76,16 @@ export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onPr
  return {hits,total,scanned,errors,withheld,limited:total>hits.length,complete:errors.length===0&&withheld.length===0};
 }
 export async function linkedTender(row,options){check(typeof row.observationId==='string'&&typeof row.sourceRowId==='string','Exact association IDs required');const doc=await loadEvidence('tenders',options);let match=null;await tenderScan(doc,{...options,visit:r=>{if(r.id===row.observationId&&r.sourceRowId===row.sourceRowId){check(!match,'Duplicate association');match=r;}}});return match;}
+
+const RESEARCH_FILES=Object.freeze({"government/source-map.json":{"blob":"a51a338929182a2222e269aa972b88829c0d1b9a","size":108054},"government/authority.json":{"blob":"5ebd5112789b9320f8660e0ab59dfe56eb6028bb","size":5688},"government/research/20261201/access-observations.json":{"blob":"23a91e5cf001951aa62c88755acd48bffc923986","size":5221},"government/research/20261201/district-authority.json":{"blob":"1134c3b9f2f8f07fe630aaa645ce94e3c9cb8db9","size":4277},"government/research/20261201/population.json":{"blob":"596f43c58e46b45c1337005a8245741661221626","size":4856},"government/research/20261201/provincial-profile.json":{"blob":"87ad89d0296b7b809880991c99a2d262c5522825","size":31378}});
+export async function loadResearch(path,opts={}){
+ const p=RESEARCH_FILES[path];check(p,'Unknown research artifact');
+ const v=await exact(path,p.blob,p.size,opts);return v.json;
+}
+export async function loadResponsibilityIndex(opts={}){
+ const [map,sources,authority]=await Promise.all([loadResearch('government/source-map.json',opts),loadEvidence('sources',opts),loadResearch('government/authority.json',opts)]);
+ const refs=sources.bundle.references;
+ check(refs.length===139&&map.mapping.length===139&&Object.keys(map.departments).length===14&&map.collections.length===26&&map.mapping.every((r,i)=>r.id===refs[i].id&&r.originalURL===refs[i].officialURL&&r.title===refs[i].titleAsInventory),'Retained responsibility mapping mismatch');
+ check(authority.realWorldActionAllowed===false&&authority.automaticDecisionApproval===false&&authority.roles.every(r=>r.canExecute===false),'Authority gate mismatch');
+ return {map,authority};
+}
