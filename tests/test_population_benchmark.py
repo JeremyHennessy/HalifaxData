@@ -36,6 +36,20 @@ class PopulationBenchmark(unittest.TestCase):
         self.assertEqual(old["tunedMethod"],new["tunedMethod"])
         self.assertNotEqual(old["heldOut"],new["heldOut"])
 
+
+    def test_repeated_vintage_preserves_latest_forecast_identity(self):
+        first=copy.deepcopy(self.captures[0])
+        old=b.compute([first],"a"*64,"b"*40)
+        duplicate=copy.deepcopy(first)
+        duplicate.update(attemptId="000002",capturedAt="2026-12-08T22:00:00+00:00")
+        new=b.compute([first,duplicate],"c"*64,"d"*40)
+        self.assertEqual(len(new["forecastHistory"]),1)
+        self.assertEqual(new["latestForecast"],old["latestForecast"])
+        self.assertEqual(new["latestForecast"],new["forecastHistory"][0]["forecast"])
+        self.assertEqual(new["availableByDate"],"2026-12-08")
+        self.assertEqual(new["sourceProjectionId"],"c"*64)
+        b.preserve_prior(old,new)
+
     def test_new_capture_replays_first_comparison_without_rewriting_forecast(self):
         # Explicit synthetic later-capture fixture, never published as source evidence.
         first=copy.deepcopy(self.captures[0]);old=b.compute([first],"a"*64,"b"*40)

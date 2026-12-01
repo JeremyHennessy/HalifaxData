@@ -130,6 +130,10 @@ def compute(captures,source_projection_id,journal_head):
             break
         origins.append({"forecast":prediction,"firstLaterSourceComparison":comparison})
     latest=captures[-1];rows=latest["observations"];values=[r["persons"] for r in rows]
+    # A repeated capture of a previously seen vintage is not a new forecast.
+    # Preserve the first acquisition identity, even if that vintage reappears.
+    latest_vintage=origin(latest)["vintageId"]
+    latest_forecast=next(x["forecast"] for x in origins if x["forecast"]["vintageId"]==latest_vintage)
     increments=[b-a for a,b in zip(values,values[1:])]
     assumptions={"no_change":Fraction(0),"observed_min_increment":Fraction(min(increments)),
                  "observed_mean_increment":Fraction(sum(increments),len(increments)),"observed_max_increment":Fraction(max(increments))}
@@ -141,7 +145,7 @@ def compute(captures,source_projection_id,journal_head):
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,"sourceProjectionId":source_projection_id,
           "journalHead":journal_head,"geography":{"type":"census subdivision","sgc2021":"1209034","boundaryVintage":2021},
           "availableByDate":journal.timestamp(latest["capturedAt"]).date().isoformat(),"captures":captures,
-          "retrospective":evaluate(rows),"latestForecast":origin(latest),"forecastHistory":origins,
+          "retrospective":evaluate(rows),"latestForecast":latest_forecast,"forecastHistory":origins,
           "laterSourceComparisonCount":sum(x["firstLaterSourceComparison"] is not None for x in origins),
           "independentlyVerifiedProspectiveCount":0,"horizonScenarios":sensitivity,"thirtyDayScenario":None,
           "currentPopulation":None,"districtPopulation":None,"empiricalModelValidated":False,"realWorldActionAllowed":False,
