@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal, citywide_policy as citywide
+from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal, citywide_policy as citywide, citywide_frontier as frontier
 
 REF = "refs/heads/simulation/receipts"
 SCHEMA = "public-synthetic-simulation-receipt-v1"
@@ -19,6 +19,7 @@ KIND = "synthetic_experiment_receipt_not_actual_government"
 TRAJECTORY_SCHEMA = "public-synthetic-trajectory-receipt-v1"
 CITYWIDE_SCHEMA = "public-synthetic-citywide-receipt-v1"
 BENCHMARK_SCHEMA = "public-population-benchmark-receipt-v1"
+FRONTIER_SCHEMA = "public-citywide-frontier-receipt-v1"
 MAX_RECEIPTS = 256
 MAX_FILE = 262144
 MAX_TOTAL = 32*1024*1024
@@ -69,6 +70,12 @@ def make_benchmark(source_commit,projection):
     return {"schemaVersion":BENCHMARK_SCHEMA,"classification":"population_benchmark_not_actual_current_estimate",
             "sourceCommit":source_commit,"decisionId":p["benchmarkId"],"receiptId":state.identity(p),"projection":p}
 
+def make_frontier(source_commit,projection):
+    state.require(type(source_commit) is str and SHA.fullmatch(source_commit),"Exact source commit required")
+    p=frontier.validate_result(projection)
+    return {"schemaVersion":FRONTIER_SCHEMA,"classification":KIND,"sourceCommit":source_commit,
+            "decisionId":p["frontierId"],"receiptId":state.identity(p),"projection":p}
+
 def receipt_bundle(source_commit,root=state.ROOT):
     from government import population_benchmark as benchmark
     first=model.public_projection(root);trajectory=longitudinal.public_projection(root)
@@ -76,7 +83,7 @@ def receipt_bundle(source_commit,root=state.ROOT):
     city=citywide.public_projection(root)
     state.require(city["baselineDecisionId"]==first["recordId"] and city["snapshotId"]==first["snapshotId"],"Citywide receipt baseline mismatch")
     return [make(source_commit,first),make_trajectory(source_commit,trajectory),make_citywide(source_commit,city),
-            make_benchmark(source_commit,benchmark.public_projection(root))]
+            make_benchmark(source_commit,benchmark.public_projection(root)),make_frontier(source_commit,frontier.compute(city))]
 
 def bundle_identity(receipts):
     return state.identity([r["receiptId"] for r in receipts])
@@ -90,7 +97,7 @@ def decode(body):
     state.require(type(body) is bytes and 0<len(body)<=MAX_FILE,"Receipt size limit")
     r=json.loads(body)
     state.require(type(r) is dict and set(r)=={"schemaVersion","classification","sourceCommit","decisionId","receiptId","projection"}
-                  and r==({"public-synthetic-simulation-receipt-v1":make,TRAJECTORY_SCHEMA:make_trajectory,CITYWIDE_SCHEMA:make_citywide,BENCHMARK_SCHEMA:make_benchmark}.get(r["schemaVersion"],lambda *_:None))(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
+                  and r==({"public-synthetic-simulation-receipt-v1":make,TRAJECTORY_SCHEMA:make_trajectory,CITYWIDE_SCHEMA:make_citywide,BENCHMARK_SCHEMA:make_benchmark,FRONTIER_SCHEMA:make_frontier}.get(r["schemaVersion"],lambda *_:None))(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
     return r
 
 def git(root,*args,data=None,env=None):
