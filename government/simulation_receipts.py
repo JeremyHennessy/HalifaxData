@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal, citywide_policy as citywide, population_benchmark as benchmark
+from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal, citywide_policy as citywide
 
 REF = "refs/heads/simulation/receipts"
 SCHEMA = "public-synthetic-simulation-receipt-v1"
@@ -63,12 +63,14 @@ def make_citywide(source_commit,projection):
             "decisionId":p["citywideId"],"receiptId":state.identity(p),"projection":p}
 
 def make_benchmark(source_commit,projection):
+    from government import population_benchmark as benchmark
     state.require(type(source_commit) is str and SHA.fullmatch(source_commit),"Exact source commit required")
     p=benchmark.validate_result(projection)
     return {"schemaVersion":BENCHMARK_SCHEMA,"classification":"population_benchmark_not_actual_current_estimate",
             "sourceCommit":source_commit,"decisionId":p["benchmarkId"],"receiptId":state.identity(p),"projection":p}
 
 def receipt_bundle(source_commit,root=state.ROOT):
+    from government import population_benchmark as benchmark
     first=model.public_projection(root);trajectory=longitudinal.public_projection(root)
     state.require(trajectory["baselineDecisionId"]==first["recordId"] and trajectory["snapshotId"]==first["snapshotId"],"Receipt baseline mismatch")
     city=citywide.public_projection(root)
@@ -139,6 +141,7 @@ def append(root,r):
         state.require(tip(root)==parent,"Receipt branch moved during readback")
         return {"created":False,"receiptId":rid,"branchHead":parent,"receiptCount":len(known)}
     if r["schemaVersion"]==BENCHMARK_SCHEMA:
+        from government import population_benchmark as benchmark
         for prior in known.values():
             if prior["schemaVersion"]==BENCHMARK_SCHEMA:benchmark.preserve_prior(prior["projection"],r["projection"])
     raw=encode(r)
