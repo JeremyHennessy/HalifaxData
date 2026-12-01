@@ -36,6 +36,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(r["empiricalModelValidated"])
         self.assertEqual(len(r["evidence"]),7)
         self.assertEqual(r["profile"]["classification"],"explicit_synthetic_experiment_parameters")
+        t=c["longitudinalExperiment"]
+        self.assertEqual(t["baselineDecisionId"],r["recordId"])
+        self.assertEqual(t["snapshotId"],r["snapshotId"])
+        self.assertEqual(t["checks"]["portfoliosEvaluated"],405)
+        self.assertEqual(t["worlds"]["adaptive"]["summary"]["facilityRemaining"],0)
+        self.assertFalse(t["realWorldActionAllowed"])
     def test_missing_public_evidence_blocks_build(self):
         with self.assertRaisesRegex(ValueError,"original verified public allowlist"):
             registry(ROOT,set(self.paths())-{"data/transit/publication-review.json"})

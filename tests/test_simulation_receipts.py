@@ -40,6 +40,24 @@ class SimulationReceiptsTests(unittest.TestCase):
             self.assertEqual(r.git(local,"rev-parse",created["branchHead"]+"^").decode().strip(),first["branchHead"])
             self.assertEqual(r.existing_receipts(local,created["branchHead"]),{self.receipt["receiptId"]:self.receipt,second["receiptId"]:second})
 
+    def test_trajectory_receipt_preserves_exact_v1_and_resumes_idempotently(self):
+        pair=r.receipt_bundle("a"*40)
+        self.assertEqual(pair[0],self.receipt)
+        self.assertEqual(pair[1]["schemaVersion"],r.TRAJECTORY_SCHEMA)
+        self.assertEqual(pair[1]["projection"]["baselineDecisionId"],self.receipt["decisionId"])
+        self.assertEqual(r.bundle_identity(pair),r.bundle_identity(r.receipt_bundle("b"*40)))
+        self.assertEqual(r.decode(r.encode(pair[1])),pair[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);remote=root/"remote.git";local=root/"local";remote.mkdir();local.mkdir()
+            r.git(remote,"init","--bare");r.git(local,"init");r.git(local,"remote","add","origin",str(remote))
+            first=r.append(local,self.receipt)
+            self.assertFalse(r.append(local,pair[0])["created"])
+            next_result=r.append(local,pair[1])
+            self.assertTrue(next_result["created"]);self.assertEqual(next_result["receiptCount"],2)
+            self.assertEqual(r.git(local,"rev-parse",next_result["branchHead"]+"^").decode().strip(),first["branchHead"])
+            self.assertFalse(r.append(local,pair[1])["created"])
+            self.assertEqual(r.existing_receipts(local,next_result["branchHead"]),{x["receiptId"]:x for x in pair})
+
     def test_unexpected_branch_path_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);r.git(root,"init")

@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -191,6 +191,16 @@ function autonomousPanel(ctx){
   out.append(table(['Shared resource','Assumed capacity','Modeled demand','Check'],Object.entries(r.selectedResources).map(([pool,v])=>[pool,v.capacity,v.demand,v.status])),
     disclose('All 27 considered portfolios and exact scores',r.portfolios),disclose('Synthetic assumptions and objective weights',r.profile),
     disclose('Canonical decision and evidence identities',{recordId:r.recordId,snapshotId:r.snapshotId,evidence:r.evidence,limits:r.limitations}));
+  const trajectory=section('Multi-year simulated city','Adaptive policy, fixed policy and no-program comparator'),ts=status('Checking exact longitudinal trajectories…'),to=el('div');trajectory.append(ts,to);s.append(trajectory);
+  loadLongitudinalExperiment(context(ctx),r).then(v=>{
+   if(!active(ctx))return;
+   const n=v.transitionParameters.periods,labels={adaptive:'Adaptive priorities',fixed:'Fixed priorities',no_additional_program:'No additional program'};
+   ts.textContent='Longitudinal experiment: '+n+' modeled periods verified';
+   to.append(note('All future periods are synthetic. Annual funding renews without carryover; the historical facility cohort is never reset. Adaptive priorities respond only to modeled unmet need, not measured real-world outcomes.'),
+    table(['Policy comparator','Total modeled assessments','Supported completions','Final on-time equivalent','Remaining eligible housing','Allocated simulated capacity'],Object.entries(labels).map(([k,label])=>{const x=v.worlds[k].summary;return [label,x.facilityAssessments,x.supportedHousingCompletions,x.finalTransitOnTime+' / '+x.transitObservationDenominator,x.housingEligibleRemaining,money(x.totalAllocatedCents)];})),
+    table(['Adaptive period','Remaining facility cohort','Modeled on-time equivalent','Eligible housing remaining','Allocated capacity'],v.worlds.adaptive.periods.map(x=>[x.startInclusive+' to '+x.endExclusive,x.closingState.facilityRemaining,x.closingState.transitOnTime+' / '+v.profile.mobility.observations,x.closingState.housingEligible,money(x.budget.allocatedCents)])),
+    disclose('Transition assumptions, comparison and exact period identities',v));
+  }).catch(()=>{if(active(ctx)){ts.textContent='Longitudinal experiment unavailable.';to.append(note('No future modeled results are inferred.'));}});
  }).catch(()=>{if(active(ctx)){st.textContent='Autonomous experiment unavailable at this evidence cutoff.';out.append(note('No simulated decision or outcome is shown when the evidence or model check fails.'));}});
  return s;
 }

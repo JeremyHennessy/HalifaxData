@@ -11,11 +11,12 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from government import autonomous_simulation as model, city_state as state
+from government import autonomous_simulation as model, city_state as state, longitudinal_simulation as longitudinal
 
 REF = "refs/heads/simulation/receipts"
 SCHEMA = "public-synthetic-simulation-receipt-v1"
 KIND = "synthetic_experiment_receipt_not_actual_government"
+TRAJECTORY_SCHEMA = "public-synthetic-trajectory-receipt-v1"
 MAX_RECEIPTS = 256
 MAX_FILE = 262144
 MAX_TOTAL = 32*1024*1024
@@ -47,6 +48,20 @@ def make(source_commit,projection):
     return {"schemaVersion":SCHEMA,"classification":KIND,"sourceCommit":source_commit,
             "decisionId":p["recordId"],"receiptId":state.identity(p),"projection":p}
 
+def make_trajectory(source_commit,projection):
+    state.require(type(source_commit) is str and SHA.fullmatch(source_commit),"Exact source commit required")
+    p=longitudinal.validate_result(projection)
+    return {"schemaVersion":TRAJECTORY_SCHEMA,"classification":KIND,"sourceCommit":source_commit,
+            "decisionId":p["trajectoryId"],"receiptId":state.identity(p),"projection":p}
+
+def receipt_bundle(source_commit,root=state.ROOT):
+    first=model.public_projection(root);trajectory=longitudinal.public_projection(root)
+    state.require(trajectory["baselineDecisionId"]==first["recordId"] and trajectory["snapshotId"]==first["snapshotId"],"Receipt baseline mismatch")
+    return [make(source_commit,first),make_trajectory(source_commit,trajectory)]
+
+def bundle_identity(receipts):
+    return state.identity([r["receiptId"] for r in receipts])
+
 def encode(r):
     body=state.canonical(r)+b"\n"
     state.require(len(body)<=MAX_FILE,"Receipt size limit")
@@ -56,7 +71,7 @@ def decode(body):
     state.require(type(body) is bytes and 0<len(body)<=MAX_FILE,"Receipt size limit")
     r=json.loads(body)
     state.require(type(r) is dict and set(r)=={"schemaVersion","classification","sourceCommit","decisionId","receiptId","projection"}
-                  and r==make(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
+                  and r==({"public-synthetic-simulation-receipt-v1":make,TRAJECTORY_SCHEMA:make_trajectory}.get(r["schemaVersion"],lambda *_:None))(r["sourceCommit"],r["projection"]) and body==encode(r),"Receipt identity or canonical encoding mismatch")
     return r
 
 def git(root,*args,data=None,env=None):
@@ -135,20 +150,23 @@ def main():
     state.require(not(args.apply and args.print_id),"Choose one output mode")
     root=state.ROOT
     commit=git(root,"rev-parse","HEAD").decode().strip()
-    r=make(commit,model.public_projection(root))
+    receipts=receipt_bundle(commit,root)
+    bundle_id=bundle_identity(receipts)
     if args.print_id:
-        print(r["receiptId"]);return
+        print(bundle_id);return
     if args.apply:
         state.require(os.environ.get("GITHUB_REPOSITORY")=="JeremyHennessy/HalifaxData" and
                       os.environ.get("GITHUB_REF")=="refs/heads/main" and
                       os.environ.get("GITHUB_EVENT_NAME") in ("push","schedule","workflow_dispatch"),
                       "Publication is restricted to the own-repository main workflow")
-        state.require(args.expect==r["receiptId"] and os.environ.get("GITHUB_SHA")==commit,"Verified receipt/source commit mismatch")
+        state.require(args.expect==bundle_id and os.environ.get("GITHUB_SHA")==commit,"Verified receipt/source commit mismatch")
         state.require(git(root,"remote","get-url","origin").decode().strip() in
                       ("https://github.com/JeremyHennessy/HalifaxData","https://github.com/JeremyHennessy/HalifaxData.git"),
                       "Unexpected repository remote")
         state.require(git(root,"status","--porcelain","--untracked-files=normal")==b"","Require clean exact checkout")
-        print(json.dumps(append(root,r),sort_keys=True))
-    else:print(encode(r).decode(),end="")
+        # Preserve existing v1 receipts. A partial append can resume idempotently.
+        results=[append(root,r) for r in receipts]
+        print(json.dumps({"bundleId":bundle_id,"receipts":results},sort_keys=True))
+    else:print(json.dumps({"bundleId":bundle_id,"receipts":receipts},sort_keys=True))
 
 if __name__=="__main__":main()

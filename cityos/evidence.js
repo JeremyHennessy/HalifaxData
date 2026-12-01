@@ -117,6 +117,27 @@ export async function loadAutonomousExperiment(opts){
  check(r.decision.simulatedDecisionAdopted?(r.decision.status==='simulated_implemented'&&r.selection!==null&&r.outcomes!==null):(r.decision.status==='simulated_deferred'&&r.selection===null&&r.outcomes===null),'Simulation status mismatch');
  return r;
 }
+export async function loadLongitudinalExperiment(opts,first){
+ const r=isStatic()?(await publishedContext()).longitudinalExperiment:
+   await fetch(new URL('api/longitudinal-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local longitudinal experiment unavailable');return x.json();});
+ check(r?.schemaVersion==='public-longitudinal-experiment-v1'&&r.classification==='synthetic_longitudinal_experiment_not_actual_government','Longitudinal identity mismatch');
+ check(r.baselineDecisionId===first.recordId&&r.snapshotId===first.snapshotId&&r.cutoff===first.cutoff&&r.cutoff<=opts.cutoff&&r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.collectionAuthorized===false&&r.privateHistoryPublished===false&&r.persisted===false,'Longitudinal evidence or authority boundary mismatch');
+ const n=r.transitionParameters.periods;check(Number.isInteger(n)&&n>=1&&n<=20&&Object.keys(r.worlds).sort().join(',')==='adaptive,fixed,no_additional_program'&&r.checks.firstPeriodAll27Matched===true&&r.checks.portfoliosEvaluated===81*n,'Incomplete trajectory population');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const identity=async v=>{const s=canonical(v);check(/^[\x00-\x7f]*$/.test(s),'Non-ASCII synthetic canonical projection');return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));};
+ const {trajectoryId,...body}=r;check(await identity(body)===trajectoryId,'Trajectory hash mismatch');
+ for(const [name,w] of Object.entries(r.worlds)){
+  check(w.periods.length===n,'Trajectory period count mismatch');
+  let previous=null;
+  for(const [i,x] of w.periods.entries()){
+   const {periodId,...period}=x;
+   check(period.world===name&&period.period===i+1&&period.previousPeriodId===(previous?.periodId??null)&&(!previous||previous.endExclusive===period.startInclusive)&&await identity(period)===periodId,'Broken trajectory chain');
+   previous=x;
+  }
+  check(w.head===previous.periodId,'Trajectory head mismatch');
+ }
+ return r;
+}
 export async function loadPublishedTransfer(opts){
  check(isStatic(),'Public transfer report requires built workbench');
  const c=await publishedContext(),r=c.transferReport;

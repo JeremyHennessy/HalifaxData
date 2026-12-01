@@ -9,7 +9,7 @@ from code_bundles import digest, bundle_id
 
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
-from government import source_admission, transfer_context, autonomous_simulation
+from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
@@ -72,9 +72,11 @@ def safe_context(root):
     need(t["status"]=="historical_context_replayed" and t["actualLedgerPostings"]==[] and t["currentHrmAllocation"] is None and t["realWorldActionAllowed"] is False,"Unsafe transfer report")
     experiment=autonomous_simulation.public_projection(root)
     need(experiment["realWorldActionAllowed"] is False and experiment["actualLedgerPostings"]==[] and experiment["privateHistoryPublished"] is False,"Unsafe autonomous experiment")
+    trajectory=longitudinal_simulation.public_projection(root)
+    need(trajectory["baselineDecisionId"]==experiment["recordId"] and trajectory["snapshotId"]==experiment["snapshotId"],"Longitudinal baseline mismatch")
     return {"schemaVersion":"cityos-public-context-v1","classification":"navigation_metadata_and_replayed_retained_public_evidence",
             "map":{"departments":departments,"mapping":refs,"collections":collections},
-            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"collectionAuthorized":False,"realWorldActionAllowed":False}
+            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"collectionAuthorized":False,"realWorldActionAllowed":False}
 def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
