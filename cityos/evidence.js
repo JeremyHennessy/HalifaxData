@@ -56,9 +56,18 @@ export async function tenderScan(doc,{signal,fetcher=fetch,onProgress=()=>{},vis
  }
  check(count===index.recordCount,'Incomplete tender snapshot');return count;
 }
-export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onProgress=()=>{},limit=250,publisher='',year=''}){
+const dateString=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+export function amountStateOf(row){
+ const a=row.reportedAmount;
+ if(a===null)return 'unreported';
+ check(typeof a==='string'&&/^-?\d+(?:\.\d+)?$/.test(a),'Invalid source amount');
+ if(!/[1-9]/.test(a))return 'zero';
+ return a.startsWith('-')?'negative':'positive';
+}
+export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onProgress=()=>{},limit=250,offset=0,publisher='',year='',from='',to='',category='',amountState=''}){
  check(typeof query==='string'&&query.length<=160&&Array.isArray(ids)&&ids.length>0&&ids.length<=CATALOG.length&&new Set(ids).size===ids.length,'Invalid search scope');
- check(Number.isInteger(limit)&&limit>=1&&limit<=500&&(!year||/^\d{4}$/.test(year)),'Invalid result bound or year');
+ check(Number.isInteger(limit)&&limit>=1&&limit<=500&&Number.isSafeInteger(offset)&&offset>=0&&offset<=10000000&&(!year||/^\d{4}$/.test(year)),'Invalid result bound, offset or year');
+ check(typeof publisher==='string'&&publisher.length<=250&&(!from||dateString(from))&&(!to||dateString(to))&&(!from||!to||from<=to)&&['','construction','goods','service'].includes(category)&&['','unreported','zero','negative','positive'].includes(amountState),'Invalid tender filter');
  const hits=[],errors=[],withheld=[];let total=0,scanned=0;
  for(const id of ids){
   if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
@@ -66,14 +75,26 @@ export async function searchEvidence({query,ids,cutoff,signal,fetcher=fetch,onPr
   if(!available(e,cutoff)){withheld.push(id);continue;}
   try{
    const doc=await loadEvidence(id,{cutoff,signal,fetcher}),local=[];let n=0,seen=0;
-   const visit=(row,section,i)=>{seen++;if(id==='tenders'&&((publisher&&row.publisherEntityLabel!==publisher)||(year&&!row.dateFields.awarded_date?.startsWith(year+'-'))))return;if(!matching(row,query))return;n++;if(local.length<limit)local.push({entryId:id,section,index:i,id:recordId(row,i),row});};
+   const visit=(row,section,i)=>{
+    seen++;
+    if(id==='tenders'){
+     const date=row.dateFields.awarded_date;
+     if((publisher&&row.publisherEntityLabel!==publisher)||(year&&!date?.startsWith(year+'-'))||(from&&(!date||date<from))||(to&&(!date||date>to))||(category&&row.categories[category]!=='Y')||(amountState&&amountStateOf(row)!==amountState))return;
+    }
+    if(!matching(row,query))return;
+    const position=total+n++;
+    if(position>=offset&&position<offset+limit)local.push({entryId:id,section,index:i,id:recordId(row,i),row});
+   };
    if(id==='tenders')await tenderScan(doc,{signal,fetcher,visit:(r,i)=>visit(r,'records',i),onProgress:(n,m)=>onProgress(e.title+' · shard '+n+' / '+m)});
    else for(const section of e.sections)recordsFor(doc,section).forEach((r,i)=>visit(r,section,i));
-   total+=n;scanned+=seen;hits.push(...local.slice(0,Math.max(0,limit-hits.length)));
+   // Commit a projection only after its entire verified scan succeeds. Failed
+   // projections contribute neither matches nor offsets, even on a late shard.
+   total+=n;scanned+=seen;hits.push(...local);
   }catch(error){if(signal?.aborted)throw error;errors.push({id,message:'Exact retained evidence unavailable or integrity check failed'});}
   onProgress('Checked '+e.title);
  }
- return {hits,total,scanned,errors,withheld,limited:total>hits.length,complete:errors.length===0&&withheld.length===0};
+ return {hits,total,scanned,errors,withheld,offset,limit,limited:total>offset+hits.length,complete:errors.length===0&&withheld.length===0,
+  nextOffset:offset+hits.length<total&&hits.length>0?offset+limit:null,previousOffset:offset>0?Math.max(0,offset-limit):null};
 }
 export async function linkedTender(row,options){check(typeof row.observationId==='string'&&typeof row.sourceRowId==='string','Exact association IDs required');const doc=await loadEvidence('tenders',options);let match=null;await tenderScan(doc,{...options,visit:r=>{if(r.id===row.observationId&&r.sourceRowId===row.sourceRowId){check(!match,'Duplicate association');match=r;}}});return match;}
 

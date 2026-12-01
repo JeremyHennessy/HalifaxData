@@ -56,9 +56,9 @@ async function inspect(ctx,hit,opener){
   }
  }catch{if(token===inspectorVersion&&active(ctx))pane.replaceChildren(note('Record provenance could not be verified.'));}
 }
-function resultRows(ctx,items,container,{label='records',total=items.length,pageSize=25}={}){
+function resultRows(ctx,items,container,{label='records',total=items.length,pageSize=25,offset=0}={}){
  let page=0;
- const update=()=>{const max=Math.max(1,Math.ceil(items.length/pageSize)),slice=items.slice(page*pageSize,(page+1)*pageSize),bar=el('div','','pagebar'),controls=el('div'),prev=button('Previous',()=>{page--;update();}),next=button('Next',()=>{page++;update();});prev.disabled=page===0;next.disabled=page+1>=max;append(controls,prev,next);append(bar,el('span',num(total)+' '+label+' · '+(items.length?'page '+(page+1)+' of '+max:'no results')),controls);
+ const update=()=>{const max=Math.max(1,Math.ceil(items.length/pageSize)),slice=items.slice(page*pageSize,(page+1)*pageSize),bar=el('div','','pagebar'),controls=el('div'),prev=button('Previous',()=>{page--;update();}),next=button('Next',()=>{page++;update();});prev.disabled=page===0;next.disabled=page+1>=max;append(controls,prev,next);append(bar,el('span',num(total)+' '+label+' · '+(items.length?'showing '+num(offset+page*pageSize+1)+'–'+num(offset+page*pageSize+slice.length)+' · page '+(page+1)+' of '+max+' in this block':'no results in this block')),controls);
   const rows=slice.map(h=>{const b=button('Inspect',()=>inspect(ctx,h,b));return [recordTitle(h.row,h.index),entry(h.entryId).title+' / '+h.section,preview(h.row),b];});
   container.replaceChildren(bar,items.length?table(['Record','Evidence section','Source fields',''],rows):el('p','No matching retained records in this selection.','muted'));
  };update();
@@ -137,17 +137,38 @@ async function evidencePage(ctx,id,params){
  }catch{if(active(ctx))load.textContent='Withheld at selected date or exact retained bytes could not be verified.';}
 }
 function investigate(ctx,params){
- root.append(head('Investigation / retained records','Search municipal evidence','Search actual source fields in selected retained record sections, including the partitioned procurement archive.'));
- const form=el('form'),toolbar=el('div','','toolbar'),q=input('investigation-query','search',params.get('q')??''),scope=select('investigation-scope',[['all','All retained record sections'],...Object.entries(DOMAINS).map(([v,l])=>['domain:'+v,l]),...CATALOG.map(e=>[e.id,e.title])]),pub=select('investigation-publisher',[['','All publisher labels'],['Halifax Regional Municipality (HRM)','Halifax Regional Municipality (HRM)'],['Halifax Regional Municipality','Halifax Regional Municipality'],['Halifax Water','Halifax Water']]),year=input('investigation-year','text'),submit=el('button','Search retained records','primary'),cancel=button('Cancel',()=>job?.abort()),st=status('Choose the scope and search. Tender scans are explicit, bounded and do not contact publishers.'),out=el('div');
- let job=null;const wanted=params.get('scope');if([...scope.options].some(o=>o.value===wanted))scope.value=wanted;year.maxLength=4;q.maxLength=160;cancel.disabled=true;
- append(toolbar,field('Record search',q),field('Evidence scope',scope),field('Tender publisher filter',pub),field('Tender award year (optional)',year),submit,cancel);form.append(toolbar,st,out);root.append(form);
- form.addEventListener('submit',async ev=>{
-  ev.preventDefault();job?.abort();const local=new AbortController();job=local;ctx.signal.addEventListener('abort',()=>local.abort(),{once:true});submit.disabled=true;cancel.disabled=false;out.replaceChildren();
-  const selected=scope.value==='all'?CATALOG:scope.value.startsWith('domain:')?CATALOG.filter(e=>e.domain===scope.value.slice(7)):CATALOG.filter(e=>e.id===scope.value);
-  if(!q.value.trim()&&scope.value==='all'){st.textContent='Enter a search term for a cross-projection investigation.';submit.disabled=false;cancel.disabled=true;return;}
-  try{const r=await searchEvidence({query:q.value,ids:selected.map(e=>e.id),cutoff:ctx.cutoff,signal:local.signal,fetcher,limit:250,publisher:pub.value,year:year.value.trim(),onProgress:t=>{if(active(ctx)&&job===local)st.textContent=t;}});
-   if(!active(ctx)||job!==local)return;st.textContent=num(r.total)+' matching record-section occurrences across '+num(r.scanned)+' verified rows/section entries.'+(r.limited?' First '+r.hits.length+' retained matches shown; refine query.':'')+(r.errors.length?' Unavailable projections: '+r.errors.map(e=>e.id).join(', ')+'.':'')+(r.withheld.length?' Withheld at cutoff: '+r.withheld.join(', ')+'.':'');resultRows(ctx,r.hits,out,{label:'matching occurrences',total:r.total});
-  }catch{if(active(ctx)&&job===local)st.textContent=local.signal.aborted?'Investigation cancelled; no partial result committed.':'Investigation failed; check date, scope and input.';}finally{if(job===local){submit.disabled=false;cancel.disabled=true;}}
+ root.append(head('Investigation / retained records','Search municipal evidence','Search actual source fields across the retained projections. Every matching source-order result is accessible in bounded, reverified blocks.'));
+ const form=el('form'),toolbar=el('div','','toolbar'),q=input('investigation-query','search',params.get('q')??''),scope=select('investigation-scope',[['all','All retained record sections'],...Object.entries(DOMAINS).map(([v,l])=>['domain:'+v,l]),...CATALOG.map(e=>[e.id,e.title])]),pub=select('investigation-publisher',[['','All publisher labels'],['Halifax Regional Municipality (HRM)','Halifax Regional Municipality (HRM)'],['Halifax Regional Municipality','Halifax Regional Municipality'],['Halifax Water','Halifax Water'],['@other','Other exact publisher label']]),other=input('investigation-other-publisher','text'),year=input('investigation-year','text'),submit=el('button','Search retained records','primary'),cancel=button('Cancel',()=>job?.abort()),st=status('Choose the scope and search. Tender scans are explicit, bounded and do not contact publishers.'),out=el('div'),blocks=el('div','','toolbar');
+ let job=null,executed=null;const wanted=params.get('scope');if([...scope.options].some(o=>o.value===wanted))scope.value=wanted;year.maxLength=4;q.maxLength=160;other.maxLength=250;cancel.disabled=true;
+ const otherField=field('Other exact publisher label',other);otherField.hidden=true;pub.addEventListener('change',()=>{otherField.hidden=pub.value!=='@other';});
+ append(toolbar,field('Record search',q),field('Evidence scope',scope),field('Tender publisher filter',pub),otherField,field('Tender award year (optional)',year));
+ const filters=el('details');filters.append(el('summary','Advanced tender filters'));
+ const from=input('investigation-from','date'),to=input('investigation-to','date'),category=select('investigation-category',[['','All category flags'],['construction','Construction'],['goods','Goods'],['service','Service']]),amount=select('investigation-amount',[['','Any reported amount state'],['unreported','Unreported'],['zero','Explicit zero'],['negative','Reported negative'],['positive','Reported positive']]);
+ filters.append(append(el('div','','form-grid'),field('Reported award from (inclusive)',from),field('Reported award to (inclusive)',to),field('Category flag',category),field('Raw amount state',amount)),el('p','These filters apply only to tender observations. Dates and amounts retain source meaning; flags may overlap.','muted'));
+ form.append(toolbar,filters,append(el('div','','toolbar'),submit,cancel),st,blocks,out);root.append(form);
+ function selectedIds(){return (scope.value==='all'?CATALOG:scope.value.startsWith('domain:')?CATALOG.filter(e=>e.domain===scope.value.slice(7)):CATALOG.filter(e=>e.id===scope.value)).map(e=>e.id);}
+ async function execute(request,offset=0){
+  job?.abort();const local=new AbortController();job=local;const abort=()=>local.abort();ctx.signal.addEventListener('abort',abort,{once:true});
+  submit.disabled=true;cancel.disabled=false;blocks.replaceChildren();out.replaceChildren();st.textContent='Verifying selected result block in source order…';
+  try{
+   const r=await searchEvidence({...request,cutoff:ctx.cutoff,signal:local.signal,fetcher,limit:250,offset,onProgress:t=>{if(active(ctx)&&job===local)st.textContent=t;}});
+   if(!active(ctx)||job!==local)return;
+   const range=r.hits.length?' Showing '+num(r.offset+1)+'–'+num(r.offset+r.hits.length)+'.':' No matches in this block.';
+   st.textContent=num(r.total)+' matching record-section occurrences across '+num(r.scanned)+' verified rows/section entries.'+range+(r.errors.length?' Unavailable projections: '+r.errors.map(e=>e.id).join(', ')+'.':'')+(r.withheld.length?' Withheld at cutoff: '+r.withheld.join(', ')+'.':'');
+   executed=request;
+   resultRows(ctx,r.hits,out,{label:'matching occurrences',total:r.total,offset:r.offset});
+   const prev=button('Previous result block',()=>execute(executed,r.previousOffset)),next=button('Next result block',()=>execute(executed,r.nextOffset));
+   prev.disabled=r.previousOffset===null;next.disabled=r.nextOffset===null;
+   blocks.append(prev,next,el('span','Verified source order · up to 250 retained matches per block','muted'));
+  }catch{if(active(ctx)&&job===local)st.textContent=local.signal.aborted?'Investigation cancelled; no partial result committed.':'Investigation failed; check date, scope and input.';}
+  finally{ctx.signal.removeEventListener('abort',abort);if(job===local){submit.disabled=false;cancel.disabled=true;}}
+ }
+ form.addEventListener('submit',ev=>{
+  ev.preventDefault();const ids=selectedIds(),publisher=pub.value==='@other'?other.value.trim():pub.value;
+  if(pub.value==='@other'&&!publisher){st.textContent='Enter the exact other publisher label.';return;}
+  if(!q.value.trim()&&scope.value==='all'){st.textContent='Enter a search term for a cross-projection investigation.';return;}
+  if(!ids.includes('tenders')&&(publisher||year.value||from.value||to.value||category.value||amount.value)){st.textContent='Tender-specific filters require a scope that includes the tender archive.';return;}
+  execute(Object.freeze({query:q.value,ids,publisher,year:year.value.trim(),from:from.value,to:to.value,category:category.value,amountState:amount.value}));
  });
  if(params.get('q')?.trim()){queueMicrotask(()=>{if(active(ctx))form.requestSubmit();});}
 }
