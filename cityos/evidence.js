@@ -101,6 +101,17 @@ export async function linkedTender(row,options){check(typeof row.observationId==
 const RESEARCH_FILES=Object.freeze({"government/source-map.json":{"blob":"a51a338929182a2222e269aa972b88829c0d1b9a","size":108054},"government/authority.json":{"blob":"5ebd5112789b9320f8660e0ab59dfe56eb6028bb","size":5688},"government/research/20261201/access-observations.json":{"blob":"23a91e5cf001951aa62c88755acd48bffc923986","size":5221},"government/research/20261201/district-authority.json":{"blob":"1134c3b9f2f8f07fe630aaa645ce94e3c9cb8db9","size":4277},"government/research/20261201/population.json":{"blob":"596f43c58e46b45c1337005a8245741661221626","size":4856},"government/research/20261201/provincial-profile.json":{"blob":"87ad89d0296b7b809880991c99a2d262c5522825","size":31378}});
 export const isStatic=()=>typeof document!=='undefined'&&document.querySelector('meta[name="cityos-runtime"]')?.content==='static';
 async function publishedContext(){check(isStatic(),'Public context is available only in the built workbench');const c=(await import('./public-context.js')).default;check(c.schemaVersion==='cityos-public-context-v1'&&c.collectionAuthorized===false&&c.realWorldActionAllowed===false,'Public context boundary mismatch');return c;}
+export async function loadPopulationHistory(opts){
+ const r=isStatic()?(await publishedContext()).populationHistory:
+   await fetch(new URL('api/population-history',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Population evidence unavailable');return x.json();});
+ check(r?.schemaVersion==='qualified-statcan-population-history-v1'&&r.classification==='qualified_historical_population_estimates_not_current_city_state'&&r.status==='qualified_historical_context'&&r.availableByDate<=opts.cutoff,'Population evidence unavailable at selected cutoff');
+ check(r.table==='17-10-0155-01'&&r.geography.sgc2021==='1209034'&&r.geography.boundaryVintage===2021&&r.currentPopulation===null&&r.districtPopulation===null&&r.predictiveModelAdmissionAllowed===false&&r.realWorldActionAllowed===false&&r.checks.journalReplayPassed===true&&r.checks.independentExtractionMatched===true&&r.checks.originalBytesVerified===true,'Population scope or qualification mismatch');
+ check(Array.isArray(r.observations)&&r.observations.length===5&&r.observations.every((x,i)=>/^\d{4}-07-01$/.test(x.referenceDate)&&Number.isSafeInteger(x.persons)&&x.persons>0&&x.statusCode===0&&x.symbolCode===0&&(!i||Number(x.referenceDate.slice(0,4))===Number(r.observations[i-1].referenceDate.slice(0,4))+1)),'Population observation mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r;const encoded=canonical(body);check(/^[\x00-\x7f]*$/.test(encoded)&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))===projectionId,'Population projection hash mismatch');
+ check(canonical(r.latestEstimate)===canonical(r.observations.at(-1))&&r.changePersons===r.latestEstimate.persons-r.observations[0].persons,'Population summary mismatch');
+ return r;
+}
 export async function loadAutonomousExperiment(opts){
  const r=isStatic()?(await publishedContext()).autonomousExperiment:
    await fetch(new URL('api/autonomous-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local autonomous experiment unavailable');return x.json();});

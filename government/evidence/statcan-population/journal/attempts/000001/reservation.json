@@ -1,0 +1,1 @@
+{"attemptId":"000001","maxRequests":3,"methods":["getCubeMetadata","getSeriesInfoFromCubePidCoord","getDataFromVectorsAndLatestNPeriods"],"reservedAt":"2026-12-01T22:06:15.208097+00:00","schemaVersion":"statcan-population-reservation-v1","scopeId":"57bb19e4113d100be78924d6c7712d97fe04494c16308af302dac175bc9009c1","sourceCommit":"09a994ebb81697404462d014ca2f89abdd19b2f7"}

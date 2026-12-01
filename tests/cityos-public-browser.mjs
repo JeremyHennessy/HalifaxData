@@ -36,7 +36,7 @@ export async function publishedCityosJourneys(browser,out,report,root){
    const nav=async p=>{await page.goto(base+'cityos/#/'+p);await page.waitForFunction(k=>document.querySelector('main')?.dataset.route===k,p.split('?')[0].split('/')[0]);};
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
    await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);
-   await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Unadmitted population and district source research is not published/);
+   await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada annual estimates/);assert.match(await page.locator('#content').innerText(),/Unadmitted district source research is not published/);await page.getByText('Qualified historical evidence',{exact:true}).waitFor();assert.match(await page.locator('#content').innerText(),/Estimated persons/);
    await nav('policy');await page.getByText('Autonomous experiment: simulated portfolio adopted',{exact:true}).waitFor({timeout:60000});await page.getByText('Longitudinal experiment: 5 modeled periods verified',{exact:true}).waitFor({timeout:60000});assert.match(await page.locator('#content').innerText(),/Adaptive priorities/);
    assert.match(await page.locator('#content').innerText(),/Synthetic experiment only/);assert.match(await page.locator('#content').innerText(),/Supported housing completions/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

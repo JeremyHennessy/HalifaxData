@@ -9,7 +9,7 @@ from code_bundles import digest, bundle_id
 
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
-from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation
+from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation, population_evidence
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
@@ -74,13 +74,16 @@ def safe_context(root):
     need(experiment["realWorldActionAllowed"] is False and experiment["actualLedgerPostings"]==[] and experiment["privateHistoryPublished"] is False,"Unsafe autonomous experiment")
     trajectory=longitudinal_simulation.public_projection(root)
     need(trajectory["baselineDecisionId"]==experiment["recordId"] and trajectory["snapshotId"]==experiment["snapshotId"],"Longitudinal baseline mismatch")
+    population=population_evidence.public_projection(root)
+    need(population["currentPopulation"] is None and population["districtPopulation"] is None and population["realWorldActionAllowed"] is False,"Unsafe population evidence")
     return {"schemaVersion":"cityos-public-context-v1","classification":"navigation_metadata_and_replayed_retained_public_evidence",
             "map":{"departments":departments,"mapping":refs,"collections":collections},
-            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"collectionAuthorized":False,"realWorldActionAllowed":False}
+            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"populationHistory":population,"collectionAuthorized":False,"realWorldActionAllowed":False}
 def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
-    bodies[GENERATED]=("export default "+json.dumps(safe_context(root),ensure_ascii=True,separators=(",",":"))+";\n").encode()
+    context=safe_context(root)
+    bodies[GENERATED]=("export default "+json.dumps(context,ensure_ascii=True,separators=(",",":"))+";\n").encode()
     for path,raw in bodies.items():
         if not path.endswith(".js"):continue
         for dep in re.findall(r"""(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]""",raw.decode()):
@@ -89,6 +92,9 @@ def workbench_assets(root,validated):
     identity=bundle_id(hashes)
     assets={f"workbench/{identity}/{p}":b for p,b in bodies.items()}
     html=read(root,"cityos/index.html").decode()
+    cutoff='id="cutoff" value="2026-12-01"'
+    need(html.count(cutoff)==1,"Default evidence date anchor")
+    html=html.replace(cutoff,'id="cutoff" value="'+context["populationHistory"]["availableByDate"]+'"')
     old='<link rel="stylesheet" href="shell.css"><script type="module" src="main.js"></script>'
     need(html.count(old)==1 and "</footer>" in html,"Workbench entry shape")
     entry=f"../workbench/{identity}/cityos/"

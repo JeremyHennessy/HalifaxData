@@ -42,6 +42,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(t["checks"]["portfoliosEvaluated"],405)
         self.assertEqual(t["worlds"]["adaptive"]["summary"]["facilityRemaining"],0)
         self.assertFalse(t["realWorldActionAllowed"])
+        p=c["populationHistory"]
+        self.assertTrue(p["checks"]["originalBytesVerified"])
+        self.assertEqual(len(p["observations"]),5)
+        self.assertIsNone(p["currentPopulation"])
+        self.assertFalse(p["predictiveModelAdmissionAllowed"])
     def test_missing_public_evidence_blocks_build(self):
         with self.assertRaisesRegex(ValueError,"original verified public allowlist"):
             registry(ROOT,set(self.paths())-{"data/transit/publication-review.json"})
