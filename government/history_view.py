@@ -72,7 +72,6 @@ def inspect(path,*,root=state.ROOT):
 
 def compare(path,*,expected_count,expected_head,root=state.ROOT):
     with open_readonly(path,root) as db:
-        # Use one locked read snapshot through the existing independent prefix
-        # checker. A progress handler bounds an unexpectedly expensive query.
-        bounded(db)
-        return audit_prefix.verify(db,expected_count=expected_count,expected_head=expected_head,root=root)
+        # Apply the bound inside the very same read transaction used for
+        # canonical replay and prefix lookup.
+        return audit_prefix.verify(db,expected_count=expected_count,expected_head=expected_head,root=root,preflight=bounded)

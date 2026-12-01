@@ -5,7 +5,7 @@ from government import city_state as state
 VERSION = "history-prefix-check-v1"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
-def verify(db, *, expected_count, expected_head, root=state.ROOT):
+def verify(db, *, expected_count, expected_head, root=state.ROOT, preflight=None):
     count = state.integer(expected_count, 1, 2**63-1)
     state.require(type(expected_head) is str and SHA256.fullmatch(expected_head) is not None,
                   "Nonempty independently retained SHA-256 checkpoint required")
@@ -13,6 +13,7 @@ def verify(db, *, expected_count, expected_head, root=state.ROOT):
     # Both replay and prefix lookup must see the same SQLite read snapshot.
     db.execute("BEGIN")
     try:
+        if preflight is not None:preflight(db)
         history = state.check_history(db, root=root)
         observed_count = history["recordCount"]
         row = db.execute("SELECT event_hash FROM records WHERE seq=?", (count,)).fetchone()
