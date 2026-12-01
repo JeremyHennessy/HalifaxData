@@ -30,4 +30,6 @@ def retain(root,fetch=read_public):
             target=destination/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(body)
     (destination/'manifest.json').write_text(json.dumps(entries,indent=2)+'\n')
     return len(entries)
-if __name__=='__main__':print('Retained prior code-only bundles:',retain(pathlib.Path(__file__).resolve().parents[1]))
+if __name__=='__main__':
+    from hosted_identity_diagnostic import run
+    run(pathlib.Path(__file__).resolve().parents[1],retain,read_public)
