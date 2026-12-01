@@ -4,7 +4,8 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state
+from government import cycle, city_state, transfer_context
+from urllib.parse import urlsplit, parse_qs
 
 ROOT=Path(__file__).resolve().parents[1]
 MAX_FILE=2_000_000
@@ -55,6 +56,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host():
             self.send_json(403,{"error":"Loopback host required"});return
+        parsed=urlsplit(self.path)
+        if parsed.path=="/cityos/api/transfer-context":
+            try:
+                args=parse_qs(parsed.query,strict_parsing=True,max_num_fields=1)
+                if set(args)!={"cutoff"} or len(args["cutoff"])!=1:raise ValueError("Exact cutoff required")
+                self.send_json(200,transfer_context.report(cutoff=args["cutoff"][0]))
+            except (ValueError,TypeError,KeyError,OverflowError):
+                self.send_json(400,{"error":"Invalid cutoff or retained transfer evidence"})
+            except OSError:
+                self.send_json(503,{"error":"Retained transfer evidence unavailable"})
+            return
         if self.path=="/cityos/api/capabilities":
             self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"realWorldActionAllowed":False,"persisted":False});return
         if self.path=="/":

@@ -51,7 +51,7 @@ export async function tenderScan(doc,{signal,fetcher=fetch,onProgress=()=>{},vis
  for(const [i,s] of index.shards.entries()){
   if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
   const body=await verifiedJSON('data/tenders/'+s.path,s.sha256,s.bytes,signal,fetcher);
-  for(const r of validateTenderShard(body,s.records)){check(!ids.has(r.id)&&!sources.has(r.sourceRowId),'Duplicate retained source row');ids.add(r.id);sources.add(r.sourceRowId);visit(r,count++);}
+  for(const [rowIndex,r] of validateTenderShard(body,s.records).entries()){check(!ids.has(r.id)&&!sources.has(r.sourceRowId),'Duplicate retained source row');ids.add(r.id);sources.add(r.sourceRowId);visit(r,count++,{path:'data/tenders/'+s.path,sha256:s.sha256,rowIndex});}
   onProgress(i+1,index.shards.length);
  }
  check(count===index.recordCount,'Incomplete tender snapshot');return count;

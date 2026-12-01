@@ -3,9 +3,13 @@
   "app/model.js",
   "app/tenders.js",
   "app/transfers.js",
+  "app/water-approvals.js",
+  "app/water-projects.js",
   "cityos/catalog.js",
   "cityos/evidence.js",
   "cityos/index.html",
+  "cityos/lifecycle-model.js",
+  "cityos/lifecycle.js",
   "cityos/main.js",
   "cityos/policy-cycle.js",
   "cityos/shell.css",
@@ -130,5 +134,6 @@
   "government/research/20261201/district-authority.json",
   "government/research/20261201/population.json",
   "government/research/20261201/provincial-profile.json",
-  "government/source-map.json"
+  "government/source-map.json",
+  "government/utility-approval-model.js"
 ]

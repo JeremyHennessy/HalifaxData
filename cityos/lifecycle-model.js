@@ -1,0 +1,66 @@
+import {loadEvidence,recordsFor,recordId,tenderScan} from './evidence.js';
+import {loadUtilityApprovalTrace} from '../government/utility-approval-model.js';
+
+const need=(ok,m)=>{if(!ok)throw Error(m);};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const unique=(rows,id)=>{const m=rows.filter(r=>r.id===id);need(m.length===1,'Exact record identity required: '+id);return m[0];};
+function ref(d){return {projectionId:d.entry.id,path:d.entry.path,artifactSha256:d.artifactSha256,receiptPath:d.entry.reviewPath,receiptSha256:d.receiptSha256,reviewId:d.receipt.evidenceId,reviewedOn:d.receipt.reviewedOn};}
+function baseReport(kind,cutoff){return {schemaVersion:'cityos-evidence-dossier-v1',kind,cutoff,classification:'retained_historical_evidence_not_current_ledger',actualLedgerPostings:[],paymentVerified:false,legalEntityIdentityEstablished:false,collectionAuthorized:false,realWorldActionAllowed:false,publicationAllowed:false};}
+export async function recordDossier(hit,opts){
+ const doc=await loadEvidence(hit.entryId,opts);
+ let row,index,shard=null;
+ if(hit.entryId==='tenders'){
+  need(hit.section==='records'&&typeof hit.row?.sourceRowId==='string','Exact tender identity required');
+  await tenderScan(doc,{...opts,visit:(r,i,location)=>{if(r.id===hit.id&&r.sourceRowId===hit.row.sourceRowId){need(!row,'Duplicate tender membership');row=r;index=i;shard=location;}}});
+  need(row&&shard,'Tender membership not verified');
+ }else{
+  need(Number.isSafeInteger(hit.index)&&hit.index>=0,'Explicit source section index required');
+  const rows=recordsFor(doc,hit.section);index=hit.index;need(index<rows.length,'Record outside section');
+  row=rows[index];need(recordId(row,index)===hit.id,'Record identity mismatch');
+ }
+ need(eq(hit.row,row),'Displayed record differs from exact verified source record');
+ return {...baseReport('single_source_record',opts.cutoff),evidence:[ref(doc)],record:{section:hit.section,index,id:hit.id,shard,row},receipt:doc.receipt,sourceContext:Object.fromEntries(Object.entries(doc.bundle).filter(([,v])=>!Array.isArray(v))),limitations:['A reviewed projection and source row, not an independent new review of original publisher bytes.','Source amounts, periods, units, missingness and scope are unchanged.','No inferred transaction, payment, present status or government action.']};
+}
+export async function supplierDossier(label,opts){
+ const d=await loadEvidence('suppliers',opts),doc=await loadEvidence('tenders',opts),rows=d.bundle.records;
+ need(typeof label==='string'&&label.length>0&&label.length<=250,'Choose an exact retained supplier label');
+ need(rows.length===d.bundle.recordCount&&new Set(rows.map(r=>r.supplierLabel)).size===d.bundle.reviewedLabelCount,'Supplier label population mismatch');
+ const selected=rows.filter(r=>r.supplierLabel===label);
+ need(selected.length>0,'No exact supplier label in retained projection');
+ const expected=new Map();
+ for(const r of selected){const key=r.observationId+'\0'+r.sourceRowId;need(!expected.has(key),'Duplicate supplier association');expected.set(key,r);}
+ const links=[];
+ await tenderScan(doc,{...opts,visit:(r,i,location)=>{
+  const key=r.id+'\0'+r.sourceRowId,association=expected.get(key);
+  if(association){links.push({association,tender:r,tenderIndex:i,shard:location});expected.delete(key);}
+ }});
+ need(expected.size===0&&links.length===selected.length,'Supplier associations do not completely match retained archive');
+ const publishers=[...new Set(links.map(x=>x.tender.publisherEntityLabel))].sort().map(label=>({label,observations:links.filter(x=>x.tender.publisherEntityLabel===label).length}));
+ return {...baseReport('exact_supplier_label_dossier',opts.cutoff),label,evidence:[ref(d),ref(doc)],associationCount:links.length,distinctTenderStrings:new Set(links.map(x=>x.tender.tenderId)).size,publishers,links,verifiedContractCount:null,totalPayments:null,amountAggregationAllowed:false,limitations:['Exact supplier label only; no alias merger, ownership or legal entity resolution.','Each association matches both observation ID and source row ID in the verified tender archive.','Tender observations include RFIs and do not establish execution, payment or final cost.']};
+}
+export async function appropriationDossier(opts){
+ const [a,p,g,f]=await Promise.all(['authorizations','authorization-purpose','governance','fiscal-facts'].map(id=>loadEvidence(id,opts)));
+ const target=p.bundle.target;
+ need(target.bundleSha256===a.artifactSha256,'Purpose target artifact mismatch');
+ const order=a.bundle.orders.filter(o=>o.orderNumber===target.orderNumber);
+ need(order.length===1,'Exact order not found');
+ const clause=unique(order[0].records,target.recordId);
+ need(clause.clause===target.clause,'Clause identity mismatch');
+ need(g.bundle.sharedSourceIdentifier===g.bundle.decision.orderNumber&&g.bundle.connectionMethod.includes('explicitly cites'),'Order and budget link mismatch');
+ const comparisons=f.bundle.relationships.map(r=>{
+  need(r.type==='same_metric_budget_version_comparison'&&r.inferredPaymentLink===false,'Unrecognized fiscal comparison');
+  const from=unique(f.bundle.moneyFacts,r.fromFactId),to=unique(f.bundle.moneyFacts,r.toFactId);
+  need(r.evidenceIds.every(id=>f.bundle.evidenceRecords.some(e=>e.id===id)),'Comparison provenance missing');
+  return {relationship:r,from,to};
+ });
+ return {...baseReport('appropriation_and_budget_context',opts.cutoff),evidence:[a,p,g,f].map(ref),
+  order:{...order[0],records:undefined},clause,purpose:p.bundle.purpose,governance:{sharedSourceIdentifier:g.bundle.sharedSourceIdentifier,decision:g.bundle.decision,budget:g.bundle.budget,connectionMethod:g.bundle.connectionMethod,limits:g.bundle.limits},
+  comparisons,legalAuthorizationToActualPaymentLink:null,limitations:['Provincial orders and appropriations are not HRM Council approvals.','The responsibility order and appropriation-purpose annotation are separate explicitly identified evidence contexts, not stages of one transaction.','Only the existing reviewed compatible budget comparison is reproduced. No cross-fiscal sum, payment or project link.']};
+}
+export async function utilityDossier(opts){
+ const ids=['water-projects','cowie','churchill','churchill-prior','akerley'];
+ // Keep the same receipt-day admission rule before the existing specialized loader.
+ await loadEvidence('water-projects',opts);
+ const report=await loadUtilityApprovalTrace(opts);
+ return {...baseReport('utility_capital_approval_trace',opts.cutoff),report,expectedProjectionIds:ids,limitations:['Selected utility projects only; all amounts remain source-reported, not a current balance.','Original approvals, revisions, inclusive estimates, staff budget and expenditure are distinct stages.','Payment, procurement-to-project and final-delivery identity are not established.']};
+}
