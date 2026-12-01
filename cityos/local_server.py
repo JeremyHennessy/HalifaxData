@@ -16,9 +16,13 @@ def evaluate(raw, root=ROOT):
     records, summary=cycle.prepare(config,root=root)
     proposals={r["proposal"]["schemaVersion"]:r["proposal"] for kind,r in records if kind=="proposal"}
     result={"summary":summary,"departments":[
-        {"schemaVersion":k,"historicalContext":proposals[k].get("historicalContext"),
+        {"schemaVersion":k,
+         "historicalContext":proposals[k].get("historicalContext"),
+         "historicalCohortEvidenceId":proposals[k].get("historicalCohortEvidenceId"),
          "assumptions":proposals[k]["assumptions"],"alternatives":proposals[k]["alternatives"],
-         "limitations":proposals[k]["limitations"]}
+         "limitations":proposals[k].get("limitations"),
+         "decision":proposals[k]["decision"],
+         "independentReview":proposals[k]["independentReview"]}
         for k in ("assessment-proposal-v1","mobility-feasibility-v1","housing-capacity-v1")],
         "resources":proposals["shared-resource-diagnostic-v1"]["poolChecks"],
         "persisted":False,"externallyAnchored":False,"operationalSchedulingAuthorized":False}
@@ -53,7 +57,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(403,{"error":"Loopback host required"});return
         if self.path=="/cityos/api/capabilities":
             self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"realWorldActionAllowed":False,"persisted":False});return
-        path="cityos/index.html" if self.path in ("/","/cityos/") else self.path.removeprefix("/")
+        if self.path=="/":
+            self.send_response(302)
+            self.send_header("Location","/cityos/")
+            self.send_header("Content-Length","0")
+            self.end_headers()
+            return
+        path="cityos/index.html" if self.path=="/cityos/" else self.path.removeprefix("/")
         if path not in ALLOWLIST:
             self.send_json(404,{"error":"Path not in preview allowlist"});return
         try:

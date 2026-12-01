@@ -12,6 +12,13 @@ class WorkbenchBridge(unittest.TestCase):
         self.assertFalse(r["summary"]["actualDecisionAdopted"])
         self.assertEqual(r["summary"]["actualLedgerPostings"],[])
         self.assertEqual(len(r["departments"]),3)
+        assessment=r["departments"][0]
+        self.assertEqual(assessment["historicalCohortEvidenceId"],"hrm-facilities:never-assessed:reported_group_count")
+        self.assertIsNone(assessment["limitations"])
+        self.assertEqual(assessment["decision"]["status"],"blocked_pending_review")
+        self.assertTrue(all(v=="not_completed" for v in assessment["independentReview"].values()))
+        self.assertIsInstance(r["departments"][1]["limitations"],list)
+        self.assertIsInstance(r["departments"][2]["limitations"],list)
         self.assertEqual(len(r["resources"]),3)
         self.assertEqual(r,s.evaluate(json.dumps(c).encode()))
     def test_no_private_or_collector_paths(self):
