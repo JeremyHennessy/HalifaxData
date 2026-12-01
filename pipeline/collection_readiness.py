@@ -15,6 +15,7 @@ PINS = {
     '.github/workflows/verify.yml': '66d0e121763517d20e03efc06fd652fef446b809a1948d7c5b7f9abfbb7d9a4c',
     '.github/workflows/autonomous-simulation.yml': '8e98ed3b6670b226972387506bd11f51f161f4afa7921a9b2c4987c0abcc9ce5',
     '.github/workflows/statcan-population.yml': 'd6064d8ec0c65ec48a230c8cdc09ec44a267371ae4f2a9f348e601542a484b32',
+    '.github/workflows/statcan-labour.yml': 'f2ef21737fc5761b3da663da441081c1a0932e00b4e87c573cfd0b7fbe667f21',
 }
 
 
@@ -72,7 +73,7 @@ def inspect(root=ROOT):
         directory = root / '.github/workflows'
         if (root / '.github').is_symlink() or directory.is_symlink():
             raise ValueError('Symlink workflow directory requires review')
-        if sorted(p.name for p in directory.iterdir()) != ['autonomous-simulation.yml', 'statcan-population.yml', 'verify.yml']:
+        if sorted(p.name for p in directory.iterdir()) != ['autonomous-simulation.yml', 'statcan-labour.yml', 'statcan-population.yml', 'verify.yml']:
             raise ValueError('Workflow set changed; source scheduling must be reviewed')
     except (OSError, ValueError) as error:
         issues.append({'path': '.github/workflows', 'reason': str(error)})
@@ -130,7 +131,7 @@ def inspect(root=ROOT):
         'collectionAuthorized': False, 'publicationAllowed': False,
         'networkRequestsMade': 0, 'runtimeStateReadOrWritten': False,
         'canonicalCliTransportDisabled': disabled if collector is not None else None,
-        'repositoryWorkflow': 'reviewed_release_simulation_and_bounded_statcan_scope' if workflow_verified else 'unverified',
+        'repositoryWorkflow': 'reviewed_release_simulation_and_bounded_statcan_scopes' if workflow_verified else 'unverified',
         'externalSchedulerStatus': 'unknown_not_inspected',
         'canonicalStatePresent': state_present,
         'endpointHoldHistory': 'unknown_not_migrated_or_cleared_by_this_check',

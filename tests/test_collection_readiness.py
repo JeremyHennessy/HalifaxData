@@ -49,7 +49,7 @@ class CollectionReadinessTests(unittest.TestCase):
         self.assertEqual(result['status'], 'inactive_requires_operational_review')
         self.assertFalse(result['collectionAuthorized'])
         self.assertFalse(result['publicationAllowed'])
-        self.assertEqual(result['repositoryWorkflow'], 'reviewed_release_simulation_and_bounded_statcan_scope')
+        self.assertEqual(result['repositoryWorkflow'], 'reviewed_release_simulation_and_bounded_statcan_scopes')
         self.assertGreater(result['verifiedFileCount'], 30)
 
     def test_missing_state_and_elapsed_cadence_never_grant_access(self):
