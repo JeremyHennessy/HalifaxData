@@ -99,6 +99,10 @@ def run(root, retain, fetch):
     count=retain(root,capture)
     need(len(manifest)==1,"No retention manifest captured")
     report=verify_manifest(manifest[0],seen,fetch,allow,nonce)
+    # This is already verified public manifest data, not source or private state.
+    target=root/"artifacts"/"browser"/"hosted-manifest.json"
+    target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_bytes(manifest[0])
     print("Retained prior code-only bundles:",count)
     print("HOSTED_IDENTITY_DIAGNOSTIC",json.dumps(report,sort_keys=True))
     return report
