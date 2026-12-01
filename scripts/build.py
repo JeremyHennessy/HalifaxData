@@ -58,16 +58,21 @@ def build():
     (ROOT/'data/collection-coverage.json').write_text(json.dumps(coverage,indent=2)+'\n')
     files=FILES+transit_finance_files(ROOT)+transit_files(ROOT)+hrm_winter_files(ROOT)+hrm_facilities_files(ROOT)+hrm_audit_context_files(ROOT)+hrm_capital_files(ROOT)+hrm_audit_files(ROOT)+water_approval_files(ROOT)+health_files(ROOT)+richmond_files(ROOT)+water_files(ROOT)+reference_files(ROOT)+tender_files(ROOT)+supplier_files(ROOT)+municipal_files(ROOT)+reporting_files(ROOT)+audit_files(ROOT)+housing_files(ROOT)+ambulance_files(ROOT)+shelburne_files(ROOT)+budget_files(ROOT)+transfer_files(ROOT)+governance_files(ROOT)+institution_files(ROOT)+authorization_files(ROOT)+cash_files(ROOT)+purpose_files(ROOT)+capital_files(ROOT)+capital_explanation_files(ROOT)
     current_code,code_releases,code_assets=assemble(ROOT,files)
-    workbench,cityos_assets=workbench_assets(ROOT,files)
-    legacy=version_html((ROOT/'index.html').read_bytes(),current_code['id'])
-    cityos_assets['watchdog.html']=legacy
     OUT.mkdir(exist_ok=True)
-    known=set(files+list(code_assets)+list(cityos_assets)+['release.json','.nojekyll'])
+    # Detect unexpected output before generating the new workbench. Pruning
+    # is deferred until every required workbench input has validated.
+    known=set(files+list(code_assets)+['release.json','.nojekyll','cityos/index.html','watchdog.html'])
+    retired=[]
     for path in OUT.rglob('*'):
         if path.is_file() and path.relative_to(OUT).as_posix() not in known:
             relative=path.relative_to(OUT).as_posix()
-            if re.fullmatch(r'code/[a-f0-9]{64}/app/[a-z0-9-]+\.(js|css)',relative) or is_retired_workbench_path(relative):path.unlink()
+            if re.fullmatch(r'code/[a-f0-9]{64}/app/[a-z0-9-]+\.(js|css)',relative) or is_retired_workbench_path(relative):retired.append(path)
             else:raise RuntimeError('Unexpected file in public output: '+str(path))
+    workbench,cityos_assets=workbench_assets(ROOT,files)
+    legacy=version_html((ROOT/'index.html').read_bytes(),current_code['id'])
+    cityos_assets['watchdog.html']=legacy
+    for path in retired:
+        if path.relative_to(OUT).as_posix() not in cityos_assets:path.unlink()
     hashes={}
     for name in files:
         source=ROOT/name
