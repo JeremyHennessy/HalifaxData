@@ -43,7 +43,15 @@ def admit(root, key):
                   r["evidenceId"] == review_id and r["reviewedOn"] == review_day,
                   "Accepted review identity mismatch")
     p = b["publication"]
-    state.require(p["allowed"] is True and p["requiresMatchingIndependentReceipt"] is True and
+    # The older, exact provincial audit artifact uses a reason string rather than
+    # the later boolean field. The exact accepted artifact and receipt pins above
+    # still apply to both schemas; do not weaken other metadata contracts.
+    if key == "audits":
+        binding = ("requiresMatchingIndependentReceipt" not in p and
+                   p.get("reason") == "Historical source-attributed institutional status facts; requires exact independent acceptance receipt.")
+    else:
+        binding = p.get("requiresMatchingIndependentReceipt") is True
+    state.require(p["allowed"] is True and binding and
                   p["consequentialAllegation"] is False and p["reviewId"] == review_id and
                   p["reviewedOn"] == review_day, "Publication metadata mismatch")
     if "sourceSha256" in r:
