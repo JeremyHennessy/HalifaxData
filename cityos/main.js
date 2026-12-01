@@ -1,0 +1,178 @@
+import {CATALOG,DOMAINS,entry} from './catalog.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan} from './evidence.js';
+import {cents,compareAssessmentAlternatives} from '../government/model.js';
+import {operatingChecks} from '../government/operations-model.js';
+import {loadProcurement} from '../government/procurement-model.js';
+import {loadFunding} from '../government/funding-model.js';
+
+const $=id=>document.getElementById(id);
+const root=$('content');
+const fetcher=(path,options)=>fetch(new URL('../'+path,import.meta.url),{...options,redirect:'error'});
+const nav=[['briefing','Briefing'],['territory','Territory'],['services','Services'],['money','Treasury'],['delivery','Delivery'],['investigate','Investigation'],['policy','Policy desk'],['assurance','Assurance']];
+let controller,version=0,inspectorVersion=0,returnFocus=null;
+const num=v=>v===null||v===undefined?'Unknown':typeof v==='number'?v.toLocaleString('en-CA'):String(v);
+const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(v/100);
+function el(tag,text='',cls=''){const n=document.createElement(tag);if(text!=='')n.textContent=String(text);if(cls)n.className=cls;return n;}
+function append(parent,...nodes){parent.append(...nodes.filter(Boolean));return parent;}
+function link(text,path){const a=el('a',text);a.href='#/'+path;return a;}
+function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
+function note(text){return el('p',text,'notice');}
+function tag(text,kind='historical'){return el('span',text,'tag '+kind);}
+function head(label,title,description){const n=el('div','','page-head'),left=el('div');append(left,el('p',label,'eyebrow'),el('h1',title),el('p',description));return append(n,left);}
+function section(title,meta=''){const n=el('section','','section'),h=el('div','','section-title');append(h,el('h2',title),meta?el('span',meta):null);return append(n,h);}
+function table(headers,rows){const w=el('div','','table-wrap');w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label','Scrollable evidence table');const t=el('table'),h=el('thead'),tr=el('tr');for(const x of headers){const th=el('th',x);th.scope='col';tr.append(th);}h.append(tr);const b=el('tbody');for(const r of rows){const row=el('tr');for(const v of r){const td=el('td');td.append(v instanceof Node?v:document.createTextNode(num(v)));row.append(td);}b.append(row);}return append(w,append(t,h,b));}
+function field(label,input){const d=el('div','','field'),l=el('label',label);l.htmlFor=input.id;return append(d,l,input);}
+function input(id,type,value='',max){const n=el('input');n.id=id;n.type=type;n.value=value;if(max!==undefined)n.max=max;return n;}
+function select(id,options){const s=el('select');s.id=id;for(const [v,l] of options)s.append(new Option(l,v));return s;}
+function status(text=''){const n=el('p',text,'muted');n.setAttribute('role','status');return n;}
+function context(ctx){return {cutoff:ctx.cutoff,signal:ctx.signal,fetcher};}
+function active(ctx){return !ctx.signal.aborted&&ctx.version===version;}
+function go(route){location.hash='#/'+route;}
+function docPath(id,section){return 'evidence/'+encodeURIComponent(id)+(section?'?section='+encodeURIComponent(section):'');}
+function clearInspector(restore=false){inspectorVersion++;$('inspector').hidden=true;$('layout').classList.remove('inspecting');$('inspector-content').replaceChildren();if(restore&&returnFocus?.isConnected)returnFocus.focus();returnFocus=null;}
+$('close-inspector').addEventListener('click',()=>clearInspector(true));
+function disclose(title,obj){const d=el('details');append(d,el('summary',title),el('pre',JSON.stringify(obj,null,2)));return d;}
+function fields(row){const d=el('dl','','field-list');for(const [key,v] of Object.entries(row??{})){if(typeof v==='object'&&v!==null)continue;append(d,el('dt',key),el('dd',v===null?'Unknown / not reported':String(v)));}return d;}
+async function inspect(ctx,hit,opener){
+ const token=++inspectorVersion;returnFocus=opener??document.activeElement;$('inspector').hidden=false;$('layout').classList.add('inspecting');const pane=$('inspector-content');pane.replaceChildren(status('Checking exact record provenance…'));$('close-inspector').focus();
+ try{
+  const d=await loadEvidence(hit.entryId,context(ctx));if(token!==inspectorVersion||!active(ctx))return;
+  const title=recordTitle(hit.row,hit.index);pane.replaceChildren(el('p',d.entry.title,'eyebrow'),el('h2',title),tag('Reviewed historical evidence'),el('p','Section: '+hit.section+' · '+hit.id,'mono'),fields(hit.row));
+  for(const [k,v] of Object.entries(hit.row??{}))if(v!==null&&typeof v==='object')pane.append(disclose(k,v));
+  const metadata=Object.fromEntries(Object.entries(d.bundle).filter(([k,v])=>!Array.isArray(v)&&k!=='records'));
+  pane.append(disclose('Source context and limits',metadata),disclose('Exact retained review receipt',d.receipt),el('p','Artifact SHA-256: '+d.artifactSha256,'mono'),el('p','Review SHA-256: '+d.receiptSha256,'mono'),link('Browse this projection',docPath(hit.entryId,hit.section)));
+  if(hit.entryId==='suppliers'){
+   const s=status(),b=button('Find exact linked tender',async()=>{b.disabled=true;s.textContent='Scanning retained tender partitions…';try{const r=await linkedTender(hit.row,context(ctx));if(token!==inspectorVersion||!active(ctx))return;if(!r){s.textContent='Exact paired observation and source row not found; no identity inferred.';return;}await inspect(ctx,{entryId:'tenders',section:'records',id:r.id,row:r,index:0},opener);}catch{if(token===inspectorVersion)s.textContent='Link unavailable; archive verification failed.';}finally{b.disabled=false;}});pane.append(b,s);
+  }
+  if(hit.entryId==='water-projects'){
+   const rel={'300002718':'cowie','300003121':'churchill','300003356':'akerley'}[hit.row.projectNumberAsReported];if(rel)pane.append(el('h3','Retained exact-project context'),link(entry(rel).title,docPath(rel,'facts')));
+  }
+ }catch{if(token===inspectorVersion&&active(ctx))pane.replaceChildren(note('Record provenance could not be verified.'));}
+}
+function resultRows(ctx,items,container,{label='records',total=items.length,pageSize=25}={}){
+ let page=0;
+ const update=()=>{const max=Math.max(1,Math.ceil(items.length/pageSize)),slice=items.slice(page*pageSize,(page+1)*pageSize),bar=el('div','','pagebar'),controls=el('div'),prev=button('Previous',()=>{page--;update();}),next=button('Next',()=>{page++;update();});prev.disabled=page===0;next.disabled=page+1>=max;append(controls,prev,next);append(bar,el('span',num(total)+' '+label+' · '+(items.length?'page '+(page+1)+' of '+max:'no results')),controls);
+  const rows=slice.map(h=>{const b=button('Inspect',()=>inspect(ctx,h,b));return [recordTitle(h.row,h.index),entry(h.entryId).title+' / '+h.section,preview(h.row),b];});
+  container.replaceChildren(bar,items.length?table(['Record','Evidence section','Source fields',''],rows):el('p','No matching retained records in this selection.','muted'));
+ };update();
+}
+function directory(ctx,domain){
+ const s=section('Evidence paths','Open and inspect records inside the workbench');
+ for(const e of CATALOG.filter(x=>!domain||x.domain===domain)){
+  const d=el('div','','entry'),left=el('div');append(left,el('strong',e.title),el('p',e.id+' · reviewed '+e.reviewedOn+' · '+e.sections.length+' record section(s)'));
+  d.append(left,available(e,ctx.cutoff)?link('Open records',docPath(e.id)):tag('Withheld','unknown'));s.append(d);
+ }
+ return s;
+}
+async function briefing(ctx){
+ root.append(head('Municipal situation / historical evidence','City brief','What is known, what needs investigation, and what can be evaluated using the retained evidence.'));
+ const split=el('div','','split'),agenda=section('Questions requiring attention','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
+ split.append(agenda,side);root.append(split);
+ const list=el('ul','','agenda');agenda.append(list);const pending=status('Checking the retained municipal signals…');agenda.append(pending);
+ const jobs=[['facilities','Facility assessment history',d=>({value:num(d.bundle.groups.find(g=>g.id==='never-assessed').count),sub:'historical cohort',text:'Reported buildings never assessed. Current status and exact observation date unknown.'})],['transit','Transit reliability',d=>{const t=d.bundle.reliabilityContext.currentYearTarget;return {value:t.actualPercent+'% / '+t.percent+'%',sub:'2024/25 result / target',text:'Annual conventional-bus timepoint performance, not current service.'};}],['hrm-audits','Audit implementation',d=>({value:d.bundle.reportedSummary.completed+' / '+d.bundle.reportedSummary.recommendations,sub:'reported completed',text:'Three named audits, limited assurance and no exact current status.'})],['capital-sample','Capital workplan evidence',d=>({value:num(d.bundle.reportedTotal.projectsTested),sub:'tested projects',text:'Sample aggregate, not an identified inventory or current capital plan.'})]];
+ const results=await Promise.allSettled(jobs.map(([id])=>loadEvidence(id,context(ctx))));if(!active(ctx))return;pending.remove();
+ for(const [i,[id,title,read]] of jobs.entries()){const r=results[i];let item={value:'Unknown',sub:'unavailable',text:'Withheld at selected cutoff or evidence integrity check failed.'};if(r.status==='fulfilled'){try{item=read(r.value);}catch{}}const left=el('div');append(left,el('strong',title),el('p',item.text),link('Inspect evidence',docPath(id)));const val=el('div',item.value,'fact-value');val.append(el('small',item.sub));list.append(append(el('li'),left,val));}
+ for(const [title,msg,path] of [['Current finances','No current audited balance, debt or reserve position admitted.','money'],['District geography','16 district design slots; official polygons and effective interval unqualified.','territory'],['Model decisions','Scenario arithmetic only. No independent legal, financial, science or audit approval.','policy'],['Collection operations','Collector disabled; complete prior private attempt/hold history unavailable.','assurance']]){
+  const d=el('div','','entry');d.append(append(el('div'),el('strong',title),el('p',msg)),link('Review',path));side.append(d);
+ }
+ side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));
+ root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk compares explicit assumptions, separate alternatives and blocked review gates; evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
+}
+async function territory(ctx){
+ root.append(head('Places / evidence boundaries','Territory','Investigate geographic scope before assigning outcomes, finances or infrastructure to districts.'),note('Official district geometry and legally effective boundaries are not yet independently qualified. No schematic polygons are presented as a map.'));
+ const s=section('Council district index','16 unqualified administrative slots'),grid=el('div','','districts'),detail=el('div');
+ for(let i=1;i<=16;i++){const b=button('District '+i,()=>{for(const n of grid.children)n.setAttribute('aria-pressed',String(n===b));detail.replaceChildren(el('h3','District '+i+' · evidence status'),tag('Geometry unavailable','unknown'),el('p','Official name, polygon, effective interval, population, district spending, asset locations and service capacity are not established in this snapshot. No municipality-wide value is allocated here.'));});b.setAttribute('aria-pressed','false');b.append(el('small','Unqualified'));grid.append(b);}
+ s.append(grid,detail);root.append(s,section('Geographic evidence needed').appendChild(el('p','Acquire and independently review the original final order and revised digital maps, dated boundary versions, CRS, topology, official identifiers and geographic crosswalks. Current source restrictions remain in force.')).parentElement,link('Inspect source inventory',docPath('sources','references')));
+}
+function bars(rows){const c=el('div','','chart');for(const r of rows){const tr=el('div','','bar-row'),track=el('div','','track'),bar=el('div','','bar');bar.style.width=Math.max(0,Math.min(100,r.value))+'%';bar.setAttribute('aria-hidden','true');track.append(bar);tr.append(el('span',r.yearAsReported),track,el('span',r.value+'%'));c.append(tr);}return c;}
+async function services(ctx){
+ root.append(head('Services / community conditions','Service intelligence','Historical service evidence, departmental responsibilities and explicit gaps.'));
+ const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(split);
+ const [tr,fa]=await Promise.allSettled(['transit','facilities'].map(id=>loadEvidence(id,context(ctx))));if(!active(ctx))return;
+ if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
+ if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
+ const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d,directory(ctx,'services'));
+}
+async function treasury(ctx){
+ root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
+ const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(s);
+ const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(hrm);
+ try{
+  const d=await loadEvidence('municipal-finance',context(ctx));if(!active(ctx))return;const rows=d.bundle.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel)),checks=operatingChecks(rows);
+  const year=select('finance-year',rows.map(r=>[r.fiscalYearLabel,r.fiscalYearLabel])),output=el('div');const update=()=>{const r=rows.find(x=>x.fiscalYearLabel===year.value);output.replaceChildren(table(['Source measure','Raw displayed value','Presence'],Object.entries(r.measures).map(([k,v])=>[k.replace(/_/g,' '),v.rawValue,v.presence])),button('Inspect exact row',e=>inspect(ctx,{entryId:'municipal-finance',section:'records',index:d.bundle.records.indexOf(r),id:r.id,row:r},e.currentTarget)));};year.addEventListener('change',update);hrm.append(el('p',checks.matched+' zero residuals / '+checks.testable+' testable within-row identities; '+checks.untestable+' untestable because source values are missing.'),field('Fiscal label',year),output,note('Source currency and monetary multiplier remain unknown. Arithmetic consistency is not an audit opinion.'),link('All municipal operating records',docPath('municipal-finance')));update();
+ }catch{if(active(ctx))hrm.append(note('Historical municipal finance evidence unavailable.'));}
+ if(!active(ctx))return;
+ const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(f,directory(ctx,'money'));
+}
+async function delivery(ctx){
+ root.append(head('Assets / project delivery','Delivery intelligence','Investigate procurement observations, utility project stages and capital evidence without inventing payment or contract identities.'));
+ const s=section('Historical procurement population','Exact publisher labels remain separate'),out=el('div'),st=status('Load and verify all retained tender shards on demand.'),b=button('Analyze retained procurement',async()=>{b.disabled=true;out.replaceChildren();try{if(!available(entry('tenders'),ctx.cutoff))throw Error('withheld');const r=await loadProcurement({fetcher,signal:ctx.signal,onProgress:(n,m)=>{if(active(ctx))st.textContent='Checking partition '+n+' of '+m;}});if(!active(ctx))return;st.textContent=num(r.verifiedObservationCount)+' retained observations checked across '+r.verifiedShardCount+' shards.';out.append(table(['Exact publisher','Observations','Distinct strings','Repeated strings','Explicit zero amounts'],r.summaries.map(x=>[x.label,x.observationCount,x.distinctTenderStrings,x.repeatedTenderStrings,x.amountPresenceAndSign.reportedZero])),note('No total awarded amount, executed contract count or payment value is established. Date and identifier anomalies require review.'),link('Search tender archive','investigate?scope=tenders'));}catch{if(active(ctx))st.textContent='Complete retained procurement could not be verified or is withheld.';}finally{b.disabled=false;}});s.append(b,st,out);root.append(s);
+ const w=section('Utility projects','Cumulative expenditure to March 31, 2024');root.append(w);
+ try{const d=await loadEvidence('water-projects',context(ctx));if(!active(ctx))return;w.append(table(['Project','Reported matters','Staff budget','Cumulative spent',''],d.bundle.records.map((r,i)=>{const b=button('Inspect',()=>inspect(ctx,{entryId:'water-projects',section:'records',index:i,id:r.id,row:r},b));return [r.projectNameAsReported,r.regulatoryMatterIdsAsReported.join(', '),r.projectBudget.value,r.cumulativeAmountSpent.value,b];})),note('Source dollars; budget, decision approval and cumulative expenditure are separate stages. No verified savings, available funding or actual delivery conclusion.'));}catch{if(active(ctx))w.append(note('Retained closeout evidence unavailable.'));}
+ if(active(ctx))root.append(directory(ctx,'delivery'));
+}
+async function evidencePage(ctx,id,params){
+ const e=entry(id);if(!e){root.append(head('Evidence','Unknown projection','Choose a retained evidence path.'),directory(ctx));return;}
+ root.append(head(DOMAINS[e.domain]+' / retained projection',e.title,'Exact reviewed source fields, record sections and receipt provenance. No current-state or aggregation claim.'));
+ if(id==='tenders'){root.append(note('Search the large retained archive by exact publisher label, reported award year or record text. No entire archive load on opening.'),link('Open tender investigation','investigate?scope=tenders'));return;}
+ const load=status('Checking projection and exact acceptance receipt…');root.append(load);
+ try{
+  const doc=await loadEvidence(id,context(ctx));if(!active(ctx))return;load.textContent='Exact retained bytes verified · reviewed '+doc.receipt.reviewedOn+' · '+doc.receipt.evidenceId;
+  const kind=select('record-section',e.sections.map(s=>[s,s==='@'?'Document context':s])),q=input('record-filter','search'),sort=select('record-sort',[['source','Source order'],['title','Record label']]),out=el('div'),tools=el('div','','toolbar');
+  if(e.sections.includes(params.get('section')))kind.value=params.get('section');
+  append(tools,field('Record section',kind),field('Filter retained fields',q),field('Sort',sort),button('Review receipt',()=>{inspect(ctx,{entryId:id,section:'receipt context',index:0,id:doc.receipt.evidenceId,row:{id:doc.receipt.evidenceId,status:doc.receipt.status,reviewedOn:doc.receipt.reviewedOn}},document.activeElement);}));
+  const update=()=>{try{let rows=recordsFor(doc,kind.value).map((r,i)=>({entryId:id,section:kind.value,index:i,id:recordId(r,i),row:r})).filter(h=>matching(h.row,q.value));if(sort.value==='title')rows.sort((a,b)=>recordTitle(a.row,a.index).localeCompare(recordTitle(b.row,b.index)));resultRows(ctx,rows,out);}catch{out.replaceChildren(note('Record section unavailable.'));}};
+  for(const n of [kind,sort])n.addEventListener('change',update);q.addEventListener('input',update);root.append(tools,out);
+  const limits=doc.bundle.limitations??doc.bundle.limits??doc.receipt.limitations??doc.receipt.limits;
+  if(limits)root.append(disclose('Scope and limitations',limits));update();
+ }catch{if(active(ctx))load.textContent='Withheld at selected date or exact retained bytes could not be verified.';}
+}
+function investigate(ctx,params){
+ root.append(head('Investigation / retained records','Search municipal evidence','Search actual source fields in selected retained record sections, including the partitioned procurement archive.'));
+ const form=el('form'),toolbar=el('div','','toolbar'),q=input('investigation-query','search',params.get('q')??''),scope=select('investigation-scope',[['all','All retained record sections'],...Object.entries(DOMAINS).map(([v,l])=>['domain:'+v,l]),...CATALOG.map(e=>[e.id,e.title])]),pub=select('investigation-publisher',[['','All publisher labels'],['Halifax Regional Municipality (HRM)','Halifax Regional Municipality (HRM)'],['Halifax Regional Municipality','Halifax Regional Municipality'],['Halifax Water','Halifax Water']]),year=input('investigation-year','text'),submit=el('button','Search retained records','primary'),cancel=button('Cancel',()=>job?.abort()),st=status('Choose the scope and search. Tender scans are explicit, bounded and do not contact publishers.'),out=el('div');
+ let job=null;const wanted=params.get('scope');if([...scope.options].some(o=>o.value===wanted))scope.value=wanted;year.maxLength=4;q.maxLength=160;cancel.disabled=true;
+ append(toolbar,field('Record search',q),field('Evidence scope',scope),field('Tender publisher filter',pub),field('Tender award year (optional)',year),submit,cancel);form.append(toolbar,st,out);root.append(form);
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();job?.abort();const local=new AbortController();job=local;ctx.signal.addEventListener('abort',()=>local.abort(),{once:true});submit.disabled=true;cancel.disabled=false;out.replaceChildren();
+  const selected=scope.value==='all'?CATALOG:scope.value.startsWith('domain:')?CATALOG.filter(e=>e.domain===scope.value.slice(7)):CATALOG.filter(e=>e.id===scope.value);
+  if(!q.value.trim()&&scope.value==='all'){st.textContent='Enter a search term for a cross-projection investigation.';submit.disabled=false;cancel.disabled=true;return;}
+  try{const r=await searchEvidence({query:q.value,ids:selected.map(e=>e.id),cutoff:ctx.cutoff,signal:local.signal,fetcher,limit:250,publisher:pub.value,year:year.value.trim(),onProgress:t=>{if(active(ctx)&&job===local)st.textContent=t;}});
+   if(!active(ctx)||job!==local)return;st.textContent=num(r.total)+' matching record-section occurrences across '+num(r.scanned)+' verified rows/section entries.'+(r.limited?' First '+r.hits.length+' retained matches shown; refine query.':'')+(r.errors.length?' Unavailable projections: '+r.errors.map(e=>e.id).join(', ')+'.':'')+(r.withheld.length?' Withheld at cutoff: '+r.withheld.join(', ')+'.':'');resultRows(ctx,r.hits,out,{label:'matching occurrences',total:r.total});
+  }catch{if(active(ctx)&&job===local)st.textContent=local.signal.aborted?'Investigation cancelled; no partial result committed.':'Investigation failed; check date, scope and input.';}finally{if(job===local){submit.disabled=false;cancel.disabled=true;}}
+ });
+}
+async function policy(ctx){
+ root.append(head('Policy desk / hypothetical government','Compare a municipal intervention','Start with observed evidence, declare assumptions, compare alternatives, and retain review requirements.'));
+ const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
+ const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(s);
+ let n=null;
+ try{const d=await loadEvidence('facilities',context(ctx));if(!active(ctx))return;n=d.bundle.groups.find(g=>g.id==='never-assessed').count;st.textContent=num(n)+' in the historical never-assessed group. Current backlog and actual cost/capacity unknown.';run.disabled=false;}catch{if(active(ctx))st.textContent='Required historical cohort evidence unavailable.';}
+ form.addEventListener('submit',ev=>{ev.preventDefault();out.replaceChildren();try{if(n===null||!/^\d+$/.test(cap.value))throw Error('Explicit integer capacity required');const v=compareAssessmentAlternatives({historicalCount:n,budgetCents:cents(budget.value),unitCostCents:cents(cost.value),staffCapacity:Number(cap.value)});out.append(tag('Conditional scenario','simulation'),table(['Alternative','Assumed envelope','Completed','Historical cohort remaining','Conditional allocation'],v.map(x=>[x.label,money(x.assumptions.budgetCents),x.result.completed,x.result.remaining,money(x.result.spendCents)])),note('No-additional-work is an exercise comparator, not a forecast of Real Halifax. Actual budgets, staff, demand and legal authority are unverified. No action or adoption.'),disclose('Explicit assumptions and result records',v));}catch(e){out.append(note(e.message));}});
+ const review=section('Decision review boundary');review.append(table(['Review function','Status'],[['Finance','Independent review not completed'],['Legal','Action authority not established'],['Science','Predictive validation not established'],['Audit','Independent review not completed']]),el('p','The full persistent council, mobility, housing and prospective evaluation engines remain available through the existing offline government package. This browser calculation is not a stored or adopted decision.'));root.append(review);
+}
+async function assurance(ctx){
+ root.append(head('Assurance / evidence governance','Evidence and operational readiness','Trace what has been reviewed, what is unavailable, and why real operations remain blocked.'));
+ const s=section('Retained evidence register'),out=el('div'),st=status(CATALOG.length+' projection/receipt pairs in the exact baseline registry. Verification is available on demand.'),b=button('Verify all projection receipts',async()=>{b.disabled=true;out.replaceChildren();const rows=[];for(const e of CATALOG){if(!active(ctx))return;let v='Withheld at cutoff';if(available(e,ctx.cutoff)){try{await loadEvidence(e.id,context(ctx));v='Exact bytes and receipt binding checked';}catch{v='Unavailable or mismatch';}}rows.push([e.title,e.reviewedOn,v]);st.textContent='Checked '+rows.length+' of '+CATALOG.length+' projection entries';}if(active(ctx)){out.append(table(['Projection','Reviewed','Result'],rows));st.textContent=rows.filter(r=>r[2].startsWith('Exact')).length+' exact projection/receipt pairs checked. Tender shard coverage requires a separate archive scan.';b.disabled=false;}});s.append(b,st,out);root.append(s);
+ const src=section('Source inventory and operations');root.append(src);
+ try{const d=await loadEvidence('sources',context(ctx));if(!active(ctx))return;src.append(el('p',num(d.bundle.references.length)+' frozen original references; '+num(d.bundle.references.filter(r=>r.availabilityNote).length)+' original reference pause notes. This is not the complete operational history.'),link('Inspect source records and retained restrictions',docPath('sources','references')));}catch{if(active(ctx))src.append(note('Source inventory unavailable at cutoff.'));}
+ if(!active(ctx))return;
+ src.append(table(['Operational requirement','Evidence status'],[['Current actual financial and district baseline','Not established'],['Canonical private collection history','Incomplete; no reset or inferred clearance'],['Transport and automated acquisition','Disabled pending separately reviewed admission'],['Operational government schedules','Not verified or authorized'],['Independent model validation','Outstanding'],['Workbench release','Isolated development candidate; not deployed']]),note('Review acceptance binds historical projection bytes only. It does not authorize new acquisition, current-state claims, independent model certification or publication of new outputs.'));
+ root.append(directory(ctx,'assurance'));
+}
+async function render(){
+ if(location.hash==='#workspace')return;
+ controller?.abort();controller=new AbortController();clearInspector();const ctx={version:++version,cutoff:$('cutoff').value,signal:controller.signal};
+ const hash=location.hash.replace(/^#\/?/,'')||'briefing',[path,query='']=hash.split('?'),parts=path.split('/'),params=new URLSearchParams(query),key=parts[0];const known=nav.find(x=>x[0]===key);$('crumb').textContent='Municipality / '+(known?known[1]:'Evidence');
+ for(const a of $('navigation').children){if(a.dataset.key===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+ root.replaceChildren();try{
+  if(key==='evidence')await evidencePage(ctx,decodeURIComponent(parts[1]??''),params);
+  else if(key==='briefing')await briefing(ctx);else if(key==='territory')await territory(ctx);else if(key==='services')await services(ctx);else if(key==='money')await treasury(ctx);else if(key==='delivery')await delivery(ctx);else if(key==='investigate')investigate(ctx,params);else if(key==='policy')await policy(ctx);else if(key==='assurance')await assurance(ctx);else root.append(head('Navigation','Unknown workspace','Choose a supported workspace.'),link('Return to city brief','briefing'));
+ }catch{if(active(ctx))root.append(note('The workspace could not be rendered; no unavailable data substituted.'));}
+ if(active(ctx))$('workspace').dataset.route=key;
+}
+for(const [key,title] of nav){const a=link(title,key);a.dataset.key=key;$('navigation').append(a);}
+$('global-search').addEventListener('submit',e=>{e.preventDefault();const q=$('global-query').value.trim();if(q)go('investigate?q='+encodeURIComponent(q));});
+$('cutoff').addEventListener('change',render);
+document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('workspace').focus();});
+window.addEventListener('hashchange',()=>{render();$('workspace').focus();window.scrollTo(0,0);});
+render();
