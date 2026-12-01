@@ -22,6 +22,8 @@ def intersects(a, b, c, d):
 def ring_checks(ring, remaining):
     # Exact rational predicates on decoded decimal coordinate tokens.
     pts = [tuple(Fraction(v) for v in p) for p in ring]
+    require(pts[0]==pts[-1], "Ring not exactly closed")
+    require(all(-180<=x<=180 and -90<=y<=90 for x,y in pts), "Exact coordinate outside bounds")
     n = len(pts)-1
     require(len(set(pts[:-1])) == n, "Repeated ring vertex")
     require(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(pts,pts[1:])) != 0,
