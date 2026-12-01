@@ -34,9 +34,10 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_restrictions_retained_without_clearing(self):
         a=r.inspect(ROOT)["restrictions"]
         self.assertEqual(len(a["retainedHistoricalRestrictedURLs"]),7)
-        self.assertEqual(len(a["additionalObserved403URLs"]),4)
+        self.assertEqual(len(a["additionalObserved403URLs"]),5)
         self.assertEqual(len(a["otherUncertainDownloadURLs"]),1)
-        self.assertEqual(len(a["reviewRequiredBeforeAnyRetryURLs"]),12)
+        self.assertEqual(len(a["uncertainResearchRendererURLs"]),3)
+        self.assertEqual(len(a["reviewRequiredBeforeAnyRetryURLs"]),16)
         self.assertFalse(a["collectionAuthorized"])
         doc,_=r.read(ROOT,"access-observations.json")
         original=r.source_admission.inspect(ROOT)

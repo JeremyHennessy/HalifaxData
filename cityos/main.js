@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -91,6 +91,19 @@ async function territory(ctx){
  try{const p=await loadPopulationHistory(context(ctx));if(!active(ctx))return;
   population.append(tag('Qualified historical evidence','historical'),el('p',num(p.latestEstimate.persons)+' persons · July 1, '+p.latestEstimate.referenceDate.slice(0,4)+' · 2021 census subdivision boundaries'),table(['Reference date','Estimated persons','Release time as reported'],p.observations.map(x=>[x.referenceDate,x.persons,x.releaseTimeAsReported])),
     el('p','Change across the observed series: '+num(p.changePersons)+' persons. Exact source capture: '+p.capturedAt+'.'),note('Current population and district population remain unknown. These are annual estimates, not census counts or a forecast.'),el('p',p.attribution,'muted'),disclose('Population evidence provenance and machine qualification',p));
+  const model=section('Population model benchmark','Retrospective estimate validation and scenario sensitivity');root.append(model);
+  try{const v=await loadPopulationBenchmark(context(ctx),p);if(!active(ctx))return;
+   const labels={persistence:'Persistence',mean_increment:'Mean annual increment',latest_increment:'Latest annual increment',linear_least_squares:'Linear trend'};
+   const h=v.retrospective.heldOut,f=v.latestForecast;
+   model.append(tag('Historical benchmark only','historical'),note('Five common-vintage annual estimates: two tuning folds and one final held-out year. This does not establish predictive validity.'),
+    table(['Method','Tuning absolute error total'],v.retrospective.methodOrder.map(k=>[labels[k],num(v.retrospective.scores[k].absoluteErrorSum)])),
+    table(['Final held-out estimate','Observed estimate','Prediction','Absolute error'],[['Persistence',num(h.observedEstimatePersons),num(h.persistencePrediction),num(h.persistenceAbsoluteError)],[labels[v.retrospective.tunedMethod],num(h.observedEstimatePersons),num(h.challengerPrediction),num(h.challengerAbsoluteError)]]),
+    el('p',v.retrospective.limitedHistoricalGatePassed?'Challenger passes the limited historical gate; empirical validity is unestablished.':'Challenger not promoted; persistence retained as benchmark.'),
+    table(['Next annual estimate reference date','Benchmark','Challenger'],[[f.targetDate,num(f.benchmarkPersons),num(f.challengerPersons)]]),
+    note('Next reported estimate benchmark, not current population. The reference date may precede the acquisition date. Later-source comparisons: '+num(v.laterSourceComparisonCount)+'. Independently verified prospective comparisons: '+num(v.independentlyVerifiedProspectiveCount)+'.'),
+    table(['Sensitivity horizon','No change','Observed minimum increment','Observed mean increment','Observed maximum increment'],v.horizonScenarios.map(x=>[x.horizonYears+' years · '+x.targetDate,num(x.scenarios.no_change),num(x.scenarios.observed_min_increment),num(x.scenarios.observed_mean_increment),num(x.scenarios.observed_max_increment)])),
+    note('Constant-increment sensitivity cases, not probability intervals or forecasts. No defensible 30-day population estimate from annual data.'),disclose('Exact model, capture identities and forecast comparison history',v));
+  }catch{if(active(ctx))model.append(note('Population benchmark unavailable; no modeled population inferred.'));}
  }catch{if(active(ctx))population.append(note('Qualified population evidence unavailable at selected cutoff. No estimate inferred.'));}
  const s=section('Council district index','16 unqualified administrative slots'),grid=el('div','','districts'),detail=el('div');
  for(let i=1;i<=16;i++){const b=button('District '+i,()=>{for(const n of grid.children)n.setAttribute('aria-pressed',String(n===b));detail.replaceChildren(el('h3','District '+i+' · evidence status'),tag('Geometry unavailable','unknown'),el('p','Official name, polygon, effective interval, population, district spending, asset locations and service capacity are not established in this snapshot. No municipality-wide value is allocated here.'));});b.setAttribute('aria-pressed','false');b.append(el('small','Unqualified'));grid.append(b);}

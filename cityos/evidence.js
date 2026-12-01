@@ -112,6 +112,19 @@ export async function loadPopulationHistory(opts){
  check(canonical(r.latestEstimate)===canonical(r.observations.at(-1))&&r.changePersons===r.latestEstimate.persons-r.observations[0].persons,'Population summary mismatch');
  return r;
 }
+export async function loadPopulationBenchmark(opts,population){
+ const r=isStatic()?(await publishedContext()).populationBenchmark:
+   await fetch(new URL('api/population-benchmark',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Population benchmark unavailable');return x.json();});
+ check(r?.schemaVersion==='public-population-benchmark-v1'&&r.classification==='population_estimate_benchmark_not_current_population_or_validated_forecast'&&r.sourceProjectionId===population.projectionId&&r.journalHead===population.journalHead&&r.availableByDate===population.availableByDate&&r.availableByDate<=opts.cutoff,'Population benchmark source mismatch');
+ check(r.currentPopulation===null&&r.districtPopulation===null&&r.empiricalModelValidated===false&&r.realWorldActionAllowed===false&&r.independentlyVerifiedProspectiveCount===0&&r.thirtyDayScenario===null,'Population benchmark boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {benchmarkId,...body}=r,encoded=canonical(body);
+ check(/^[\x00-\x7f]*$/.test(encoded)&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))===benchmarkId,'Population benchmark hash mismatch');
+ check(canonical(r.captures.at(-1).observations)===canonical(population.observations.map(x=>({referenceDate:x.referenceDate,persons:x.persons,releaseTimeAsReported:x.releaseTimeAsReported})))&&r.horizonScenarios.map(x=>x.horizonYears).join(',')==='1,5,10,25','Population benchmark series mismatch');
+ const t=r.retrospective,h=t.heldOut;
+ check(t.tuningFoldCount===2&&h.observedEstimatePersons===population.latestEstimate.persons&&h.persistenceAbsoluteError===Math.abs(h.persistencePrediction-h.observedEstimatePersons)&&h.challengerAbsoluteError===Math.abs(h.challengerPrediction-h.observedEstimatePersons)&&t.selectedBenchmark===(h.challengerStrictlyBeatsPersistence?t.tunedMethod:'persistence'),'Population benchmark holdout mismatch');
+ return r;
+}
 export async function loadAutonomousExperiment(opts){
  const r=isStatic()?(await publishedContext()).autonomousExperiment:
    await fetch(new URL('api/autonomous-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local autonomous experiment unavailable');return x.json();});

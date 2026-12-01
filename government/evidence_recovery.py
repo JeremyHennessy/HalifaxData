@@ -136,7 +136,7 @@ def restriction_overlay(original, access):
          access["canonicalHistoryComplete"] is False and access["priorRestrictionsPreserved"] is True,
          "Research access history cannot authorize transport")
     historical={e["url"] for e in original["entries"] if e["retainedPauseNotes"] or e["retainedExactAccessHoldStatements"]}
-    new_403=set(); other=set(); ids=set()
+    new_403=set(); other=set(); renderer=set(); ids=set()
     for event in access["observations"]:
         need(event["id"] not in ids and urlsplit(event["url"]).scheme=="https" and
              event["collectionAuthorized"] is False and event["sourceBytesRetained"] is False and event["rawBodySha256"] is None,
@@ -148,11 +148,14 @@ def restriction_overlay(original, access):
         elif event["result"]=="download_failed_no_status_available":
             need(event["httpStatus"] is None and event["reviewRequiredBeforeRetry"] is True,"Uncertain download must retain review requirement")
             other.add(event["url"])
+        elif event["result"]=="research_renderer_unavailable":
+            need(event["httpStatus"] is None and event["reviewRequiredBeforeRetry"] is True,"Uncertain renderer outcome must remain distinct")
+            renderer.add(event["url"])
         else:
             need(event["result"] in ("rendered_public_metadata_available","rendered_39_page_document_available","indexed_row_visible_opened_page_metadata_only")
                  and event["httpStatus"] is None and event["reviewRequiredBeforeRetry"] is False,"Unexpected observation outcome")
     return {"retainedHistoricalRestrictedURLs":sorted(historical),"additionalObserved403URLs":sorted(new_403),
-            "otherUncertainDownloadURLs":sorted(other),"reviewRequiredBeforeAnyRetryURLs":sorted(historical|new_403|other),
+            "otherUncertainDownloadURLs":sorted(other),"uncertainResearchRendererURLs":sorted(renderer),"reviewRequiredBeforeAnyRetryURLs":sorted(historical|new_403|other|renderer),
             "canonicalHistoryComplete":False,"collectionAuthorized":False,
             "interpretation":"Historical restriction statements and new tool outcomes remain distinct; no successful rendering clears a restriction or proves publisher-wide access."}
 
