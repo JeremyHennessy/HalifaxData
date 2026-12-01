@@ -277,11 +277,15 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
             planning_capacity=a["planningCapacity"],servicing_capacity=a["servicingCapacity"],
             construction_capacity=a["constructionCapacity"],budget_cents=a["budgetCents"],
             support_per_unit_cents=a["supportPerUnitCents"],root=root)
+    if version=="council-portfolio-v1":
+        from government import council
+        return council.proposal(wrapper,mode=p["mode"],envelope_cents=a["envelopeCents"],members=a["members"],root=root)
     raise ValueError("Unregistered proposal schema: "+str(version))
 
 def check_history(db, *, root=ROOT):
     prior=None
     snapshots={}
+    proposals={}
     known=[]
     for seq,kind,rid,body,previous,event,stored in db.execute("SELECT seq,kind,record_id,body,prior_hash,event_hash,stored_at FROM records ORDER BY seq"):
         obj=json.loads(body)
@@ -298,6 +302,9 @@ def check_history(db, *, root=ROOT):
             require(p["snapshotId"] in snapshots,"Unknown prior snapshot")
             rebuilt=rebuild_proposal(snapshots[p["snapshotId"]],p,root=root)
             require(obj==rebuilt,"Proposal cannot be reproduced from frozen baseline")
+            from government import council
+            council.require_prior_members(p,proposals)
+            proposals[rid]=obj
         prior=event;known.append({"seq":seq,"kind":kind,"id":rid})
     return {"recordCount":len(known),"head":prior,"records":known,"classification":"local_tamper_evident_not_externally_anchored"}
 
@@ -317,6 +324,10 @@ def append(db,kind,obj,*,root=ROOT):
             require(row is not None,"Snapshot must already exist")
             rebuilt=rebuild_proposal(json.loads(row[0]),p,root=root)
             require(rebuilt==obj,"Proposal integrity mismatch")
+            if p["schemaVersion"]=="council-portfolio-v1":
+                from government import council
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
+                council.require_prior_members(p,prior_proposals)
         existing=db.execute("SELECT kind,body FROM records WHERE record_id=?",(obj["id"],)).fetchone()
         body=canonical(obj).decode()
         if existing:
