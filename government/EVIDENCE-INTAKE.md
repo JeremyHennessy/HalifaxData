@@ -13,3 +13,7 @@ Outstanding source material: actual final approved FY2026–27 HRM budget and ap
 ## Bounded ring-screening successor
 
 The district intake candidate now calls the exact bounded simple-ring reviewer after source, normalized geometry, legal-order and metadata byte binding. A nonzero-area self-crossing ring that passes the former structural screen is rejected. Only aggregate ring-check counts and the pass flag are added to the private review result. Full topology, effective-date, legal and geographic fit, capture authorization, model admission and publication remain false; no genuine district candidate has been supplied. Separate full CI and independent review are required.
+
+## Strict hole-screen intake successor (candidate)
+
+The already tested PR52 screening module is copied at its exact Git blob identity and the private district preflight calls it instead of the ring-only function. It runs the same ring checks first, adds aggregate strict containment/disjoint-hole checks and rejects an outside-shell hole even when every individual ring is valid. Synthetic integration regression verifies a valid enclosed hole, a rehashed outside-shell candidate, and continued false topology/publication flags. This is a narrow additional screen, not full OGC validity, cross-district topology, official evidence or source admission. Actual district bytes are still missing; all source and private-state restrictions unchanged. Full exact-head CI and independent review required. No UI or public data changes.

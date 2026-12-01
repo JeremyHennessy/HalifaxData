@@ -89,6 +89,30 @@ class PrivateIntake(unittest.TestCase):
             self.assertEqual(structural["districtFeatureCount"],16)
             with self.assertRaisesRegex(ValueError,"Nonadjacent ring edges intersect"):e.inspect(root)
 
+    def test_district_hole_preflight_rejects_outside_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"district")
+            rings=n["features"][0]["geometry"]["coordinates"]
+            rings.append([[1.1,40.1],[1.2,40.1],[1.2,40.2],[1.1,40.2],[1.1,40.1]])
+            def bind():
+                m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+                metadata=json.loads((root/"metadata.json").read_bytes())
+                metadata["geometrySha256"]=m["normalizedCandidate"]["sha256"]
+                m["metadata"]=put(root,"metadata.json",blob(metadata))
+                put(root,"intake.json",blob(m))
+            bind()
+            report=e.inspect(root)
+            self.assertTrue(report["checks"]["strictHoleScreenPassed"])
+            self.assertEqual(report["checks"]["holesReviewed"],1)
+            self.assertFalse(report["checks"]["topologyValidated"])
+            self.assertFalse(report["publicationAllowed"])
+            rings[1]=[[1.6,40.1],[1.7,40.1],[1.7,40.2],[1.6,40.2],[1.6,40.1]]
+            bind()
+            from government import district_ring_review
+            self.assertTrue(district_ring_review.review(blob(n),id_field="id",name_field="name",
+                expected_sha256=m["normalizedCandidate"]["sha256"])["simpleRingChecksPassed"])
+            with self.assertRaisesRegex(ValueError,"Hole outside shell"):e.inspect(root)
+
     def test_path_escape_and_repository_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);m,n=self.package(root,"finance")
