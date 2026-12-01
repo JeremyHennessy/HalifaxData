@@ -271,6 +271,12 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
             on_time=a["onTime"],target_basis_points=a["targetBasisPoints"],
             budget_cents=a["budgetCents"],cost_per_attempt_cents=a["costPerAttemptCents"],
             attempt_capacity=a["attemptCapacity"],root=root)
+    if version=="housing-capacity-v1":
+        from government import housing
+        return housing.proposal(wrapper,mode=p["mode"],eligible_units=a["eligibleUnits"],
+            planning_capacity=a["planningCapacity"],servicing_capacity=a["servicingCapacity"],
+            construction_capacity=a["constructionCapacity"],budget_cents=a["budgetCents"],
+            support_per_unit_cents=a["supportPerUnitCents"],root=root)
     raise ValueError("Unregistered proposal schema: "+str(version))
 
 def check_history(db, *, root=ROOT):
