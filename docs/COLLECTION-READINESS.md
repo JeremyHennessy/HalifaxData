@@ -37,3 +37,7 @@ No collector setting, source hold, accepted baseline, evidence artifact, collect
 ## Prepare a migration review without changing state
 
 The separate [offline state-migration planner](COLLECTION-STATE-MIGRATION.md) inventories explicitly supplied frozen private copies and preserves conflicts, unknown history and hold/cadence evidence. With no inputs it reports the pinned known baseline and outstanding requirements only. It does not select storage, move state, establish complete history, clear restrictions or activate collection.
+
+## Separate source scope, December 1, 2026
+
+The old physician-category collector remains disabled and its unknown history is not reset. A new documented Statistics Canada aggregate population scope has a separate exact-policy journal and main-only weekly acquisition workflow. Its attempt and result are recorded independently before and after transport; any known StatCan restriction, missing journal, policy expiry, pending/held attempt, identity change, denial or uncertainty blocks requests. The readiness diagnostic pins the exact workflow set but still does not certify live capture or authorize the legacy collector. See government/STATCAN-POPULATION-SCOPE.md. No old hold was cleared.

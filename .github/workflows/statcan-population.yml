@@ -1,0 +1,62 @@
+name: Bounded Statistics Canada population acquisition
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'government/statcan*'
+      - 'government/STATCAN-POPULATION-SCOPE.md'
+      - 'tests/test_statcan*'
+      - '.github/workflows/statcan-population.yml'
+  pull_request:
+    paths:
+      - 'government/statcan*'
+      - 'government/STATCAN-POPULATION-SCOPE.md'
+      - 'tests/test_statcan*'
+      - '.github/workflows/statcan-population.yml'
+  schedule:
+    - cron: '17 15 * * 3'
+  workflow_dispatch:
+concurrency:
+  group: halifaxdata-statcan-population-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.scope.outputs.identity }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify offline capture and source journal contracts
+        run: python3 -m unittest discover -s tests -p 'test_statcan*.py'
+      - name: Reconcile recorded restrictions and exact source scope
+        id: scope
+        run: |
+          ID="$(python3 -m government.statcan_journal --check)"
+          echo "identity=$ID" >> "$GITHUB_OUTPUT"
+  capture:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reserve one durable attempt before bounded source acquisition
+        env:
+          EXPECTED_SCOPE: ${{ needs.verify.outputs.scope }}
+        run: python3 -m government.statcan_journal --apply --expect "$EXPECTED_SCOPE"
