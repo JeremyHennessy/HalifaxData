@@ -286,6 +286,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="prospective-protocol-v1":
         from government import prospective
         return prospective.rebuild(wrapper,p,root=root)
+    if version=="shared-resource-diagnostic-v1":
+        from government import shared_resources
+        return shared_resources.rebuild(wrapper,p,root=root)
     raise ValueError("Unregistered proposal schema: "+str(version))
 
 def check_history(db, *, root=ROOT):
@@ -314,6 +317,8 @@ def check_history(db, *, root=ROOT):
             deliberation.require_prior_records(p,proposals)
             from government import prospective
             prospective.require_prior_records(p,proposals)
+            from government import shared_resources
+            shared_resources.require_prior_records(p,proposals)
             proposals[rid]=obj
         prior=event;known.append({"seq":seq,"kind":kind,"id":rid})
     return {"recordCount":len(known),"head":prior,"records":known,"classification":"local_tamper_evident_not_externally_anchored"}
@@ -334,12 +339,13 @@ def append(db,kind,obj,*,root=ROOT):
             require(row is not None,"Snapshot must already exist")
             rebuilt=rebuild_proposal(json.loads(row[0]),p,root=root)
             require(rebuilt==obj,"Proposal integrity mismatch")
-            if p["schemaVersion"] in ("council-portfolio-v1", "simulated-council-review-v1", "simulated-council-ballot-v1", "prospective-protocol-v1"):
-                from government import council, deliberation, prospective
+            if p["schemaVersion"] in ("council-portfolio-v1", "simulated-council-review-v1", "simulated-council-ballot-v1", "prospective-protocol-v1", "shared-resource-diagnostic-v1"):
+                from government import council, deliberation, prospective, shared_resources
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
                 council.require_prior_members(p,prior_proposals)
                 deliberation.require_prior_records(p,prior_proposals)
                 prospective.require_prior_records(p,prior_proposals)
+                shared_resources.require_prior_records(p,prior_proposals)
         existing=db.execute("SELECT kind,body FROM records WHERE record_id=?",(obj["id"],)).fetchone()
         body=canonical(obj).decode()
         if existing:
