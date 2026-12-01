@@ -4,6 +4,7 @@ import {getCapital} from '../app/hrm-capital.js';
 import {getContext} from '../app/source-references.js';
 import {cents,simulateAssessment,checkDecision,verifyMap,compareAssessmentAlternatives} from './model.js';
 import {initTreasury} from './treasury.js';
+import {initHistoricalOperations} from './operations.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const num=n=>Number(n).toLocaleString('en-CA');
@@ -28,6 +29,7 @@ async function start(){
  $('mode').dispatchEvent(new Event('change'));
  for(const c of map.collections){const item=el('li',c.title+' — '+num(c.count)+' '+c.countUnit+' (review '+c.reviewedOn+')');const a=el('a',' Evidence');a.href='index.html'+c.route;item.append(a);$('collections').append(item);}
  const treasury=initTreasury();
+ const operations=initHistoricalOperations();
  const loaded=await Promise.allSettled([getFacilities(),getTransit(),getCapital()]);
  const root=$('facts');let facility=null;
  for(const [i,r] of loaded.entries()){if(r.status!=='fulfilled'){fact(root,['Facilities','Transit','Capital'][i],'Unavailable','Evidence integrity gate failed; no zero substituted.',null);continue;}const b=r.value.bundle;
@@ -35,7 +37,7 @@ async function start(){
  if(i===1){const t=b.reliabilityContext.currentYearTarget;fact(root,'Transit reliability',t.actualPercent+'% vs '+t.percent+'%','2024/25 conventional-bus observed timepoints; not live service.','#/transit');}
  if(i===2){fact(root,'Capital audit sample',b.reportedTotal.projectsTested+' projects','Sampled budget/workplan evidence only; no complete capital ledger.','#/hrm-capital');}}
  if(facility===null){$('simulate').disabled=true;$('result').textContent='Simulation unavailable: no admitted historical facility evidence.';}else{$('simulate').disabled=false;$('scenario').addEventListener('submit',e=>{e.preventDefault();try{const input={historicalCount:facility,budgetCents:cents($('budget').value),unitCostCents:cents($('cost').value),staffCapacity:Number($('capacity').value)};const output=simulateAssessment(input);const alternatives=compareAssessmentAlternatives(input);const decision=checkDecision({mode:$('mode').value,authorityId:'hrm-facilities',registry:authority});$('result').replaceChildren(el('h3','Exploratory result — no real-world decision'),el('p','Historical exercise: '+output.result.completed+' assessments, '+output.result.remaining+' remaining; '+cad(output.result.spendCents)+' allocated and '+cad(output.result.unallocatedCents)+' unallocated.'),el('p','No-intervention comparison: 0 additional assessments. Not a forecast.'),el('p',decision.reason),el('pre',JSON.stringify({output,decision},null,2)));const root=$('alternative-results');root.replaceChildren(el('h3','Independent alternatives — no selection or adoption'));for(const a of alternatives){const item=el('article','');item.dataset.alternative=a.id;item.append(el('h4',a.label),el('p',a.result.completed+' assessments; '+a.result.remaining+' remaining historical cohort'),el('p',cad(a.assumptions.budgetCents)+' assumed envelope; '+cad(a.result.spendCents)+' planned allocation; '+cad(a.result.unallocatedCents)+' unused assumed capacity'));root.append(item);}}catch(error){$('result').textContent=error.message;$('alternative-results').replaceChildren();}});}
- await treasury;
+ await Promise.all([treasury,operations]);
  status(loaded.every(r=>r.status==='fulfilled')?'Historical evidence integrity checks passed in this browser. Prototype only.':'Partial historical evidence; failed panels unavailable.');
 }
 start().catch(e=>status('Preview unavailable: '+e.message));

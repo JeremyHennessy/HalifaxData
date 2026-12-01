@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
 
 // Serve only the isolated research preview and the exact public evidence it consumes.
-const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
-for(const id of ['source-references','hrm-facilities','hrm-capital','transit','municipal','municipal-capital','hrm-winter'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
+const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','government/operations.js','government/operations-model.js','app/hrm-audits.js','app/water-projects.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
+for(const id of ['source-references','hrm-facilities','hrm-capital','transit','municipal','municipal-capital','hrm-winter','hrm-audits','water-projects'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
 for(const name of ['context.json','publication-review.json'])paths.push('data/transit-finance/'+name);
 const allowed=new Set(paths);
 const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
@@ -45,6 +45,13 @@ export async function governmentJourneys(browser,out,report){
    assert.equal(await page.locator('#capital-rows tr').count(),9);
    assert.equal(await page.locator('#transit-money-rows tr').count(),4);
    assert.equal(await page.locator('#winter-rows tr').count(),2);
+   assert.match(await page.locator('#operating-check-status').innerText(),/15 exact zero residuals of 15 testable identities; 7 not testable/);
+   assert.equal(await page.locator('#operating-checks tr').count(),11);
+   assert.match(await page.locator('#audit-queue-status').innerText(),/14 of 32 reported completed; 18 reported incomplete/);
+   assert.equal(await page.locator('#audit-group-rows tr').count(),3);
+   assert.equal(await page.locator('#audit-question-rows tr').count(),18);
+   assert.equal(await page.locator('#water-group-rows tr').count(),2);
+   assert.match(await page.locator('#water-group-rows').innerText(),/29,270,322/);
    assert.match(await page.locator('#winter-rows').innerText(),/Not established/);
    assert.match(await page.locator('#treasury').innerText(),/Current financial position: not established/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'government viewport overflow '+width);
@@ -91,6 +98,17 @@ export async function governmentJourneys(browser,out,report){
   assert.equal(await missingFinance.locator('#fiscal-year').isDisabled(),true);
   assert.equal(await missingFinance.locator('#fiscal-rows tr').count(),0);
   assert.equal(await missingFinance.locator('#capital-rows tr').count(),9);
+  assert.match(await missingFinance.locator('#operating-check-status').innerText(),/^Unavailable/);
+  assert.equal(await missingFinance.locator('#operating-checks tr').count(),0);
+  assert.equal(await missingFinance.locator('#audit-question-rows tr').count(),18);
+  const missingWater=await open(768,page=>page.route('**/data/water-projects/records.json',route=>route.fulfill({status:404,body:'missing water'})));
+  assert.match(await missingWater.locator('#water-closeout-status').innerText(),/^Unavailable/);
+  assert.equal(await missingWater.locator('#water-group-rows tr').count(),0);
+  assert.equal(await missingWater.locator('#operating-checks tr').count(),11);
+  const alteredAudit=await open(768,page=>page.route('**/data/hrm-audits/records.json',async route=>{const response=await route.fetch();const body=await response.text();await route.fulfill({response,body:body+' '});}));
+  assert.match(await alteredAudit.locator('#audit-queue-status').innerText(),/^Unavailable/);
+  assert.equal(await alteredAudit.locator('#audit-question-rows tr').count(),0);
+  assert.equal(await alteredAudit.locator('#water-group-rows tr').count(),2);
   report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display; independent historical Treasury panels and alternatives');
  }finally{
   for(const context of contexts)await context.close();

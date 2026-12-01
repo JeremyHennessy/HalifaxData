@@ -1,0 +1,63 @@
+const need=(ok,message)=>{if(!ok)throw Error(message);};
+const integer=n=>Number.isSafeInteger(n);
+export function exactResidual(terms){
+ if(terms.some(([m])=>m?.presence==='missing'&&m.rawValue===null))return null;
+ const parsed=terms.map(([m,sign])=>{
+  need(m?.presence==='present'&&typeof m.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(m.rawValue)&&[1,-1].includes(sign),'Unsupported exact source number');
+  const [whole,fraction='']=m.rawValue.split('.');
+  const magnitude=BigInt(whole.replace('-','')+fraction);
+  return {amount:magnitude*BigInt((whole.startsWith('-')?-1:1)*sign),places:fraction.length};
+ });
+ const places=Math.max(0,...parsed.map(p=>p.places));
+ const total=parsed.reduce((a,p)=>a+p.amount*10n**BigInt(places-p.places),0n);
+ if(total===0n)return '0';
+ const digits=(total<0n?-total:total).toString().padStart(places+1,'0');
+ const number=places?digits.slice(0,-places)+'.'+digits.slice(-places).replace(/0+$/,''):digits;
+ return (total<0n?'-':'')+number.replace(/\.$/,'');
+}
+export function operatingChecks(rows){
+ need(rows.length===11&&new Set(rows.map(r=>r.fiscalYearLabel)).size===11,'Historical operating identity mismatch');
+ const checks=rows.map(r=>{
+  need(r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality'&&r.currency===null&&r.multiplier===null&&r.exactAccountingPolicyVerified===false,'Unqualified historical monetary interpretation');
+  const m=r.measures;
+  const a=exactResidual([[m.total_revenues,1],[m.total_expenditures,-1],[m.operating_surplus_deficit_before_financing_and_transfers,-1]]);
+  const b=exactResidual([[m.operating_surplus_deficit_before_financing_and_transfers,1],[m.total_financing_and_transfers,1],[m.annual_surplus_deficit_,-1]]);
+  return {id:r.id,year:r.fiscalYearLabel,sourceRowId:r.sourceRowId,operatingResidual:a,annualResidual:b};
+ }).sort((a,b)=>a.year.localeCompare(b.year));
+ return {classification:'historical_within_row_arithmetic_only',rows:checks,identityCount:checks.length*2,testable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v!==null).length,matched:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v==='0').length,untestable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v===null).length,currency:null,multiplier:null,currentBalance:null,actualLedgerPostings:[],predictionAllowed:false};
+}
+export function auditQueue(bundle){
+ need(bundle.statusObservationAsOf===null&&bundle.assurance.level==='limited assurance','Historical scope mismatch');
+ const ids=new Set(),groups=[],questions=[];
+ for(const a of bundle.audits){
+  const rows=bundle.records.filter(r=>r.auditId===a.id);
+  need(rows.length===a.reportedTotal,'Audit group count mismatch');
+  const completed=rows.filter(r=>r.statusAsReported==='Completed').length;
+  need(completed===a.reportedCompleted,'Reported completion mismatch');
+  groups.push({id:a.id,title:a.auditTitle,unit:a.businessUnitAsReported,total:rows.length,reportedCompleted:completed,reportedIncomplete:rows.length-completed});
+  for(const r of rows){
+   need(!ids.has(r.id)&&['Completed','Incomplete'].includes(r.statusAsReported)&&r.currentStatusVerified===false,'Audit record mismatch');ids.add(r.id);
+   if(r.statusAsReported==='Incomplete')questions.push({id:r.id,audit:a.auditTitle,unit:a.businessUnitAsReported,recommendation:r.recommendationNumber,pdfPage:r.pdfPage,reportedStatus:r.statusAsReported,currentStatus:null,nextAction:'Obtain a dated follow-up and independently verify implementation.'});
+  }
+ }
+ const total=groups.reduce((n,g)=>n+g.total,0),completed=groups.reduce((n,g)=>n+g.reportedCompleted,0);
+ need(total===bundle.records.length&&total===bundle.reportedSummary.recommendations&&completed===bundle.reportedSummary.completed&&questions.length===total-completed,'Audit summary mismatch');
+ return {classification:'historical_review_questions_not_current_backlog',groups,questions,total,reportedCompleted:completed,reportedIncomplete:questions.length,observationDate:null,reportMonth:bundle.reportMonth,assurance:bundle.assurance.level,currentBacklog:null,realWorldActionAllowed:false};
+}
+export function waterCloseouts(bundle){
+ const groups=[],seen=new Set();
+ for(const rec of bundle.reconciliations){
+  const rows=bundle.records.filter(r=>r.serviceGroup===rec.serviceGroup);
+  need(rows.length===rec.projectRecordIds.length&&rows.every(r=>rec.projectRecordIds.includes(r.id)),'Water subset identity mismatch');
+  let budget=0,spent=0;
+  for(const r of rows){
+   need(!seen.has(r.id)&&r.cumulativeAmountSpent.asOf==='2024-03-31'&&r.cumulativeAmountSpent.isAnnualCashPayment===false&&r.projectBudget.originalVersusRevisedBasisVerified===false&&r.overBudgetAsReported.value===null&&r.underBudgetAsReported.availability==='reported'&&integer(r.projectBudget.value)&&integer(r.cumulativeAmountSpent.value),'Water project scope mismatch');
+   need(r.cumulativeAmountSpent.value-r.projectBudget.value===r.underBudgetAsReported.value,'Water row arithmetic mismatch');
+   seen.add(r.id);budget+=r.projectBudget.value;spent+=r.cumulativeAmountSpent.value;
+  }
+  need(integer(budget)&&integer(spent)&&budget===rec.calculatedProjectBudgets&&spent===rec.calculatedCumulativeSpent&&spent===rec.narrativeCumulativeSpent&&budget-spent===rec.calculatedBudgetLessSpent&&budget-spent===rec.narrativeNetSurplus&&rec.isAdditionalMoney===false,'Water narrative reconciliation mismatch');
+  groups.push({serviceGroup:rec.serviceGroup,projectCount:rows.length,reportedProjectBudget:budget,reportedCumulativeSpent:spent,displayedBudgetLessSpent:budget-spent,projectIds:rows.map(r=>r.id),narrativePdfPage:rec.narrativeLocator.pdfPage});
+ }
+ need(seen.size===bundle.records.length&&groups.length===2,'Incomplete selected water population');
+ return {classification:'historical_selected_utility_projects_only',perimeter:'halifax-water',asOf:'2024-03-31',groups,currency:'CAD',currencyExplicitlySpecified:false,unit:'source_dollars_contextual_currency_inference',availableFunding:null,verifiedSavings:null,currentUtilityBalance:null,actualLedgerPostings:[],realWorldActionAllowed:false};
+}
