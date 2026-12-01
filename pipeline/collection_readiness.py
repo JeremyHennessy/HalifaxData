@@ -12,9 +12,9 @@ PINS = {
     PACKAGE + '/PACKAGE-MANIFEST.json': 'f1bb4a5ed874b484fd29b626d33cca23df15336120b8f62f4573eb26f48b238d',
     'data/foundation.json': '9daa91dae039dc3c20e1cab6dc1cedb5951ba3e1af9613f63dacd4c7ef2b2958',
     'data/publication-review.json': '044d6626c4035781c34e3d76bdb42e18b8df18064308b8e0ee58b05b532ed32a',
-    '.github/workflows/verify.yml': '40c0867884c43350998f54a85111507536627a92ede357f4619d64130e1591a4',
+    '.github/workflows/verify.yml': '66d0e121763517d20e03efc06fd652fef446b809a1948d7c5b7f9abfbb7d9a4c',
     '.github/workflows/autonomous-simulation.yml': '8e98ed3b6670b226972387506bd11f51f161f4afa7921a9b2c4987c0abcc9ce5',
-    '.github/workflows/statcan-population.yml': '3e92c9f5ee596e522b9b4aa86e1bc040e37c0d06cdb465720b4851b8b6a80480',
+    '.github/workflows/statcan-population.yml': 'd6064d8ec0c65ec48a230c8cdc09ec44a267371ae4f2a9f348e601542a484b32',
 }
 
 

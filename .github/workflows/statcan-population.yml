@@ -4,12 +4,16 @@ on:
     branches: [main]
     paths:
       - 'government/statcan*'
+      - 'government/population_*.py'
+      - 'tests/test_population*.py'
       - 'government/STATCAN-POPULATION-SCOPE.md'
       - 'tests/test_statcan*'
       - '.github/workflows/statcan-population.yml'
   pull_request:
     paths:
       - 'government/statcan*'
+      - 'government/population_*.py'
+      - 'tests/test_population*.py'
       - 'government/STATCAN-POPULATION-SCOPE.md'
       - 'tests/test_statcan*'
       - '.github/workflows/statcan-population.yml'
@@ -36,7 +40,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify offline capture and source journal contracts
-        run: python3 -m unittest discover -s tests -p 'test_statcan*.py'
+        run: |
+          python3 -m unittest discover -s tests -p 'test_statcan*.py'
+          python3 -m unittest discover -s tests -p 'test_population*.py'
       - name: Reconcile recorded restrictions and exact source scope
         id: scope
         run: |
@@ -47,6 +53,9 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    outputs:
+      status: ${{ steps.capture.outputs.status }}
+      journal_head: ${{ steps.capture.outputs.journal_head }}
     permissions:
       contents: write
     steps:
@@ -57,6 +66,61 @@ jobs:
         with:
           python-version: '3.12'
       - name: Reserve one durable attempt before bounded source acquisition
+        id: capture
         env:
           EXPECTED_SCOPE: ${{ needs.verify.outputs.scope }}
-        run: python3 -m government.statcan_journal --apply --expect "$EXPECTED_SCOPE"
+        run: |
+          RESULT="$(python3 -m government.statcan_journal --apply --expect "$EXPECTED_SCOPE")"
+          printf '%s\n' "$RESULT"
+          echo "status=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["status"])' "$RESULT")" >> "$GITHUB_OUTPUT"
+          echo "journal_head=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["journalHead"])' "$RESULT")" >> "$GITHUB_OUTPUT"
+  qualify:
+    if: github.ref == 'refs/heads/main' && (needs.capture.outputs.status == 'captured_candidate' || needs.capture.outputs.status == 'cadence_not_due')
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stage only the exact qualified journal checkpoint
+        id: stage
+        env:
+          JOURNAL_HEAD: ${{ needs.capture.outputs.journal_head }}
+        run: |
+          RESULT="$(python3 -m government.population_refresh --stage --journal-head "$JOURNAL_HEAD")"
+          printf '%s\n' "$RESULT"
+          echo "changed=$(python3 -c 'import json,sys;print(str(json.loads(sys.argv[1])["changed"]).lower())' "$RESULT")" >> "$GITHUB_OUTPUT"
+          echo "projection_id=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["projectionId"])' "$RESULT")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.stage.outputs.changed == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+      - if: steps.stage.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.stage.outputs.changed == 'true'
+        name: Test the isolated data-only checkpoint before promotion
+        run: npm test
+      - if: steps.stage.outputs.changed == 'true'
+        name: Promote only the tested append-only population checkpoint
+        id: publish
+        env:
+          JOURNAL_HEAD: ${{ needs.capture.outputs.journal_head }}
+          EXPECTED_PROJECTION: ${{ steps.stage.outputs.projection_id }}
+        run: |
+          RESULT="$(python3 -m government.population_refresh --publish --journal-head "$JOURNAL_HEAD" --expect "$EXPECTED_PROJECTION")"
+          printf '%s\n' "$RESULT"
+          echo "commit=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["commit"])' "$RESULT")" >> "$GITHUB_OUTPUT"
+      - if: steps.stage.outputs.changed == 'true'
+        name: Dispatch exact main release verification and deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ steps.publish.outputs.commit }}
+        run: gh workflow run verify.yml --ref main -f expected_commit="$EXPECTED_COMMIT"

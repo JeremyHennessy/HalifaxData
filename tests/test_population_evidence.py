@@ -29,7 +29,7 @@ class QualifiedPopulationEvidence(unittest.TestCase):
     def test_publisher_integral_decimal_token_is_not_fractional_person_count(self):
         import json
         from decimal import Decimal
-        outcome=json.loads(self.files["attempts/"+self.result["attemptId"]+"/outcome.json"])
+        outcome=json.loads(self.files["attempts/000001/outcome.json"])
         capture=outcome["capture"]
         path="raw/"+capture["rawSha256"][source.METHODS[2]]+".json"
         doc=json.loads(self.files[path],parse_float=Decimal)
