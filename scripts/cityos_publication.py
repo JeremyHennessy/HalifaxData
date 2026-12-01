@@ -13,7 +13,7 @@ from government import source_admission, transfer_context
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
-    "cityos/lifecycle-model.js","cityos/lifecycle.js","cityos/browser-cycle.js","cityos/shell.css",
+    "cityos/lifecycle-model.js","cityos/lifecycle.js","cityos/browser-cycle.js","cityos/history-view.js","cityos/shell.css",
     "government/model.js","government/operations-model.js","government/procurement-model.js",
     "government/funding-model.js","government/utility-approval-model.js",
     "app/tenders.js","app/model.js","app/transfers.js","app/budget-tables.js",

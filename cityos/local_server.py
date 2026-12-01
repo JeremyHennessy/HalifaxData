@@ -4,7 +4,8 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context
+from government import cycle, city_state, transfer_context, history_view
+import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -68,7 +69,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(503,{"error":"Retained transfer evidence unavailable"})
             return
         if self.path=="/cityos/api/capabilities":
-            self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"realWorldActionAllowed":False,"persisted":False});return
+            self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"historyAvailable":getattr(self.server,"simulation_history",None) is not None,"realWorldActionAllowed":False,"persisted":False});return
+        if self.path=="/cityos/api/history":
+            path=getattr(self.server,"simulation_history",None)
+            if path is None:
+                self.send_json(404,{"error":"No explicitly selected private simulation history"});return
+            try:
+                self.send_json(200,history_view.inspect(path))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError,sqlite3.Error):
+                self.send_json(409,{"error":"Private history unavailable or complete replay failed"})
+            return
         if self.path=="/":
             self.send_response(302)
             self.send_header("Location","/cityos/")
@@ -95,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host() or self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
             self.send_json(403,{"error":"Exact same-origin loopback request required"});return
-        if self.path!="/cityos/api/cycle":
+        if self.path not in ("/cityos/api/cycle","/cityos/api/history-prefix"):
             self.send_json(404,{"error":"No such operation"});return
         if self.headers.get("Content-Type")!="application/json" or self.headers.get("Transfer-Encoding") is not None:
             self.send_json(415,{"error":"Bounded JSON request required"});return
@@ -104,12 +114,19 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<n<=cycle.MAX_INPUT_BYTES:raise ValueError("Input size")
             raw=self.rfile.read(n)
             if len(raw)!=n:raise ValueError("Incomplete body")
-            result=evaluate(raw)
+            if self.path=="/cityos/api/history-prefix":
+                path=getattr(self.server,"simulation_history",None)
+                if path is None:
+                    self.send_json(404,{"error":"No explicitly selected private simulation history"});return
+                request=cycle.parse(raw)
+                if not isinstance(request,dict) or set(request)!={"expectedCount","expectedHead"}:raise ValueError("Exact checkpoint fields required")
+                result=history_view.compare(path,expected_count=request["expectedCount"],expected_head=request["expectedHead"])
+            else:result=evaluate(raw)
             self.send_json(200,result)
         except (ValueError,TypeError,KeyError,OverflowError):
             self.send_json(400,{"error":"Scenario rejected: check explicit inputs, cutoff and existing model gates."})
-        except OSError:
-            self.send_json(503,{"error":"Retained model evidence unavailable."})
+        except (OSError,sqlite3.Error):
+            self.send_json(503,{"error":"Retained model or history evidence unavailable."})
     def log_message(self,format,*args):
         # Do not log supplied assumptions or private paths.
         pass
@@ -117,8 +134,11 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port",type=int,default=4174)
+    p.add_argument("--history-db",help="Explicit existing private simulation database; read only, never collection state")
     args=p.parse_args()
+    history=history_view.private_path(args.history_db) if args.history_db else None
     with HTTPServer(("127.0.0.1",args.port),Handler) as server:
+        server.simulation_history=history
         print(f"CITYOS_READY {server.server_port}",flush=True)
         server.serve_forever()
 

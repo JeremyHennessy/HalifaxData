@@ -8,6 +8,7 @@
   "cityos/browser-cycle.js",
   "cityos/catalog.js",
   "cityos/evidence.js",
+  "cityos/history-view.js",
   "cityos/index.html",
   "cityos/lifecycle-model.js",
   "cityos/lifecycle.js",
