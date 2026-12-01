@@ -259,6 +259,20 @@ def connect(path, root=ROOT):
     db.executescript(SCHEMA)
     return db
 
+def rebuild_proposal(wrapper, p, *, root=ROOT):
+    """Replay only explicitly registered, versioned proposal constructors."""
+    a=p["assumptions"]
+    version=p["schemaVersion"]
+    if version=="assessment-proposal-v1":
+        return assessment_proposal(wrapper,p["mode"],a["budgetCents"],a["unitCostCents"],a["staffCapacity"],p["objectives"])
+    if version=="mobility-feasibility-v1":
+        from government import mobility
+        return mobility.proposal(wrapper,mode=p["mode"],observations=a["observations"],
+            on_time=a["onTime"],target_basis_points=a["targetBasisPoints"],
+            budget_cents=a["budgetCents"],cost_per_attempt_cents=a["costPerAttemptCents"],
+            attempt_capacity=a["attemptCapacity"],root=root)
+    raise ValueError("Unregistered proposal schema: "+str(version))
+
 def check_history(db, *, root=ROOT):
     prior=None
     snapshots={}
@@ -276,7 +290,7 @@ def check_history(db, *, root=ROOT):
         else:
             p=obj["proposal"]
             require(p["snapshotId"] in snapshots,"Unknown prior snapshot")
-            rebuilt=assessment_proposal(snapshots[p["snapshotId"]],p["mode"],p["assumptions"]["budgetCents"],p["assumptions"]["unitCostCents"],p["assumptions"]["staffCapacity"],p["objectives"])
+            rebuilt=rebuild_proposal(snapshots[p["snapshotId"]],p,root=root)
             require(obj==rebuilt,"Proposal cannot be reproduced from frozen baseline")
         prior=event;known.append({"seq":seq,"kind":kind,"id":rid})
     return {"recordCount":len(known),"head":prior,"records":known,"classification":"local_tamper_evident_not_externally_anchored"}
@@ -295,7 +309,7 @@ def append(db,kind,obj,*,root=ROOT):
             p=obj["proposal"]
             row=db.execute("SELECT body FROM records WHERE kind='snapshot' AND record_id=?",(p["snapshotId"],)).fetchone()
             require(row is not None,"Snapshot must already exist")
-            rebuilt=assessment_proposal(json.loads(row[0]),p["mode"],p["assumptions"]["budgetCents"],p["assumptions"]["unitCostCents"],p["assumptions"]["staffCapacity"],p["objectives"])
+            rebuilt=rebuild_proposal(json.loads(row[0]),p,root=root)
             require(rebuilt==obj,"Proposal integrity mismatch")
         existing=db.execute("SELECT kind,body FROM records WHERE record_id=?",(obj["id"],)).fetchone()
         body=canonical(obj).decode()
@@ -319,6 +333,11 @@ def main():
     sub=parser.add_subparsers(dest="command",required=True)
     s=sub.add_parser("snapshot");s.add_argument("--cutoff",required=True)
     p=sub.add_parser("assessment");p.add_argument("--snapshot-id",required=True);p.add_argument("--mode",choices=("realistic","integrated"),required=True);p.add_argument("--budget-cents",type=int,required=True);p.add_argument("--cost-cents",type=int,required=True);p.add_argument("--capacity",type=int,required=True)
+    m=sub.add_parser("mobility")
+    m.add_argument("--snapshot-id",required=True)
+    m.add_argument("--mode",choices=("realistic","integrated"),required=True)
+    for name in ("observations","on-time","target-basis-points","budget-cents","cost-per-attempt-cents","attempt-capacity"):
+        m.add_argument("--"+name,type=int,required=True)
     sub.add_parser("audit")
     args=parser.parse_args()
     db=connect(args.db)
@@ -331,9 +350,22 @@ def main():
             require(row is not None,"Unknown snapshot")
             obj=assessment_proposal(json.loads(row[0]),args.mode,args.budget_cents,args.cost_cents,args.capacity)
             result={"record":append(db,"proposal",obj),"proposal":obj}
+        elif args.command=="mobility":
+            from government import mobility
+            check_history(db)
+            row=db.execute("SELECT body FROM records WHERE kind='snapshot' AND record_id=?",(args.snapshot_id,)).fetchone()
+            require(row is not None,"Unknown snapshot")
+            obj=mobility.proposal(json.loads(row[0]),mode=args.mode,observations=args.observations,
+                on_time=args.on_time,target_basis_points=args.target_basis_points,
+                budget_cents=args.budget_cents,cost_per_attempt_cents=args.cost_per_attempt_cents,
+                attempt_capacity=args.attempt_capacity)
+            result={"record":append(db,"proposal",obj),"proposal":obj}
         else: result=check_history(db)
         print(json.dumps(result,indent=2))
     finally: db.close()
 
 if __name__=="__main__":
+    if not __package__:
+        import sys
+        sys.path.insert(0,str(ROOT))
     main()
