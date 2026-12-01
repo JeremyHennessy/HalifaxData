@@ -10,7 +10,7 @@ def candidate(first=None):
         x=-64+i/10
         pts=[[x,44],[x+.04,44],[x+.04,44.04],[x,44.04],[x,44]]
         if i==0 and first is not None:pts=first
-        features.append({"type":"Feature","properties":{"id":i+1,"name":f"Synthetic {i+1}","private":"not emitted"},"geometry":{"type":"Polygon","coordinates":[pts]}})
+        features.append({"type":"Feature","properties":{"id":i+1,"name":f"Synthetic {i+1}","private":"PRIVATE_FIXTURE_8429"},"geometry":{"type":"Polygon","coordinates":[pts]}})
     return json.dumps({"type":"FeatureCollection","features":features}).encode()
 
 def run(raw):
@@ -24,7 +24,7 @@ class DistrictRingReview(unittest.TestCase):
         for k in ("topologyValidated","geographicFitVerified","modelAdmissionAllowed","publicationAllowed","captureAuthorizedVerified"):
             self.assertFalse(r[k])
         self.assertNotIn("Synthetic 1",json.dumps(r))
-        self.assertNotIn("not emitted",json.dumps(r))
+        self.assertNotIn("PRIVATE_FIXTURE_8429",json.dumps(r))
     def test_nonzero_area_crossing_and_backtrack(self):
         for pts in [
             [[0,0],[4,4],[0,4],[3,0],[0,0]],
