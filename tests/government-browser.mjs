@@ -3,12 +3,14 @@ import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
 
 // Serve only the isolated research preview and the exact public evidence it consumes.
-const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','government/operations.js','government/operations-model.js','government/procurement.js','government/procurement-model.js','government/funding-model.js','government/funding.js','app/transfers.js','app/budget-tables.js','app/hrm-audits.js','app/water-projects.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
+const paths=['government/index.html','government/style.css','government/command.js','government/model.js','government/source-map.json','government/authority.json','government/treasury.js','government/operations.js','government/operations-model.js','government/procurement.js','government/procurement-model.js','government/funding-model.js','government/funding.js','government/utility-approval.js','government/utility-approval-model.js','app/water-approvals.js','app/transfers.js','app/budget-tables.js','app/hrm-audits.js','app/water-projects.js','app/municipal.js','app/municipal-capital.js','app/transit-finance.js','app/hrm-winter.js','app/hrm-facilities.js','app/hrm-capital.js','app/transit.js','app/source-references.js','app/tenders.js','app/model.js'];
 for(const id of ['source-references','hrm-facilities','hrm-capital','transit','municipal','municipal-capital','hrm-winter','hrm-audits','water-projects'])for(const name of ['records.json','publication-review.json'])paths.push('data/'+id+'/'+name);
 for(const name of ['context.json','publication-review.json'])paths.push('data/transit-finance/'+name);
 for(const name of ['tender-index.json','publication-review.json',...Array.from({length:34},(_,i)=>'tenders-'+String(i).padStart(3,'0')+'.json')])paths.push('data/tenders/'+name);
 for(const name of ['records.json','publication-review.json','links.json','links-review.json'])paths.push('data/transfers/'+name);
 for(const name of ['records.json','publication-review.json'])paths.push('data/budget-tables/'+name);
+for(const name of ['m10687.json','m10687-review.json','m10687-v1.json','m10687-v1-review.json'])paths.push('data/water-projects/'+name);
+for(const name of ['cowie.json','cowie-review.json','akerley.json','akerley-review.json'])paths.push('data/water-approvals/'+name);
 const allowed=new Set(paths);
 const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
 export async function governmentJourneys(browser,out,report){
@@ -106,6 +108,18 @@ export async function governmentJourneys(browser,out,report){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'funding viewport overflow '+width);
     report.assertions.push('Government funding '+width+': exact separate accounting scopes and blank adjustment cells');
    }
+   assert.match(await page.locator('#utility-approval-status').innerText(),/^Not loaded/);
+   if(width!==768){
+    await page.locator('#utility-approval-load').click();
+    await page.waitForFunction(()=>!document.querySelector('#utility-approval-load').disabled,{},{timeout:60000});
+    assert.match(await page.locator('#utility-approval-status').innerText(),/3 projects have verified retained decision context covering 4 matter references/);
+    assert.equal(await page.locator('#utility-approval-rows tr').count(),6);
+    assert.equal(await page.locator('#utility-approval-details details').count(),6);
+    await page.locator('#utility-approval-details details').first().locator('summary').click();
+    assert.match(await page.locator('#utility-approval-details details').first().innerText(),/8,710,000/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'utility approvals viewport overflow '+width);
+    report.assertions.push('Government utility approval '+width+': stage-separated exact parent and retained contexts');
+   }
    await page.screenshot({path:out+'/government-'+width+'.png',fullPage:true});
    await page.locator('#budget').fill('1e3');
    await page.locator('#simulate').click();
@@ -159,6 +173,15 @@ export async function governmentJourneys(browser,out,report){
   assert.equal(await missingFunding.locator('#funding-links tr').count(),0);
   assert.equal(await missingFunding.locator('#audit-question-rows tr').count(),18);
   report.assertions.push('Government funding: missing exact linked review rejects partial output');
+  const missingApproval=await open(768,page=>page.route('**/data/water-approvals/cowie-review.json',route=>route.fulfill({status:404,body:'test missing review'})));
+  await missingApproval.locator('#utility-approval-load').click();
+  await missingApproval.waitForFunction(()=>!document.querySelector('#utility-approval-load').disabled,{},{timeout:60000});
+  assert.match(await missingApproval.locator('#utility-approval-status').innerText(),/2 projects have verified retained decision context covering 2 matter references/);
+  assert.match(await missingApproval.locator('#utility-approval-status').innerText(),/lower bounds/);
+  assert.equal(await missingApproval.locator('#utility-approval-rows tr').count(),6);
+  assert.match(await missingApproval.locator('#utility-approval-rows tr').first().innerText(),/Retained context unavailable/);
+  assert.equal(await missingApproval.locator('#utility-approval-details details').first().locator('table').count(),0);
+  report.assertions.push('Government utility approvals: missing context retains exact staff observations');
   report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display; independent historical Treasury panels and alternatives');
  }finally{
   for(const context of contexts)await context.close();

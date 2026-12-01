@@ -7,6 +7,7 @@ import {initTreasury} from './treasury.js';
 import {initHistoricalOperations} from './operations.js';
 import {initProcurement} from './procurement.js';
 import {initFunding} from './funding.js';
+import {initUtilityApprovalTrace} from './utility-approval.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const num=n=>Number(n).toLocaleString('en-CA');
@@ -34,6 +35,7 @@ async function start(){
  const operations=initHistoricalOperations();
  initProcurement();
  initFunding();
+ initUtilityApprovalTrace();
  const loaded=await Promise.allSettled([getFacilities(),getTransit(),getCapital()]);
  const root=$('facts');let facility=null;
  for(const [i,r] of loaded.entries()){if(r.status!=='fulfilled'){fact(root,['Facilities','Transit','Capital'][i],'Unavailable','Evidence integrity gate failed; no zero substituted.',null);continue;}const b=r.value.bundle;
