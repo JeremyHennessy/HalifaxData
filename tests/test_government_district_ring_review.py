@@ -43,3 +43,14 @@ class DistrictRingReview(unittest.TestCase):
         self.assertTrue(ring.intersects((0,0),(4,0),(4,0),(4,4)))
         self.assertFalse(ring.intersects((0,0),(4,0),(5,0),(6,0)))
         self.assertFalse(ring.intersects((0,0),(4,0),(0,1),(4,1)))
+    def test_exact_closure_and_range_after_float_rounding(self):
+        raw=candidate([[0,0],[4,0],[4,4],[0,4],[0,0]])
+        raw=raw.replace(b"[0, 4], [0, 0]",b"[0, 4], [0.0000000000000000000000000000000000000001, 0]",1)
+        # First example uses a nonzero float: it is rejected by either gate.
+        with self.assertRaises(ValueError):run(raw)
+        raw=candidate([[1,1],[4,1],[4,4],[1,4],[1,1]])
+        raw=raw.replace(b"[1, 4], [1, 1]",b"[1, 4], [1.0000000000000000000001, 1]",1)
+        with self.assertRaisesRegex(ValueError,"exactly closed"):run(raw)
+        raw=candidate([[179,1],[180,1],[180,4],[179,4],[179,1]])
+        raw=raw.replace(b"[180, 1]",b"[180.0000000000000000000001, 1]",1)
+        with self.assertRaisesRegex(ValueError,"Exact coordinate outside bounds"):run(raw)
