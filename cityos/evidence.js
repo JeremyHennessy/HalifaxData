@@ -101,6 +101,22 @@ export async function linkedTender(row,options){check(typeof row.observationId==
 const RESEARCH_FILES=Object.freeze({"government/source-map.json":{"blob":"a51a338929182a2222e269aa972b88829c0d1b9a","size":108054},"government/authority.json":{"blob":"5ebd5112789b9320f8660e0ab59dfe56eb6028bb","size":5688},"government/research/20261201/access-observations.json":{"blob":"23a91e5cf001951aa62c88755acd48bffc923986","size":5221},"government/research/20261201/district-authority.json":{"blob":"1134c3b9f2f8f07fe630aaa645ce94e3c9cb8db9","size":4277},"government/research/20261201/population.json":{"blob":"596f43c58e46b45c1337005a8245741661221626","size":4856},"government/research/20261201/provincial-profile.json":{"blob":"87ad89d0296b7b809880991c99a2d262c5522825","size":31378}});
 export const isStatic=()=>typeof document!=='undefined'&&document.querySelector('meta[name="cityos-runtime"]')?.content==='static';
 async function publishedContext(){check(isStatic(),'Public context is available only in the built workbench');const c=(await import('./public-context.js')).default;check(c.schemaVersion==='cityos-public-context-v1'&&c.collectionAuthorized===false&&c.realWorldActionAllowed===false,'Public context boundary mismatch');return c;}
+export async function loadAutonomousExperiment(opts){
+ const r=isStatic()?(await publishedContext()).autonomousExperiment:
+   await fetch(new URL('api/autonomous-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local autonomous experiment unavailable');return x.json();});
+ check(r?.schemaVersion==='public-autonomous-experiment-v1'&&r.classification==='autonomous_experiment_not_actual_municipal_government'&&r.profile?.classification==='explicit_synthetic_experiment_parameters','Autonomous experiment identity mismatch');
+ check(r.actualOutcomes===null&&Array.isArray(r.actualLedgerPostings)&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.privateHistoryPublished===false&&r.persisted===false&&r.decision.actualDecisionAdopted===false&&r.decision.routineHumanReviewRequired===false&&r.collectionAuthorized===false&&r.operationalSchedulingAuthorized===false,'Autonomous experiment authority boundary mismatch');
+ check(/^[a-f0-9]{64}$/.test(r.recordId)&&/^[a-f0-9]{64}$/.test(r.snapshotId)&&r.cutoff<=opts.cutoff&&r.profile.cutoff===r.cutoff,'Experiment unavailable at selected cutoff');
+ check(r.checks.portfoliosEvaluated===27&&r.portfolios.length===27&&r.checks.eligiblePortfolios===r.portfolios.filter(x=>x.eligible).length,'Incomplete autonomous portfolio enumeration');
+ check(Array.isArray(r.evidence)&&r.evidence.length===7&&new Set(r.evidence.map(x=>x.artifactPath)).size===7,'Incomplete experiment evidence references');
+ for(const pin of r.evidence){
+  const e=CATALOG.find(x=>x.path===pin.artifactPath);check(e,'Experiment evidence not in public registry');
+  const d=await loadEvidence(e.id,opts);
+  check(pin.artifactSha256===d.artifactSha256&&pin.receiptSha256===d.receiptSha256&&pin.reviewId===d.receipt.evidenceId,'Autonomous experiment evidence mismatch');
+ }
+ check(r.decision.simulatedDecisionAdopted?(r.decision.status==='simulated_implemented'&&r.selection!==null&&r.outcomes!==null):(r.decision.status==='simulated_deferred'&&r.selection===null&&r.outcomes===null),'Simulation status mismatch');
+ return r;
+}
 export async function loadPublishedTransfer(opts){
  check(isStatic(),'Public transfer report requires built workbench');
  const c=await publishedContext(),r=c.transferReport;

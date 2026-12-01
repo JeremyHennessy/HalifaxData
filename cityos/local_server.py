@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context, history_view
+from government import cycle, city_state, transfer_context, history_view, autonomous_simulation
 import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
@@ -67,6 +67,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(400,{"error":"Invalid cutoff or retained transfer evidence"})
             except OSError:
                 self.send_json(503,{"error":"Retained transfer evidence unavailable"})
+            return
+        if self.path=="/cityos/api/autonomous-experiment":
+            try:
+                self.send_json(200,autonomous_simulation.public_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError):
+                self.send_json(503,{"error":"Autonomous experiment evidence or model unavailable"})
             return
         if self.path=="/cityos/api/capabilities":
             self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"historyAvailable":getattr(self.server,"simulation_history",None) is not None,"realWorldActionAllowed":False,"persisted":False});return

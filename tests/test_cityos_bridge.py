@@ -21,6 +21,14 @@ class WorkbenchBridge(unittest.TestCase):
         self.assertIsInstance(r["departments"][2]["limitations"],list)
         self.assertEqual(len(r["resources"]),3)
         self.assertEqual(r,s.evaluate(json.dumps(c).encode()))
+    def test_autonomous_public_projection_matches_versioned_engine(self):
+        from government import autonomous_simulation as a
+        r=s.autonomous_simulation.public_projection(s.ROOT)
+        self.assertEqual(r["recordId"],a.prepare(a.profile())[-1][1]["id"])
+        self.assertFalse(r["persisted"]);self.assertFalse(r["privateHistoryPublished"])
+        self.assertFalse(r["decision"]["actualDecisionAdopted"])
+        self.assertEqual(r["actualLedgerPostings"],[])
+
     def test_no_private_or_collector_paths(self):
         self.assertTrue(all(p.startswith(("data/","cityos/","app/","government/")) for p in s.ALLOWLIST))
         self.assertFalse(any(p.endswith((".py",".sqlite")) or p.startswith("pipeline/") for p in s.ALLOWLIST))

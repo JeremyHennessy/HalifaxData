@@ -26,6 +26,16 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(all(r["authorizer"]=="Not established" for r in c["authority"]["register"]))
         self.assertEqual(len(c["transferReport"]["matchedWindows"]),12)
         self.assertFalse(c["realWorldActionAllowed"])
+        r=c["autonomousExperiment"]
+        self.assertEqual(r["checks"]["portfoliosEvaluated"],27)
+        self.assertTrue(r["decision"]["simulatedDecisionAdopted"])
+        self.assertFalse(r["decision"]["routineHumanReviewRequired"])
+        self.assertEqual(r["outcomes"]["assessmentsCompleted"],50)
+        self.assertEqual(r["actualLedgerPostings"],[])
+        self.assertFalse(r["privateHistoryPublished"])
+        self.assertFalse(r["empiricalModelValidated"])
+        self.assertEqual(len(r["evidence"]),7)
+        self.assertEqual(r["profile"]["classification"],"explicit_synthetic_experiment_parameters")
     def test_missing_public_evidence_blocks_build(self):
         with self.assertRaisesRegex(ValueError,"original verified public allowlist"):
             registry(ROOT,set(self.paths())-{"data/transit/publication-review.json"})

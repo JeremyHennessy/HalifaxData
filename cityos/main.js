@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -79,11 +79,11 @@ async function briefing(ctx){
  const jobs=[['facilities','Facility assessment history',d=>({value:num(d.bundle.groups.find(g=>g.id==='never-assessed').count),sub:'historical cohort',text:'Reported buildings never assessed. Current status and exact observation date unknown.'})],['transit','Transit reliability',d=>{const t=d.bundle.reliabilityContext.currentYearTarget;return {value:t.actualPercent+'% / '+t.percent+'%',sub:'2024/25 result / target',text:'Annual conventional-bus timepoint performance, not current service.'};}],['hrm-audits','Audit implementation',d=>({value:d.bundle.reportedSummary.completed+' / '+d.bundle.reportedSummary.recommendations,sub:'reported completed',text:'Three named audits, limited assurance and no exact current status.'})],['capital-sample','Capital workplan evidence',d=>({value:num(d.bundle.reportedTotal.projectsTested),sub:'tested projects',text:'Sample aggregate, not an identified inventory or current capital plan.'})]];
  const results=await Promise.allSettled(jobs.map(([id])=>loadEvidence(id,context(ctx))));if(!active(ctx))return;pending.remove();
  for(const [i,[id,title,read]] of jobs.entries()){const r=results[i];let item={value:'Unknown',sub:'unavailable',text:'Withheld at selected cutoff or evidence integrity check failed.'};if(r.status==='fulfilled'){try{item=read(r.value);}catch{}}const left=el('div');append(left,el('strong',title),el('p',item.text),link('Inspect evidence',docPath(id)));const val=el('div',item.value,'fact-value');val.append(el('small',item.sub));list.append(append(el('li'),left,val));}
- for(const [title,msg,path] of [['Current finances','No current audited balance, debt or reserve position admitted.','money'],['District geography','16 district design slots; official polygons and effective interval unqualified.','territory'],['Model decisions','Scenario arithmetic only. No independent legal, financial, science or audit approval.','policy'],['Collection operations','Collector disabled; complete prior private attempt/hold history unavailable.','assurance']]){
+ for(const [title,msg,path] of [['Current finances','No current audited balance, debt or reserve position admitted.','money'],['District geography','16 district design slots; official polygons and effective interval unqualified.','territory'],['Model decisions','Autonomous synthetic portfolio selection and simulated outcomes; no actual adoption or empirical forecast.','policy'],['Collection operations','Collector disabled; complete prior private attempt/hold history unavailable.','assurance']]){
   const d=el('div','','entry');d.append(append(el('div'),el('strong',title),el('p',msg)),link('Review',path));side.append(d);
  }
  side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));
- root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk compares explicit assumptions, separate alternatives and blocked review gates; evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
+ root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
 }
 async function territory(ctx){
  root.append(head('Places / evidence boundaries','Territory','Investigate geographic scope before assigning outcomes, finances or infrastructure to districts.'),note('Official district geometry and legally effective boundaries are not yet independently qualified. No schematic polygons are presented as a map.'));
@@ -172,8 +172,30 @@ function investigate(ctx,params){
  });
  if(params.get('q')?.trim()){queueMicrotask(()=>{if(active(ctx))form.requestSubmit();});}
 }
+function autonomousPanel(ctx){
+ const s=section('Autonomous simulated government','Versioned experiment · no routine human review'),st=status('Checking the autonomous experiment and its exact historical evidence…'),out=el('div');
+ s.append(el('p','The model evaluates its own portfolio alternatives and adopts only a feasible simulated decision under its declared assumptions. This is not actual government authority, actual funding or a forecast.'),st,out);
+ loadAutonomousExperiment(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  const adopted=r.decision.simulatedDecisionAdopted,b=r.budget,o=r.outcomes,c=r.comparatorOutcomes;
+  const dept={'hrm-facilities':'Facilities','hrm-transit':'Transportation','hrm-planning':'Housing'};
+  const alt=x=>({'no_additional_work':'No additional work','no_additional_program':'No additional program','half_envelope':'Half envelope','full_envelope':'Full envelope'}[x]??x);
+  st.textContent=adopted?'Autonomous experiment: simulated portfolio adopted':'Autonomous experiment: adoption deferred';
+  out.append(note('Synthetic experiment only. Model window '+r.profile.window.startInclusive+' to '+r.profile.window.endExclusive+' (exclusive). Historical evidence cutoff '+r.cutoff+'. No private history was opened or written.'),
+    table(['Automatic decision check','Result'],[['Portfolios evaluated',r.checks.portfoliosEvaluated],['Eligible portfolios',r.checks.eligiblePortfolios],['Exact retained evidence references',r.evidence.length],['Existing budget/resource arithmetic matched',r.checks.existingBudgetArithmeticMatched&&r.checks.existingResourceArithmeticMatched?'Yes':'No'],['Routine human review required','No'],['Empirical predictive validation','Not established']]),
+    table(['Simulated financial allocation','Assumed CAD'],[['Shared envelope',money(b.assumedEnvelopeCents)],['Reserved envelopes',money(b.reservedCents)],['Allocated capacity',money(b.allocatedCents)],['Unassigned capacity',money(b.unassignedCents)],['Unallocated reserved capacity',money(b.unallocatedReservedCents)]]));
+  if(adopted){
+   out.append(table(['Department','Selected simulated alternative'],Object.entries(r.selection).map(([d,x])=>[dept[d],alt(x)])),
+    table(['Modeled outcome','Selected experiment','No additional program','Actual Halifax'],[['Facility assessments completed',o.assessmentsCompleted,c.assessmentsCompleted,'Unknown'],['Transit attempts',o.transitAttempts,c.transitAttempts,'Unknown'],['Corrected timepoint observations',o.transitCorrectedObservations,c.transitCorrectedObservations,'Unknown'],['Supported housing completions',o.supportedHousingCompletions,c.supportedHousingCompletions,'Unknown']]));
+  }else out.append(note('No simulated outcome or expenditure is inferred from an ineligible portfolio.'));
+  out.append(table(['Shared resource','Assumed capacity','Modeled demand','Check'],Object.entries(r.selectedResources).map(([pool,v])=>[pool,v.capacity,v.demand,v.status])),
+    disclose('All 27 considered portfolios and exact scores',r.portfolios),disclose('Synthetic assumptions and objective weights',r.profile),
+    disclose('Canonical decision and evidence identities',{recordId:r.recordId,snapshotId:r.snapshotId,evidence:r.evidence,limits:r.limitations}));
+ }).catch(()=>{if(active(ctx)){st.textContent='Autonomous experiment unavailable at this evidence cutoff.';out.append(note('No simulated decision or outcome is shown when the evidence or model check fails.'));}});
+ return s;
+}
 async function policy(ctx){
- root.append(head('Policy desk / hypothetical government','Compare a municipal intervention','Start with observed evidence, declare assumptions, compare alternatives, and retain review requirements.'));
+ root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),autonomousPanel(ctx));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
  const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(s);
  let n=null;

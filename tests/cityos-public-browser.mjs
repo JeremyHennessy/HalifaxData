@@ -37,7 +37,10 @@ export async function publishedCityosJourneys(browser,out,report,root){
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
    await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);
    await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Unadmitted population and district source research is not published/);
-   await nav('policy');assert.match(await page.locator('#content').innerText(),/Canonical Python snapshot and history replay remains local/);
+   await nav('policy');await page.getByText('Autonomous experiment: simulated portfolio adopted',{exact:true}).waitFor({timeout:60000});
+   assert.match(await page.locator('#content').innerText(),/Synthetic experiment only/);assert.match(await page.locator('#content').innerText(),/Supported housing completions/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   assert.match(await page.locator('#content').innerText(),/Canonical Python snapshot and history replay remains local/);
    await page.getByText('Browser scenario engine available; exact retained context checked.').waitFor();
    await page.getByRole('button',{name:'Load synthetic example',exact:true}).click();await page.getByRole('button',{name:'Compare alternatives',exact:true}).click();assert.match(await page.locator('#content').innerText(),/50/);
    if(width===1440){

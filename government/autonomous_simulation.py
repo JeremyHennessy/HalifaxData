@@ -219,6 +219,33 @@ def execute(db,raw_profile,*,root=state.ROOT):
             "beforeRecordCount":before["recordCount"],"afterRecordCount":after["recordCount"],
             "createdRecords":sum(r["created"] for r in results),"historyHead":after["head"],"atomicCycle":False}
 
+def public_projection(root=state.ROOT):
+    """Only the versioned synthetic experiment; never read a private DB/profile."""
+    records=prepare(profile(root),root=root)
+    snap=records[0][1]
+    obj=records[-1][1]
+    p=obj["proposal"]
+    state.require(p["classification"]=="autonomous_experiment_not_actual_municipal_government"
+                  and p["actualOutcomes"] is None and p["actualLedgerPostings"]==[]
+                  and p["decision"]["actualDecisionAdopted"] is False
+                  and p["realWorldActionAllowed"] is False and p["empiricalModelValidated"] is False
+                  and p["collectionAuthorized"] is False and p["operationalSchedulingAuthorized"] is False,
+                  "Public experiment boundary mismatch")
+    evidence=[{k:v[k] for k in ("artifactPath","artifactSha256","receiptSha256","reviewId")}
+              for _,v in sorted(snap["state"]["evidence"].items())]
+    # Fixed safe projection: not raw state, arbitrary file paths, or private record contents.
+    return {"schemaVersion":"public-autonomous-experiment-v1","classification":p["classification"],
+            "recordId":obj["id"],"snapshotId":snap["id"],"cutoff":p["cutoff"],"evidence":evidence,
+            "profile":p["assumptions"]["profile"],"decision":p["decision"],"checks":p["automaticChecks"],
+            "selection":p["simulationSelection"],"budget":p["simulatedBudget"],"outcomes":p["simulatedOutcomes"],
+            "comparatorOutcomes":p["noAdditionalProgramComparator"]["modeledOutcomes"],
+            "selectedResources":p["consideredPortfolio"]["resourceChecks"],
+            "portfolios":[{k:r[k] for k in ("alternativeIds","reservedCents","allocatedCents","budgetFits","eligible","objectiveScore","resourceBoundExceeded")}
+                          for r in p["alternatives"]],
+            "actualOutcomes":None,"actualLedgerPostings":[],"realWorldActionAllowed":False,
+            "empiricalModelValidated":False,"collectionAuthorized":False,"operationalSchedulingAuthorized":False,
+            "privateHistoryPublished":False,"persisted":False,"limitations":p["limitations"]}
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile",type=Path,help="Optional explicitly synthetic JSON profile; default is the versioned repository experiment")

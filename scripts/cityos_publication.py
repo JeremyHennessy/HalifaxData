@@ -9,7 +9,7 @@ from code_bundles import digest, bundle_id
 
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
-from government import source_admission, transfer_context
+from government import source_admission, transfer_context, autonomous_simulation
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
@@ -70,9 +70,11 @@ def safe_context(root):
                "automaticDecisionApproval":False,"realWorldActionAllowed":False}
     t=transfer_context.report(root,cutoff="2026-11-30")
     need(t["status"]=="historical_context_replayed" and t["actualLedgerPostings"]==[] and t["currentHrmAllocation"] is None and t["realWorldActionAllowed"] is False,"Unsafe transfer report")
+    experiment=autonomous_simulation.public_projection(root)
+    need(experiment["realWorldActionAllowed"] is False and experiment["actualLedgerPostings"]==[] and experiment["privateHistoryPublished"] is False,"Unsafe autonomous experiment")
     return {"schemaVersion":"cityos-public-context-v1","classification":"navigation_metadata_and_replayed_retained_public_evidence",
             "map":{"departments":departments,"mapping":refs,"collections":collections},
-            "authority":authority,"transferReport":t,"collectionAuthorized":False,"realWorldActionAllowed":False}
+            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"collectionAuthorized":False,"realWorldActionAllowed":False}
 def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
