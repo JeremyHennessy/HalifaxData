@@ -1,0 +1,66 @@
+name: Autonomous synthetic government receipts
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'government/**'
+      - 'tests/test_government_autonomous_simulation.py'
+      - 'tests/test_simulation_receipts.py'
+      - '.github/workflows/autonomous-simulation.yml'
+  pull_request:
+    paths:
+      - 'government/**'
+      - 'tests/test_government_autonomous_simulation.py'
+      - 'tests/test_simulation_receipts.py'
+      - '.github/workflows/autonomous-simulation.yml'
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+concurrency:
+  group: halifaxdata-simulation-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      receipt: ${{ steps.result.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify autonomous simulation and durable receipt contracts
+        run: |
+          python3 -m unittest discover -s tests -p 'test_government_autonomous_simulation.py'
+          python3 -m unittest discover -s tests -p 'test_simulation_receipts.py'
+      - name: Compute exact deterministic receipt identity
+        id: result
+        run: |
+          FIRST="$(python3 -m government.simulation_receipts --print-id)"
+          SECOND="$(python3 -m government.simulation_receipts --print-id)"
+          test "$FIRST" = "$SECOND"
+          echo "receipt=$FIRST" >> "$GITHUB_OUTPUT"
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Append only the verified public synthetic decision receipt
+        env:
+          EXPECTED_RECEIPT: ${{ needs.verify.outputs.receipt }}
+        run: python3 -m government.simulation_receipts --apply --expect "$EXPECTED_RECEIPT"

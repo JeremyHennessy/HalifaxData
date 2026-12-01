@@ -13,6 +13,7 @@ PINS = {
     'data/foundation.json': '9daa91dae039dc3c20e1cab6dc1cedb5951ba3e1af9613f63dacd4c7ef2b2958',
     'data/publication-review.json': '044d6626c4035781c34e3d76bdb42e18b8df18064308b8e0ee58b05b532ed32a',
     '.github/workflows/verify.yml': '40c0867884c43350998f54a85111507536627a92ede357f4619d64130e1591a4',
+    '.github/workflows/autonomous-simulation.yml': '8e98ed3b6670b226972387506bd11f51f161f4afa7921a9b2c4987c0abcc9ce5',
 }
 
 
@@ -70,7 +71,7 @@ def inspect(root=ROOT):
         directory = root / '.github/workflows'
         if (root / '.github').is_symlink() or directory.is_symlink():
             raise ValueError('Symlink workflow directory requires review')
-        if sorted(p.name for p in directory.iterdir()) != ['verify.yml']:
+        if sorted(p.name for p in directory.iterdir()) != ['autonomous-simulation.yml', 'verify.yml']:
             raise ValueError('Workflow set changed; source scheduling must be reviewed')
     except (OSError, ValueError) as error:
         issues.append({'path': '.github/workflows', 'reason': str(error)})
@@ -128,7 +129,7 @@ def inspect(root=ROOT):
         'collectionAuthorized': False, 'publicationAllowed': False,
         'networkRequestsMade': 0, 'runtimeStateReadOrWritten': False,
         'canonicalCliTransportDisabled': disabled if collector is not None else None,
-        'repositoryWorkflow': 'reviewed_release_only_no_source_schedule' if workflow_verified else 'unverified',
+        'repositoryWorkflow': 'reviewed_release_and_simulation_only_no_source_schedule' if workflow_verified else 'unverified',
         'externalSchedulerStatus': 'unknown_not_inspected',
         'canonicalStatePresent': state_present,
         'endpointHoldHistory': 'unknown_not_migrated_or_cleared_by_this_check',
