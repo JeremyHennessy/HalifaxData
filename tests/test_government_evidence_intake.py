@@ -65,10 +65,29 @@ class PrivateIntake(unittest.TestCase):
             root=Path(tmp);m,n=self.package(root,"district")
             r=e.inspect(root)
             self.assertEqual(r["checks"]["districtFeatureCount"],16)
+            self.assertTrue(r["checks"]["simpleRingChecksPassed"])
+            self.assertEqual(r["checks"]["ringsReviewed"],16)
+            self.assertNotIn("Fixture 1",json.dumps(r))
             self.assertFalse(r["checks"]["legalEffectiveDatesVerified"])
             self.assertFalse(r["checks"]["topologyValidated"]);self.assertFalse(r["publicationAllowed"])
             put(root,"order.dat",b"tampered")
             with self.assertRaisesRegex(ValueError,"hash mismatch"):e.inspect(root)
+
+    def test_hash_bound_but_self_crossing_district_candidate_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"district")
+            n["features"][0]["geometry"]["coordinates"][0]=[[1,40],[5,44],[1,44],[4,40],[1,40]]
+            m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+            metadata=json.loads((root/"metadata.json").read_bytes())
+            metadata["geometrySha256"]=m["normalizedCandidate"]["sha256"]
+            m["metadata"]=put(root,"metadata.json",blob(metadata))
+            put(root,"intake.json",blob(m))
+            # The old structural check accepts this nonzero-area crossing ring.
+            from government import geography
+            structural=geography.district_structure(blob(n),id_field="id",name_field="name",
+                                                    expected_sha256=m["normalizedCandidate"]["sha256"])
+            self.assertEqual(structural["districtFeatureCount"],16)
+            with self.assertRaisesRegex(ValueError,"Nonadjacent ring edges intersect"):e.inspect(root)
 
     def test_path_escape_and_repository_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
