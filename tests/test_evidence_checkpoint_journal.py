@@ -74,7 +74,8 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),4)
+        self.assertEqual(len(rows),7)
+        self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION_V2 for x in rows[3:]))
         self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION for x in rows[:3]))
         self.assertEqual(rows[3]["body"]["schemaVersion"],journal.VERSION_V2)
         self.assertTrue(rows[3]["body"]["changes"]["retainedEvidence"])
