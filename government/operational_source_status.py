@@ -14,7 +14,9 @@ HOLD_FOLDER="government/evidence/statcan-labour-hold"
 def need(ok,msg):state.require(ok,msg)
 
 def hold(root=state.ROOT):
-    checkpoint=json.loads(population_evidence.read(root,HOLD_FOLDER+"/checkpoint.json",16384))
+    raw_checkpoint=population_evidence.read(root,HOLD_FOLDER+"/checkpoint.json",16384)
+    need(state.git_blob_hash(raw_checkpoint)=="843dc4359f52e5860305f838202abdac35a7a537","Held journal checkpoint identity mismatch")
+    checkpoint=json.loads(raw_checkpoint)
     need(set(checkpoint)=={"schemaVersion","journalHead","files"} and checkpoint["schemaVersion"]=="statcan-labour-held-journal-checkpoint-v1"
          and journal.SHA.fullmatch(checkpoint["journalHead"]),"Exact labour hold checkpoint required")
     expected={"scope.json","attempts/000001/reservation.json","attempts/000001/outcome.json"}
