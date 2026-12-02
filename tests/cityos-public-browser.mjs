@@ -68,11 +68,22 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada capture: 5 annual estimates/);assert.match(await page.locator('#content').innerText(),/legacy holds preserved/);assert.match(await page.locator('#content').innerText(),/Held after 1 request; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Exact cause unknown. No automatic retry/);assert.match(await page.locator('#content').innerText(),/Held after HTTP 200; 351,878 response bytes; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Qualified Bank of Canada capture: 258/);assert.match(await page.locator('#content').innerText(),/Held after HTTP 403 on the Census Profile landing page; archive not requested; 0 admitted housing observations/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.screenshot({path:out+'/published-cityos-assurance-'+width+'.png',fullPage:true});
+   await page.locator('#evidence-checkin').waitFor();
+   await page.locator('#evidence-checkin').selectOption('1');
+   assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Initial retained evidence checkpoint/);
+   assert.match(await page.locator('#evidence-checkin-detail').innerText(),/673/);
+   assert.match(await page.locator('#evidence-checkin-detail').innerText(),/push/);
+   const receipt=page.locator('#evidence-checkin-detail details');await receipt.locator('summary').click();
+   assert.match(await receipt.innerText(),/46909061350/);await receipt.locator('summary').click();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await page.screenshot({path:out+'/published-cityos-evidence-checkins-'+width+'.png',fullPage:true});
+   report.assertions.push('Published evidence check-ins '+width+': actual archived workflow identity and operation boundary');
    report.assertions.push('Published Assurance '+width+': qualified population, retained labour hold and responsive layout');
    if(width===1440){
     const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
     await cutoff.fill('2026-12-01');
     await page.getByText('Retained ECCC station source status unavailable at selected cutoff.',{exact:true}).waitFor();
+    await page.getByText('No archived evidence check-ins available at selected cutoff.',{exact:true}).waitFor();assert.equal(await page.locator('#evidence-checkin').count(),0);
     assert.equal(await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).count(),0);
     assert.equal(await page.getByText('Exact held Census housing attempt and provenance',{exact:true}).count(),0);
     assert.equal(await page.getByText('Exact held federal HRM grant attempt and provenance',{exact:true}).count(),0);
@@ -92,6 +103,8 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
     await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).waitFor();
     await page.getByText('Exact held Census housing attempt and provenance',{exact:true}).waitFor();
     await page.getByText('Exact held federal HRM grant attempt and provenance',{exact:true}).waitFor();
+    await page.locator('#evidence-checkin').waitFor();
+    report.assertions.push('Published evidence check-ins withheld before actual execution date and restored at retained cutoff');
     report.assertions.push('Published Assurance withholds later source-operation evidence at historical cutoff and restores exact hold after return; no clearance inferred');
    }
    await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada annual estimates/);assert.match(await page.locator('#content').innerText(),/Unadmitted district source research is not published/);await page.getByText('Qualified historical evidence',{exact:true}).waitFor();assert.match(await page.locator('#content').innerText(),/Estimated persons/);assert.match(await page.locator('#content').innerText(),/Population model benchmark/);assert.match(await page.locator('#content').innerText(),/Historical benchmark only/i);assert.match(await page.locator('#content').innerText(),/No defensible 30-day population estimate/);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-territory-'+width+'.png',fullPage:true});

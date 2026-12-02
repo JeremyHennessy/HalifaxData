@@ -1,0 +1,62 @@
+"""Public-safe retained prefix of the actual evidence operations journal.
+
+Exact source branch bytes, not a live remote monitor or recurring collection.
+Only already-public, bounded execution receipts are included; no private state.
+"""
+import json
+from pathlib import Path
+from government import city_state as state, population_evidence, evidence_checkpoint_journal as journal
+
+VERSION="public-evidence-checkpoint-history-v1"
+CLASSIFICATION="archived_evidence_checkins_not_live_monitor_or_policy"
+FOLDER="government/evidence/evidence-checkpoints-v1"
+HEAD="fb2504e2da05306e83d6c12fbca4c64da5d0b07e"
+PINS={
+    "scope.json":("9d1be00bd0cc0e66c2fb163a88881a38e0678da0",346),
+    "receipts/000001.json":("91ca32fec008a7a873c6296b2c4d20b95d4e137c",2521),
+}
+def need(ok,msg):state.require(ok,msg)
+
+def archive(root=state.ROOT):
+    files={}
+    for path,(blob,size) in PINS.items():
+        raw=population_evidence.read(root,FOLDER+"/"+path,journal.MAX_FILE)
+        need(len(raw)==size and state.git_blob_hash(raw)==blob,"Evidence checkpoint archive identity mismatch")
+        files[path]=raw
+    found=set()
+    for path in (Path(root)/FOLDER).rglob("*"):
+        need(not path.is_symlink(),"Symlink in checkpoint archive")
+        if path.is_file():found.add(path.relative_to(Path(root)/FOLDER).as_posix())
+        else:need(path.is_dir(),"Unexpected checkpoint archive entry")
+    need(found==set(PINS),"Unlisted evidence checkpoint archive entry")
+    return files
+
+def public_projection(root=state.ROOT):
+    files=archive(root)
+    rows=journal.inspect(files)
+    need(bool(rows),"No observed check-in receipt")
+    # The first observed run is a protected immutable prefix. Later records
+    # extend the archive through exact branch pins, not rewritten history.
+    first=rows[0]
+    need(first["receiptId"]=="f94c8b818162794212f22e580d824f98a573b81f02cb4d5ab5e8351d417a82db" and
+         first["body"]["sourceCommit"]=="3a1300ee0c506f428a8fc6e4679cd6fcca557765" and
+         first["body"]["workflowRunId"]=="46909061350" and first["body"]["workflowEvent"]=="push",
+         "Initial observed check-in identity mismatch")
+    # Keep the existing generated context within its bounded retention budget.
+    # A future paginated/versioned projection is required before exceeding it.
+    need(len(journal.encode(rows))<=32000,"Checkpoint history projection exceeds v1 bound")
+    body={"schemaVersion":VERSION,"classification":CLASSIFICATION,
+          "archivedJournalHead":HEAD,"scopeGitBlob":PINS["scope.json"][0],
+          "archivePins":{path:{"gitBlob":blob,"bytes":size} for path,(blob,size) in PINS.items()},
+          "records":rows,"recordCount":len(rows),
+          "chainReplayPassed":True,"originalBytesVerified":True,
+          "latestArchivedObservedAt":rows[-1]["body"]["observedAt"],
+          "scheduledEvidenceCheckinCount":sum(x["body"]["workflowEvent"]=="schedule" for x in rows),
+          "recurringSourceAcquisitionEstablished":False,"recurringGovernmentCycleEstablished":False,
+          "actualLedgerPostings":[],"realWorldActionAllowed":False,"collectionAuthorized":False,
+          "privateHistoryPublished":False,
+          "limitations":["Exact retained prefix, not the current remote branch tip or a live scheduler monitor.",
+                         "A push or manual execution is not a scheduled run. A scheduled offline check-in is not source ingestion or government policy implementation.",
+                         "Historical receipts are hash-chain replayed; this does not rerun every historical source commit.",
+                         "Zero admitted observations during a check-in is an operation count, not a current city value."]}
+    return {**body,"projectionId":state.identity(body)}

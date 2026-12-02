@@ -1,0 +1,42 @@
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from government import city_state as state, evidence_checkpoint_public as public, evidence_checkpoint_journal as journal
+
+class CheckpointPublication(unittest.TestCase):
+    def test_exact_observed_prefix(self):
+        p=public.public_projection()
+        rows=journal.inspect(public.archive())
+        self.assertEqual(p["records"],rows)
+        self.assertEqual(p["recordCount"],len(rows))
+        self.assertEqual(rows[0]["body"]["workflowRunId"],"46909061350")
+        self.assertEqual(rows[0]["body"]["workflowEvent"],"push")
+        self.assertEqual(rows[0]["body"]["checkpoint"]["evidenceComponentCount"],673)
+        self.assertEqual(rows[0]["body"]["checkpoint"]["agendaComponentCount"],11)
+        self.assertEqual(rows[0]["body"]["checkpoint"]["heldSourceCount"],4)
+        self.assertEqual(rows[0]["body"]["checkpoint"]["qualifiedSourceCount"],2)
+        self.assertEqual(p["scheduledEvidenceCheckinCount"],sum(x["body"]["workflowEvent"]=="schedule" for x in rows))
+        self.assertEqual(p["projectionId"],state.identity({k:v for k,v in p.items() if k!="projectionId"}))
+        self.assertFalse(p["recurringSourceAcquisitionEstablished"])
+        self.assertFalse(p["recurringGovernmentCycleEstablished"])
+        self.assertFalse(p["privateHistoryPublished"])
+
+    def test_changed_or_extra_archive_fails_closed(self):
+        files=public.archive()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for path,raw in files.items():
+                target=root/public.FOLDER/path
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(raw)
+            self.assertEqual(public.archive(root),files)
+            target=root/public.FOLDER/"receipts/000001.json"
+            x=copy.deepcopy(journal.inspect(files)[0])
+            x["body"]["workflowEvent"]="schedule"
+            x["receiptId"]=state.identity(x["body"])
+            target.write_bytes(journal.encode(x))
+            with self.assertRaises(ValueError):public.public_projection(root)
+            target.write_bytes(files["receipts/000001.json"])
+            (root/public.FOLDER/"extra.json").write_text("{}")
+            with self.assertRaises(ValueError):public.public_projection(root)

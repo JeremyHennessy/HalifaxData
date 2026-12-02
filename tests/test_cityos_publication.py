@@ -73,6 +73,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(executed["periodSemanticReplayPassed"])
         self.assertFalse(executed["scheduledCycleExecutionEstablished"])
         self.assertFalse(executed["privateHistoryPublished"])
+        checkins=c["evidenceCheckins"]
+        self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
+        self.assertEqual(checkins["records"][0]["body"]["workflowRunId"],"46909061350")
+        self.assertFalse(checkins["recurringSourceAcquisitionEstablished"])
+        self.assertFalse(checkins["recurringGovernmentCycleEstablished"])
         operations=c["sourceOperations"]
         self.assertEqual(operations["inventory"]["originalReferences"],139)
         self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])

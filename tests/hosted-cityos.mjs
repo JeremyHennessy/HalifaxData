@@ -22,6 +22,7 @@ try{
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published department operations '+width+':')));
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published executed government history '+width+':')));
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published experimental Treasury '+width+':')));
+  assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published evidence check-ins '+width+':')));
  }
  assert.ok(report.assertions.includes('Published policy cutoff cancellation: aborted obsolete render cannot append duplicate panels'),'Hosted cancellation regression must execute');
  const last=await loadHostedManifest(base,report.expectedCommit);
