@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context, budget_approval_context
+from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context
 from government.simulation_receipts import git
 from government.statcan_journal import timestamp
 
@@ -88,6 +88,9 @@ def checkpoint(root, observed_at):
         facts[key]=value
     for key,value in budget_approval_components(root,wrapper).items():
         need(key not in facts,"Duplicate budget approval checkpoint component")
+        facts[key]=value
+    for key,value in community_wellbeing_context.stable_components(root,wrapper).items():
+        need(key not in facts,"Duplicate community checkpoint component")
         facts[key]=value
     report=operational_source_status.report(root)
     need(report["sourceRequestsDuringReport"]==0 and report["unrestrictedCollectionAuthorized"] is False
