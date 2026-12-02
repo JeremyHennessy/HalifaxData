@@ -295,6 +295,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="qualified-boc-overnight-context-v1":
         from government import boc_overnight_evidence
         return boc_overnight_evidence.extension(wrapper,root=root)
+    if version=="reported-homelessness-count-context-v1":
+        from government import homelessness_count_context
+        return homelessness_count_context.extension(wrapper,root=root)
     if version=="reported-community-wellbeing-context-v1":
         from government import community_wellbeing_context
         return community_wellbeing_context.extension(wrapper,root=root)
