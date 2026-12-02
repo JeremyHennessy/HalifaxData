@@ -11,7 +11,7 @@ import {utilityPanel,supplierPanel,appropriationPanel,matchedTransferPanel,downl
 const $=id=>document.getElementById(id);
 const root=$('content');
 const fetcher=(path,options)=>fetch(new URL('../'+path,document.baseURI),{...options,redirect:'error'});
-const nav=[['briefing','Briefing'],['territory','Territory'],['services','Services'],['money','Treasury'],['delivery','Delivery'],['investigate','Investigate'],['policy','Policy desk'],['assurance','Assurance']];
+const nav=[['briefing','Briefing'],['territory','Territory'],['services','Services'],['money','Treasury'],['delivery','Delivery'],['investigate','Investigate'],['policy','Government'],['assurance','Assurance']];
 let controller,version=0,inspectorVersion=0,returnFocus=null;
 const num=v=>v===null||v===undefined?'Unknown':typeof v==='number'?v.toLocaleString('en-CA'):String(v);
 const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(v/100);
@@ -339,7 +339,7 @@ async function services(ctx,params){
  const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');dirs.id='department-responsibility-index';root.append(dirs);
  try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null,winter:winter.status==='fulfilled'?winter.value:null,community:community.status==='fulfilled'?community.value:null},params.get('department'));if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
-async function experimentalTreasury(ctx){
+async function experimentalTreasury(ctx,initialPeriod=null){
  const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(scopePanel(host,'ai'));
  try{
   const [world,{map}]=await Promise.all([loadOperatingWorld(context(ctx)),loadResponsibilityIndex(context(ctx))]);if(!active(ctx))return;
@@ -352,7 +352,7 @@ async function experimentalTreasury(ctx){
    table(['Simulated period','Assumed envelope','Reserved','Allocated','Unallocated reserved','Unassigned'],
     [...periods.map(p=>[p.window.startInclusive+' to '+p.window.endExclusive,...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(p.simulatedBudget[k]))]),
      ['All retained periods',...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(all[k]))]]));
-  const picker=select('treasury-sim-period',[['all','All retained periods'],...periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive])]),detail=el('div');detail.id='treasury-sim-detail';
+  const picker=select('treasury-sim-period',[['all','All retained periods'],...periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive])]),detail=el('div');detail.id='treasury-sim-detail';if(periods.some(p=>String(p.period)===initialPeriod))picker.value=initialPeriod;
   const render=()=>{
    const selected=periods.filter(p=>picker.value==='all'||String(p.period)===picker.value),a=summarize(selected);
    const label=picker.value==='all'?'All retained simulated periods':'Simulated period '+selected[0].period;
@@ -369,17 +369,17 @@ async function experimentalTreasury(ctx){
      note('Comparators are evaluated from this exact opening state, not independent implemented trajectories. Do not add their alternative costs across periods.'),
      disclose('Exact simulated allocation ledger and period audit',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,ledger:p.simulatedLedger,audit:p.audit}));
    }else detail.append(note('Choose an individual period to inspect its alternative budget choices and exact allocation ledger.'));
-   detail.append(disclose('Frozen budget evidence',{projectionId:world.projectionId,campaignId:world.campaignId,archiveCommit:world.archiveCommit,evidenceCutoff:world.evidenceCutoff,periodIds:selected.map(p=>p.periodId),execution:world.execution,actualLedgerPostings:world.actualLedgerPostings,limits:world.limitations}),link('Inspect executed policy decisions','policy'),el('span',' · '),link('Inspect departmental outcomes','services'));
+   detail.append(disclose('Frozen budget evidence',{projectionId:world.projectionId,campaignId:world.campaignId,archiveCommit:world.archiveCommit,evidenceCutoff:world.evidenceCutoff,periodIds:selected.map(p=>p.periodId),execution:world.execution,actualLedgerPostings:world.actualLedgerPostings,limits:world.limitations}),link('Inspect executed policy decisions',selected.length===1?'policy?period='+selected[0].period:'policy'),el('span',' · '),link('Inspect departmental outcomes','services'));
   };
   picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
  }catch{if(active(ctx))host.replaceChildren(el('h2','Executed experimental budgets'),note('Executed synthetic budgets unavailable at selected cutoff or archive verification failed. No actual amounts inferred.'));}
 }
-async function treasury(ctx){
+async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
- await experimentalTreasury(ctx);if(!active(ctx))return;
+ await experimentalTreasury(ctx,params.get('period'));if(!active(ctx))return;
  const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(scopePanel(hrm,'real'));
  try{
   const d=await loadEvidence('municipal-finance',context(ctx));if(!active(ctx))return;const rows=d.bundle.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel)),checks=operatingChecks(rows);
@@ -405,14 +405,14 @@ async function treasury(ctx){
  if(!active(ctx))return;
  const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(...[f,matchedTransferPanel(ctx,context(ctx)),appropriationPanel(ctx,context(ctx)),directory(ctx,'money')].map(node=>scopePanel(node,'real')));
 }
-function implementationDeliveryPanel(ctx){
+function implementationDeliveryPanel(ctx,initialPeriod=null){
  const s=section('AI government implementation','Retained executed programs · simulated dates and allocations');s.id='delivery-implementation';
  const st=status('Verifying the linked government decisions and modeled outcomes…'),out=el('div');s.append(st,out);
  loadOperatingWorld(context(ctx)).then(r=>{
   if(!active(ctx))return;
   const names={works:'Infrastructure and public works',mobility:'Transportation',planning:'Housing and planning',economy:'Economic development',safety:'Emergency preparedness',wellbeing:'Social well-being',environment:'Environment and climate',water:'Utility coordination',culture:'Culture and recreation',procurement:'Procurement and administration'};
   const picker=select('delivery-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));
-  picker.value=String(r.periods.at(-1).period);
+  picker.value=r.periods.some(p=>String(p.period)===initialPeriod)?initialPeriod:String(r.periods.at(-1).period);
   const detail=el('div');detail.id='delivery-period-detail';
   const show=()=>{
    const p=r.periods.find(x=>String(x.period)===picker.value),a=p.openingState.core,b=p.closingState.core;
@@ -432,9 +432,9 @@ function implementationDeliveryPanel(ctx){
  }).catch(()=>{if(active(ctx)){st.textContent='Executed implementation history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No actual or simulated project outcomes inferred.'));}});
  return s;
 }
-async function delivery(ctx){
+async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
- root.append(scopePanel(implementationDeliveryPanel(ctx),'ai'));
+ root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  const s=section('Historical procurement population','Exact publisher labels remain separate'),out=el('div'),st=status('Load and verify all retained tender shards on demand.'),b=button('Analyze retained procurement',async()=>{b.disabled=true;out.replaceChildren();try{if(!available(entry('tenders'),ctx.cutoff))throw Error('withheld');const r=await loadProcurement({fetcher,signal:ctx.signal,onProgress:(n,m)=>{if(active(ctx))st.textContent='Checking partition '+n+' of '+m;}});if(!active(ctx))return;st.textContent=num(r.verifiedObservationCount)+' retained observations checked across '+r.verifiedShardCount+' shards.';out.append(table(['Exact publisher','Observations','Distinct strings','Repeated strings','Explicit zero amounts'],r.summaries.map(x=>[x.label,x.observationCount,x.distinctTenderStrings,x.repeatedTenderStrings,x.amountPresenceAndSign.reportedZero])),note('No total awarded amount, executed contract count or payment value is established. Date and identifier anomalies require review.'),link('Search tender archive','investigate?scope=tenders'));}catch{if(active(ctx))st.textContent='Complete retained procurement could not be verified or is withheld.';}finally{b.disabled=false;}});s.append(b,st,out);s.id='delivery-actual-procurement';root.append(scopePanel(s,'real'));
  const w=section('Utility projects','Cumulative expenditure to March 31, 2024');root.append(scopePanel(w,'real'));
@@ -642,7 +642,7 @@ function autonomousPanel(ctx){
  return s;
 }
 function executedWorldPanel(ctx,initialPeriod=null){
- const s=section('Executed government history','Retained three-period experiment · read-only'),st=status('Checking the executed archive and predecessor states…'),out=el('div');s.append(st,out);
+ const s=section('Executed government history','Retained three-period experiment · read-only'),st=status('Checking the executed archive and predecessor states…'),out=el('div');s.id='government-ai-decision';s.append(st,out);
  loadOperatingWorld(context(ctx)).then(r=>{
   if(!active(ctx))return;
   st.textContent='Executed government history: 3 linked periods verified';
@@ -653,6 +653,10 @@ function executedWorldPanel(ctx,initialPeriod=null){
    const p=r.periods.find(x=>String(x.period)===picker.value),a=p.openingState.core,b=p.closingState.core,k=p.programs;
    detail.replaceChildren(el('h3','Simulated period '+p.period),tag('Retained synthetic decision','simulation'),
     el('p','Decision: '+p.decision.status.replaceAll('_',' ')+' · balanced max-min · reassess '+p.reassessAtSimulatedDate),
+    el('h4','Why this policy was selected'),el('p',p.decision.method),el('p','The registered balanced rule prioritizes the worst-served positive-need program before the weighted objective. The model uses program attainment proxies, not observed welfare or geographic fairness.'),
+    table(['Alternative','Recorded rationale'],[['Balanced max-min',p.alternatives.balanced.rationale],['Weighted attainment',p.alternatives.weighted.rationale],['No additional program',p.alternatives.no_program.rationale]]),
+    table(['Decision assurance','Recorded check'],[['Budget and resource conservation',p.audit.budgetAndResourceConservation?'Passed':'Failed'],['Stock conservation',p.audit.stockConservation?'Passed':'Failed'],['Exact snapshot replay',p.audit.exactSnapshotReproduced?'Passed':'Failed'],['Frozen agenda replay',p.audit.frozenAgendaReproduced?'Passed':'Failed'],['Independent external review',p.audit.externalIndependentReviewClaimed?'Claimed':'Not claimed'],['Empirical predictive validation','Not established']]),
+    append(el('div','','toolbar'),link('Inspect this period’s budget','money?period='+p.period),link('Inspect this period’s implementation','delivery?period='+p.period)),
     table(['Modeled state','Prior closing','Opening','Closing'],[['Assessment cohort remaining',p.priorClosingState.core.facilityRemaining,a.facilityRemaining,b.facilityRemaining],['Eligible housing workload',p.priorClosingState.core.housingEligible,a.housingEligible,b.housingEligible],['On-time equivalent observations',p.priorClosingState.core.transitOnTime,a.transitOnTime,b.transitOnTime]]),
     table(['Synthetic allocation','CAD'],[['Annual envelope',money(p.simulatedBudget.annualEnvelopeCents)],['Reserved',money(p.simulatedBudget.reservedCents)],['Allocated',money(p.simulatedBudget.allocatedCents)],['Reserved but unallocated',money(p.simulatedBudget.unallocatedReservedCents)],['Unassigned',money(p.simulatedBudget.unassignedCents)]]),
     table(['Program','Synthetic output','Modeled completion','Allocated CAD'],Object.entries(names).map(([d,n])=>[n,k[d].unit,num(k[d].completed),money(k[d].allocatedCents)])),
@@ -670,16 +674,31 @@ function executedWorldPanel(ctx,initialPeriod=null){
  }).catch(()=>{if(active(ctx)){st.textContent='Executed government history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No executed results inferred.'));}});
  return s;
 }
+function actualDecisionPanel(ctx){
+ const s=section('Reported actual government decision','Historical council approval context, not a certified complete decision register');s.id='government-real-decision';
+ const out=el('div');s.append(out);
+ const switchMode=button('Explore AI Halifax decisions',()=>{const picker=$('command-perspective');picker.value='ai';picker.dispatchEvent(new Event('change'));});
+ s.append(scopePanel(switchMode,'real-only'));
+ loadBudgetApprovalContext(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  out.append(el('h3','Original 2026/27 municipal budget approval'),...budgetApprovalNodes(r),
+   note('A full current council motion register, exact legal resolution and individual votes are not established. No real government action is taken here.'),link('Inspect Treasury','money'));
+ }).catch(()=>{if(active(ctx))out.replaceChildren(note('Reported budget approval unavailable at selected cutoff. No actual decision or amount inferred.'));});
+ return s;
+}
 async function policy(ctx,params){
- root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),executedWorldPanel(ctx,params.get('period')),autonomousPanel(ctx));
+ root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
+ root.append(scopePanel(actualDecisionPanel(ctx),'real'));
+ const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));
+ root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
- const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(s);
+ const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(scopePanel(s,'ai'));
  let n=null;
  try{const d=await loadEvidence('facilities',context(ctx));if(!active(ctx))return;n=d.bundle.groups.find(g=>g.id==='never-assessed').count;st.textContent=num(n)+' in the historical never-assessed group. Current backlog and actual cost/capacity unknown.';run.disabled=false;}catch{if(active(ctx))st.textContent='Required historical cohort evidence unavailable.';}
  // An aborted evidence request can resume after a newer render cleared the root.
  if(!active(ctx))return;
  form.addEventListener('submit',ev=>{ev.preventDefault();out.replaceChildren();try{if(n===null||!/^\d+$/.test(cap.value))throw Error('Explicit integer capacity required');const v=compareAssessmentAlternatives({historicalCount:n,budgetCents:cents(budget.value),unitCostCents:cents(cost.value),staffCapacity:Number(cap.value)});out.append(tag('Conditional scenario','simulation'),table(['Alternative','Assumed envelope','Completed','Historical cohort remaining','Conditional allocation'],v.map(x=>[x.label,money(x.assumptions.budgetCents),x.result.completed,x.result.remaining,money(x.result.spendCents)])),note('No-additional-work is an exercise comparator, not a forecast of Real Halifax. Actual budgets, staff, demand and legal authority are unverified. No action or adoption.'),disclose('Explicit assumptions and result records',v));}catch(e){out.append(note(e.message));}});
- const review=section('Decision review boundary');review.append(table(['Review function','Status'],[['Finance','Independent review not completed'],['Legal','Action authority not established'],['Science','Predictive validation not established'],['Audit','Independent review not completed']]),el('p','The full persistent council, mobility, housing and prospective evaluation engines remain available through the existing offline government package. This browser calculation is not a stored or adopted decision.'));root.append(review,cyclePanel(ctx,context(ctx)));
+ const review=section('Decision review boundary');review.append(table(['Review function','Status'],[['Finance','Independent review not completed'],['Legal','Action authority not established'],['Science','Predictive validation not established'],['Audit','Independent review not completed']]),el('p','The full persistent council, mobility, housing and prospective evaluation engines remain available through the existing offline government package. This browser calculation is not a stored or adopted decision.'));root.append(scopePanel(review,'ai'),scopePanel(cyclePanel(ctx,context(ctx)),'ai'));
 }
 async function assurance(ctx){
  root.append(head('Assurance / evidence governance','Evidence and operational readiness','Trace what has been reviewed, what is unavailable, and why real operations remain blocked.'));
@@ -721,7 +740,7 @@ async function render(){
  for(const a of $('navigation').children){if(a.dataset.key===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  root.replaceChildren();try{
   if(key==='evidence')await evidencePage(ctx,decodeURIComponent(parts[1]??''),params);
-  else if(key==='briefing')await briefing(ctx);else if(key==='territory')await territory(ctx);else if(key==='services')await services(ctx,params);else if(key==='money')await treasury(ctx);else if(key==='delivery')await delivery(ctx);else if(key==='investigate')investigate(ctx,params);else if(key==='policy')await policy(ctx,params);else if(key==='assurance')await assurance(ctx);else root.append(head('Navigation','Unknown workspace','Choose a supported workspace.'),link('Return to city brief','briefing'));
+  else if(key==='briefing')await briefing(ctx);else if(key==='territory')await territory(ctx);else if(key==='services')await services(ctx,params);else if(key==='money')await treasury(ctx,params);else if(key==='delivery')await delivery(ctx,params);else if(key==='investigate')investigate(ctx,params);else if(key==='policy')await policy(ctx,params);else if(key==='assurance')await assurance(ctx);else root.append(head('Navigation','Unknown workspace','Choose a supported workspace.'),link('Return to city brief','briefing'));
  }catch{if(active(ctx))root.append(note('The workspace could not be rendered; no unavailable data substituted.'));}
  if(active(ctx))$('workspace').dataset.route=key;
 }
@@ -734,7 +753,7 @@ const perspectiveLabel=el('label','City perspective');perspectiveLabel.htmlFor=s
 $('cutoff').previousElementSibling.before(perspectiveLabel,sharedPerspective,scopeNote);
 function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
- scopeNote.textContent=['briefing','services','money','delivery'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
+ scopeNote.textContent=['briefing','services','money','delivery','policy'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
 }
 sharedPerspective.addEventListener('change',()=>{try{sessionStorage.setItem('cityos-perspective-v1',sharedPerspective.value);}catch{}updatePerspective((location.hash.replace(/^#\/?/,'')||'briefing').split(/[/?]/)[0]);});
 $('cutoff').addEventListener('change',render);
