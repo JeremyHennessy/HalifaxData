@@ -289,8 +289,58 @@ async function evidencePage(ctx,id,params){
   if(limits)root.append(disclose('Scope and limitations',limits));update();
  }catch{if(active(ctx))load.textContent='Withheld at selected date or exact retained bytes could not be verified.';}
 }
+// Contextual questions use existing exact evidence loaders; no hosted generative inference or source transport.
+function askHalifax(ctx){
+ const s=section('Ask Halifax','Deterministic evidence answers · selected historical cutoff'),topics=[
+  ['population','What population estimates are available?'],
+  ['transit','What is known about transit reliability?'],
+  ['facilities','What is known about building assessments?'],
+  ['finance','What do we know about municipal finances?'],
+  ['housing','What housing outcomes has the experimental government modeled?'],
+  ['decisions','What did the experimental government implement?'],
+  ['operations','Have evidence operations actually run?']];
+ const picker=select('ask-halifax-question',topics),out=el('div'),st=status('Choose a supported question. Answers are reconstructed from qualified retained records, not generated predictions.'),form=el('form'),submit=el('button','Show evidence answer','primary');submit.type='submit';out.id='ask-halifax-answer';
+ let request=0;
+ const provenance=(r)=>disclose('Exact source and qualification',{sourceId:r.entry.id,sourceURL:r.bundle.sourceURL??null,reviewedOn:r.entry.reviewedOn,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,evidenceId:r.receipt.evidenceId});
+ const render=async()=>{
+  const ticket=++request,topic=picker.value;out.replaceChildren();st.textContent='Checking retained evidence…';submit.disabled=true;
+  const nodes=[];let title='';
+  try{
+   if(topic==='population'){
+    const r=await loadPopulationHistory(context(ctx));title='Qualified annual population estimates';
+    nodes.push(tag('Historical estimate','historical'),el('p',num(r.latestEstimate.persons)+' estimated persons on '+r.latestEstimate.referenceDate+' · Halifax census subdivision, 2021 boundaries. Current population and district counts are unknown.'),table(['Reference date','Estimated persons'],r.observations.map(x=>[x.referenceDate,num(x.persons)])),el('p','Change between first and last retained estimates: '+num(r.changePersons)+' persons.'),note('Population change alone does not establish household formation, housing shortage or service demand.'),disclose('Exact estimate provenance',{table:r.table,geography:r.geography,projectionId:r.projectionId,journalHead:r.journalHead,capturedAt:r.capturedAt}),link('Inspect population history and benchmark','territory'));
+   }else if(topic==='transit'){
+    const r=await loadEvidence('transit',context(ctx)),t=r.bundle.reliabilityContext.currentYearTarget;
+    if(!Number.isFinite(t.actualPercent)||!Number.isFinite(t.percent))throw Error('Target missing');
+    title='Historical transit reliability';nodes.push(tag('Historical reported result','historical'),el('p',t.actualPercent+'% reported on-time performance versus '+t.percent+'% target in 2024/25.'),el('p',num(t.percent-t.actualPercent)+' percentage-point historical gap.'),note('Current performance, denominators and comparability of methods are not established.'),provenance(r),link('Inspect transit evidence',docPath('transit')));
+   }else if(topic==='facilities'){
+    const r=await loadEvidence('facilities',context(ctx)),a=r.bundle.groups.find(g=>g.id==='never-assessed'),b=r.bundle.groups.find(g=>g.id==='not-reassessed');
+    if(!a||!b)throw Error('Cohort missing');title='Historical facility assessment evidence';
+    nodes.push(tag('Historical audit cohorts','historical'),table(['Reported cohort','Buildings'],[['Never assessed',num(a.count)],['Not reassessed for over ten years',num(b.count)]]),note('Current backlog and observation date are unknown. These groups remain separate; no total or current service need is inferred.'),provenance(r),link('Inspect facility evidence',docPath('facilities')));
+   }else if(topic==='finance'){
+    const r=await loadEvidence('municipal-finance',context(ctx)),rows=r.bundle.records.filter(x=>x.municipalityLabel==='HRM'&&x.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel));
+    if(!rows.length)throw Error('No retained HRM rows');const latest=rows[0];
+    title='Current actual municipal financial position is unknown';
+    nodes.push(tag('Historical financial records','historical'),el('p',num(rows.length)+' retained HRM operating rows. Most recent retained fiscal label: '+latest.fiscalYearLabel+'.'),table(['Source measure','Raw displayed value','Presence'],['total_revenues','total_expenditures','annual_surplus_deficit_'].map(k=>[k.replaceAll('_',' '),latest.measures[k]?.rawValue??'Not reported',latest.measures[k]?.presence??'Unknown'])),note('Currency and multiplier are unverified for these historical rows. Current audited balances, approved funding and available cash are not established. No actual-versus-simulated monetary difference is inferred.'),provenance(r),link('Inspect Treasury and retained financial records','money'));
+   }else if(topic==='housing'||topic==='decisions'){
+    const r=await loadOperatingWorld(context(ctx)),p=r.periods.at(-1);title=topic==='housing'?'Executed hypothetical housing programme':'Latest retained experimental government decision';
+    nodes.push(tag('Executed synthetic history','synthetic'),el('p','Simulated period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates).'),topic==='housing'?table(['Modeled housing measure','Units'],[['Opening eligible workload',num(p.openingState.core.housingEligible)],['Supported completions',num(p.programs.planning.completed)],['Remaining eligible workload',num(p.closingState.core.housingEligible)]]):table(['Decision measure','Retained value'],[['Disposition',p.decision.status],['Selection rule',p.objectives.rule],['Allocated modeled capacity',money(p.simulatedBudget.allocatedCents)],['Next simulated reassessment',p.reassessAtSimulatedDate]]),note('No current actual housing need, actual government expenditure or empirically validated policy effect is inferred. This is a bounded simulated experiment.'),disclose('Exact decision provenance',{projectionId:r.projectionId,periodId:p.periodId,priorPeriodId:p.priorPeriodId,agendaId:p.agendaId,snapshotId:p.snapshotId,workflowRunId:r.execution.workflowRunId,evidenceCutoff:p.cutoff}),link('Inspect executed decisions and alternatives','policy'));
+   }else if(topic==='operations'){
+    const r=await loadEvidenceCheckins(context(ctx));title='Retained evidence operations';
+    if(!r.visibleCount){nodes.push(note('No archived execution receipt is visible at the selected cutoff. This does not prove that no operation occurred.'));}
+    else{const q=r.records.at(-1),b=q.body;nodes.push(tag('Observed archived check-in','historical'),el('p',num(r.visibleCount)+' retained execution receipt(s) visible at this cutoff; '+num(r.scheduledCount)+' recorded schedule-triggered check-in(s).'),table(['Latest retained check-in','Recorded result'],[['Observed at',b.observedAt],['Trigger',b.workflowEvent],['Status',b.status],['New source observations',num(b.observationsAdmittedDuringCheck)]]),disclose('Exact execution provenance',{receiptId:q.receiptId,sourceCommit:b.sourceCommit,workflowRunId:b.workflowRunId,archiveHead:r.archiveHead,projectionId:r.projectionId}));}
+    nodes.push(note('An offline evidence check-in is not a live source monitor, new acquisition or implemented government policy.'),link('Inspect evidence operations','assurance'));
+   }else throw Error('Unsupported question');
+   if(!active(ctx)||ticket!==request)return;
+   out.replaceChildren(el('h3',title),...nodes);st.textContent='Evidence answer · cutoff '+ctx.cutoff;
+  }catch{if(active(ctx)&&ticket===request){out.replaceChildren(note('Qualified evidence for this question is unavailable at the selected cutoff. No answer inferred.'));st.textContent='Evidence unavailable';}}
+  finally{if(active(ctx)&&ticket===request)submit.disabled=false;}
+ };
+ picker.addEventListener('change',()=>{++request;submit.disabled=false;out.replaceChildren();st.textContent='Choose Show evidence answer to inspect the selected question.';});
+ form.addEventListener('submit',ev=>{ev.preventDefault();render();});form.append(append(el('div','','toolbar'),field('Question',picker),submit),st,out);s.append(form);return s;
+}
 function investigate(ctx,params){
- root.append(head('Investigation / retained records','Search municipal evidence','Search actual source fields across the retained projections. Every matching source-order result is accessible in bounded, reverified blocks.'));
+ root.append(head('Investigation / retained records','Search municipal evidence','Search actual source fields across the retained projections. Every matching source-order result is accessible in bounded, reverified blocks.'),askHalifax(ctx));
  const form=el('form'),toolbar=el('div','','toolbar'),q=input('investigation-query','search',params.get('q')??''),scope=select('investigation-scope',[['all','All retained record sections'],...Object.entries(DOMAINS).map(([v,l])=>['domain:'+v,l]),...CATALOG.map(e=>[e.id,e.title])]),pub=select('investigation-publisher',[['','All publisher labels'],['Halifax Regional Municipality (HRM)','Halifax Regional Municipality (HRM)'],['Halifax Regional Municipality','Halifax Regional Municipality'],['Halifax Water','Halifax Water'],['@other','Other exact publisher label']]),other=input('investigation-other-publisher','text'),year=input('investigation-year','text'),submit=el('button','Search retained records','primary'),cancel=button('Cancel',()=>job?.abort()),st=status('Choose the scope and search. Tender scans are explicit, bounded and do not contact publishers.'),out=el('div'),blocks=el('div','','toolbar');
  let job=null,executed=null;const wanted=params.get('scope');if([...scope.options].some(o=>o.value===wanted))scope.value=wanted;year.maxLength=4;q.maxLength=160;other.maxLength=250;cancel.disabled=true;
  const otherField=field('Other exact publisher label',other);otherField.hidden=true;pub.addEventListener('change',()=>{otherField.hidden=pub.value!=='@other';});
