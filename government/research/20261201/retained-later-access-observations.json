@@ -111,6 +111,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-2026-27-proposed-budget-page-render",
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=4584",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Proposal text rendered; pages 1/2/7 unavailable. PR121 comment 7357516379.",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

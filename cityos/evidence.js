@@ -434,3 +434,19 @@ export async function loadHousingSpaContext(opts){
  check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Housing programme context identity mismatch');
  return r;
 }
+
+export async function loadBudgetApprovalContext(opts){
+ const r=isStatic()?(await publishedContext()).budgetApprovalContext:
+   await fetch(new URL('api/budget-approval-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Reported budget approval unavailable');return x.json();});
+ check(r?.schemaVersion==='public-hrm-budget-approval-context-v1'&&dateString(r.availableByDate)&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Reported budget approval unavailable at selected cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-hrm-budget-approval-context-v1'&&p.classification==='reported_original_budget_approval_not_actual_expenditure'&&p.cutoff===r.availableByDate&&p.authorityPerimeter==='hrm'&&p.stage==='original_approval_as_reported'&&p.fiscalLabel==='2026/27'&&p.decisionDate==='2026-03-31'&&p.currencyCode===null&&p.sourceCurrencySymbol==='$'&&p.exactLegalResolutionVerified===false&&p.currentAmendedBudget===null&&p.actualExpenditure===null&&p.currentFinancialPosition===null&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.broadReuseLicenceEstablished===false,'Reported budget approval boundary mismatch');
+ const expected=[['operating-budget','1.45','billion','rounded_as_reported'],['capital-budget','316.7','million','rounded_as_reported'],['municipal-average-tax-bill-change','9.5','percent','reported_average_not_individual'],['votes-for','14','votes','as_reported'],['votes-against','3','votes','as_reported']];
+ const sources=p.source.sources;
+ check(p.factCount===5&&p.facts.length===5&&sources.length===3&&new Set(sources.map(x=>x.id)).size===3&&new Set(p.facts.map(f=>f.id)).size===5&&p.facts.every((f,i)=>[f.measure,f.displayedValue,f.unit,f.qualifier].join('|')===expected[i].join('|')&&f.knownOn===r.availableByDate&&f.sourceIds.length===2&&new Set(f.sourceIds).size===2&&f.sourceIds.every(id=>sources.some(s=>s.id===id))),'Reported budget fact identity mismatch');
+ const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canon(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Reported budget approval context identity mismatch');
+ return r;
+}

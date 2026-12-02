@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -75,7 +75,7 @@ function directory(ctx,domain){
 async function commandOverview(ctx){
  const host=section('City conditions and government activity','Use the shared city perspective above');host.id='command-overview';root.append(host);
  const loading=status('Checking dated city evidence and retained simulated operations…');host.append(loading);
- const [population,housing,transit,facilities,world]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx))]);
+ const [population,housing,transit,facilities,world,budget]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx)),loadBudgetApprovalContext(context(ctx))]);
  if(!active(ctx))return;
  loading.remove();
  const pv=population.status==='fulfilled'?population.value.latestEstimate:null;
@@ -83,11 +83,12 @@ async function commandOverview(ctx){
  const t=transit.status==='fulfilled'?transit.value.bundle.reliabilityContext.currentYearTarget:null;
  const f=facilities.status==='fulfilled'?facilities.value.bundle.groups.find(g=>g.id==='never-assessed'):null;
  const w=world.status==='fulfilled'?world.value:null,p=w?.periods.at(-1),c=p?.closingState.core;
+ const b=budget.status==='fulfilled'?budget.value.record.proposal:null,operating=b?.facts.find(f=>f.measure==='operating-budget');
  const observed=[
   ['Population',pv?num(pv.persons):'Unknown',pv?'Annual population estimate · '+pv.referenceDate+' · HRM 2021 CSD geography':'Qualified annual estimate unavailable','territory',pv?'Estimated':'Unknown'],
   ['Housing programme',h?num(h.value):'Unknown',h?'Proposed dwellings approved to advance · '+h.referenceDate+' · not completed housing stock':'Qualified historical programme evidence unavailable','services?department=planning',h?'Historical':'Unknown'],
   ['Transit reliability',t?t.actualPercent+'% / '+t.percent+'%':'Unknown',t?'2024/25 reported result / target · not current reliability':'Qualified historical service report unavailable','services?department=mobility',t?'Historical':'Unknown'],
-  ['Municipal finances','Unknown','Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money','Unknown'],
+  ['Municipal finances',operating?b.sourceCurrencySymbol+operating.displayedValue+' '+operating.unit:'Unknown',operating?'2026/27 original operating budget as reported · not actual spending or current audited balance':'Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money',operating?'Historical':'Unknown'],
   ['Public buildings',f?num(f.count):'Unknown',f?'Historical never-assessed cohort · current condition unknown':'Qualified historical audit cohort unavailable','services?department=works',f?'Historical':'Unknown']
  ];
  const simulated=[
@@ -196,6 +197,14 @@ function housingSpaNodes(r){
   table(['Reported measure','Reported value','Unit'],p.facts.map(f=>[f.label,value(f),f.unit])),
   note('The detailed report lists 2,630 units underway or complete; the summary and news release say more than 2,630. The conservative lower bound preserves this difference. These overlapping programme stages are not actual housing stock or a count of completed units alone. No current housing need, spending or causal effect is inferred.'),
   disclose('Exact housing programme provenance',{recordId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source:p.source,combinedStageReporting:p.combinedStageReporting,limitations:p.limitations})];
+}
+function budgetApprovalNodes(r){
+ const p=r.record.proposal;
+ const value=f=>['billion','million'].includes(f.unit)?p.sourceCurrencySymbol+f.displayedValue+' '+f.unit:f.unit==='percent'?f.displayedValue+'%':f.displayedValue+' '+f.unit;
+ return [tag('Reported original budget approval','historical'),el('p','HRM '+p.fiscalLabel+' · approval reported on '+p.decisionDate),
+  table(['Reported measure','Reported value'],p.facts.map(f=>[f.label,value(f)])),
+  note('Original reported approval, not the current amended budget, actual expenditure, available cash or audited financial position. Rounded source dollar amounts are not exact authorized cent values; currency code and complete accounting perimeter remain unverified. The average municipal portion of the property-tax bill change is not an individual tax rate. No comparison with simulated programme allocations is inferred.'),
+  disclose('Exact reported budget provenance',{recordId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source:p.source,limitations:p.limitations})];
 }
 function winterEvidenceNodes(r){
  const b=r.bundle,years=b.records.filter(x=>x.groupId==='costs'),reports=b.records.filter(x=>x.groupId==='reports');
@@ -351,6 +360,8 @@ async function experimentalTreasury(ctx){
 }
 async function treasury(ctx){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
+ const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
+ try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
  await experimentalTreasury(ctx);if(!active(ctx))return;
  const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(scopePanel(hrm,'real'));
@@ -468,6 +479,7 @@ function askHalifax(ctx){
     if(!rows.length)throw Error('No retained HRM rows');const latest=rows[0];
     title='Current actual municipal financial position is unknown';
     nodes.push(tag('Historical financial records','historical'),el('p',num(rows.length)+' retained HRM operating rows. Most recent retained fiscal label: '+latest.fiscalYearLabel+'.'),table(['Source measure','Raw displayed value','Presence'],['total_revenues','total_expenditures','annual_surplus_deficit_'].map(k=>[k.replaceAll('_',' '),latest.measures[k]?.rawValue??'Not reported',latest.measures[k]?.presence??'Unknown'])),note('Currency and multiplier are unverified for these historical rows. Current audited balances, approved funding and available cash are not established. No actual-versus-simulated monetary difference is inferred.'),provenance(r),link('Inspect Treasury and retained financial records','money'));
+    try{const b=await loadBudgetApprovalContext(context(ctx));nodes.push(el('h3','Original 2026/27 municipal budget approval'),...budgetApprovalNodes(b));}catch{nodes.push(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
    }else if(topic==='housing'||topic==='decisions'){
     const r=await loadOperatingWorld(context(ctx)),p=r.periods.at(-1);title=topic==='housing'?'Executed hypothetical housing programme':'Latest retained experimental government decision';
     nodes.push(tag('Executed synthetic history','synthetic'),el('p','Simulated period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates).'),topic==='housing'?table(['Modeled housing measure','Units'],[['Opening eligible workload',num(p.openingState.core.housingEligible)],['Supported completions',num(p.programs.planning.completed)],['Remaining eligible workload',num(p.closingState.core.housingEligible)]]):table(['Decision measure','Retained value'],[['Disposition',p.decision.status],['Selection rule',p.objectives.rule],['Allocated modeled capacity',money(p.simulatedBudget.allocatedCents)],['Next simulated reassessment',p.reassessAtSimulatedDate]]),note('No current actual housing need, actual government expenditure or empirically validated policy effect is inferred. This is a bounded simulated experiment.'),disclose('Exact decision provenance',{projectionId:r.projectionId,periodId:p.periodId,priorPeriodId:p.priorPeriodId,agendaId:p.agendaId,snapshotId:p.snapshotId,workflowRunId:r.execution.workflowRunId,evidenceCutoff:p.cutoff}),link('Inspect executed decisions and alternatives','policy'));

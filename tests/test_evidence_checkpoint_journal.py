@@ -25,7 +25,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertNotIn("facts",c)
         self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
-        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],10)
+        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],11)
 
     def test_housing_programme_changes_checkpoint_not_source_or_policy(self):
         old=state.snapshot(state.ROOT,"2026-12-01")
@@ -46,6 +46,23 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         before=self.receipt(checkpoint=prior)
         after=self.receipt(run="123456790",previous=before)
         self.assertEqual(after["body"]["status"],"retained_evidence_changed")
+        self.assertEqual(after["body"]["changes"],{"retainedEvidence":True,"agenda":False,"sourceStatus":False})
+        self.assertFalse(after["body"]["simulatedDecisionAdopted"])
+        self.assertEqual(after["body"]["observationsAdmittedDuringCheck"],0)
+
+    def test_budget_approval_changes_checkpoint_not_policy(self):
+        self.assertEqual(journal.budget_approval_components(state.ROOT,state.snapshot(state.ROOT,"2026-12-01")),{})
+        a=journal.budget_approval_components(state.ROOT,state.snapshot(state.ROOT,"2026-12-02"))
+        self.assertEqual(a,journal.budget_approval_components(state.ROOT,state.snapshot(state.ROOT,"2026-12-03")))
+        self.assertEqual(len(a),6)
+        self.assertEqual(sum(k.startswith("budget-approval:fact:") for k in a),5)
+        with patch.object(journal,"budget_approval_components",return_value={}):
+            prior=journal.checkpoint(state.ROOT,self.now)
+        self.assertEqual(self.checkpoint["evidenceComponentCount"],prior["evidenceComponentCount"]+6)
+        self.assertNotEqual(self.checkpoint["evidenceIdentity"],prior["evidenceIdentity"])
+        self.assertEqual(self.checkpoint["agendaIdentity"],prior["agendaIdentity"])
+        self.assertEqual(self.checkpoint["sourceStatusIdentity"],prior["sourceStatusIdentity"])
+        after=self.receipt(run="123456790",previous=self.receipt(checkpoint=prior))
         self.assertEqual(after["body"]["changes"],{"retainedEvidence":True,"agenda":False,"sourceStatus":False})
         self.assertFalse(after["body"]["simulatedDecisionAdopted"])
         self.assertEqual(after["body"]["observationsAdmittedDuringCheck"],0)
