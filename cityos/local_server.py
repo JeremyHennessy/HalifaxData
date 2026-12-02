@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, evidence_checkpoint_public
+from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, evidence_checkpoint_public, library_service_evidence
 import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
@@ -121,6 +121,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200,operating_world_public.public_projection(ROOT))
             except (ValueError,TypeError,KeyError,OverflowError,OSError):
                 self.send_json(503,{"error":"Executed government history unavailable"})
+            return
+        if self.path=="/cityos/api/library-service-evidence":
+            try:
+                self.send_json(200,library_service_evidence.public_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError):
+                self.send_json(503,{"error":"Historical library evidence unavailable"})
             return
         if self.path=="/cityos/api/evidence-checkins":
             try:

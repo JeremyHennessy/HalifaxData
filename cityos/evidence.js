@@ -391,3 +391,13 @@ export async function loadResponsibilityIndex(opts={}){
  check(authority.realWorldActionAllowed===false&&authority.automaticDecisionApproval===false&&authority.roles.every(r=>r.canExecute===false),'Authority gate mismatch');
  return {map,authority};
 }
+
+export async function loadLibraryEvidence(opts){
+ const r=isStatic()?(await publishedContext()).libraryServiceEvidence:
+   await fetch(new URL('api/library-service-evidence',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Library evidence unavailable');return x.json();});
+ check(r?.schemaVersion==='public-library-service-context-v1'&&r.classification==='cross_reported_historical_service_counts_not_raw_capture'&&r.departmentId==='culture'&&r.entityId==='halifax-public-libraries-system'&&dateString(r.availableByDate)&&r.availableByDate<=opts.cutoff,'Library context unavailable at selected cutoff');
+ check(r.factCount===5&&r.facts.length===5&&new Set(r.facts.map(x=>x.id)).size===5&&r.facts.every(x=>Number.isSafeInteger(x.value)&&x.value>0&&x.knownOn===r.availableByDate&&x.currentStatusVerified===false&&x.period.start==='2024-04-01'&&x.period.endInclusive==='2025-03-31')&&r.sourceReportsAgree===true&&r.independentMeasurementCorroboration===false&&r.originalSourceBytesRetained===false&&r.originalSourceSha256===null&&r.currentServiceDemand===null&&r.currentCapacity===null&&r.districtAllocation===null&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false&&r.accessObservation.retryAllowed===false,'Library evidence boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...b}=r;check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(b))))===projectionId,'Library evidence projection mismatch');
+ return r;
+}
