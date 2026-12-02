@@ -82,7 +82,7 @@
     {
       "id": "utility-2025-26-accountability-report",
       "url": "https://halifaxwater.ca/sites/default/files/2026-11/2025-26%20Annual%20Accountability%20Report_WEBCOPY%20FINAL.pdf",
-      "recordedEvidence": "2026-12-02 publisher publications index link 2025/26 returned research renderer unavailable; no HTTP status or raw bytes",
+      "recordedEvidence": "Publisher 2025/26 report renderer unavailable; status unknown; no original bytes retained.",
       "result": "research_renderer_unavailable",
       "observedOn": "2026-12-02",
       "httpStatus": null,
@@ -93,7 +93,7 @@
     {
       "id": "utility-2024-25-accountability-report",
       "url": "https://halifaxwater.ca/sites/default/files/2025-12/WEBCOPY_2024-2025%20Halifax%20Water%20Annual%20Report_INCLFINANCIALSTATEMENTS.pdf",
-      "recordedEvidence": "2026-12-02 rendered report text available but physical page 45 screenshot unavailable; no HTTP status or raw bytes",
+      "recordedEvidence": "2024/25 report text rendered; physical p45 image unavailable; no original bytes retained.",
       "result": "research_renderer_unavailable",
       "observedOn": "2026-12-02",
       "httpStatus": null,
