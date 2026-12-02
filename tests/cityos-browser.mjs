@@ -42,7 +42,7 @@ export async function cityosJourneys(browser,out,report){
    assert.equal((await page.request.get(origin+'/package.json')).status(),404);assert.equal((await page.request.get(origin+'/cityos/local_server.py')).status(),404);
    report.assertions.push('CityOS '+width+': new task navigation, retained evidence, inspector, financial rows, district unknowns, scenario and responsive scope');
   }
-  const failed=await open(768,page=>page.route('**/data/hrm-facilities/records.json',route=>route.fulfill({status:404,body:'missing evidence'})));assert.match(await failed.locator('#content').innerText(),/unavailable/);await nav(failed,'policy');assert.equal(await failed.getByRole('button',{name:'Compare alternatives'}).isDisabled(),true);
+  const failed=await open(768,page=>page.route('**/data/hrm-facilities/records.json',route=>route.fulfill({status:404,body:'missing evidence'})));assert.match(await failed.locator('#content').innerText(),/unavailable/);await nav(failed,'policy');const failedPerspective=failed.locator('#command-perspective'),compareAlternatives=failed.getByRole('button',{name:'Compare alternatives',exact:true});assert.equal(await failedPerspective.inputValue(),'real');assert.equal(await compareAlternatives.isVisible(),false);await failedPerspective.selectOption('ai');await compareAlternatives.waitFor();await failed.getByText('Required historical cohort evidence unavailable.',{exact:true}).waitFor();assert.equal(await compareAlternatives.isDisabled(),true);
   report.assertions.push('CityOS missing evidence: blocked model, no zero imputation');
  }finally{for(const c of contexts)await c.close();proc.kill();}
 }
