@@ -44,6 +44,16 @@ class EvidenceRecoveryTest(unittest.TestCase):
         altered=copy.deepcopy(doc);altered["observations"][0]["reviewRequiredBeforeRetry"]=False
         with self.assertRaisesRegex(ValueError,"403 must retain"):r.restriction_overlay(original,altered)
 
+    def test_later_restrictions_retained_without_rewriting_legacy(self):
+        report=r.inspect(ROOT)
+        self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
+        self.assertEqual(len(report["laterResearchRestrictions"]),7)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),26)
+        self.assertTrue(set(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"])<=set(report["allResearchRestrictionURLs"]))
+        doc,_=r.read(ROOT,"retained-later-access-observations.json")
+        doc["observations"][0]["retryAllowed"]=True
+        with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(doc)
+
     def test_research_cannot_be_promoted_by_flags_or_scope_mutation(self):
         profile,_=r.read(ROOT,"provincial-profile.json")
         for change in ("publicationAllowed","collectionAuthorized","modelAdmissionAllowed"):

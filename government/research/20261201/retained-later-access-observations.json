@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "later-research-restrictions-v1",
+  "classification": "retained_research_observations_not_operational_journal",
+  "observations": [
+    {
+      "id": "census-sdmx-guide",
+      "url": "https://www12.statcan.gc.ca/wds-sdw/2021profile-profil2021-eng.cfm",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "prior_register_report",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "federal-grants-schema",
+      "url": "https://open.canada.ca/data/recombinant-published-schema/grants.json",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "prior_register_report",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "gtfs-metadata",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/home/open-data/ODMT_Transit_Static_Scheduling_Data.pdf",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "prior_register_report",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "cra-itsa-catalogue",
+      "url": "https://open.canada.ca/data/en/dataset/2990b38f-fe8f-4dc0-afb3-1a2117ccf26a",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "PR111 comment 7351072981",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "federal-open-licence",
+      "url": "https://open.canada.ca/en/open-government-licence-canada/",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "PR111 comment 7351072981",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "utility-m12257-download",
+      "url": "https://nserbt.ca/sites/default/files/M12257%20-%20Board%20Order.pdf",
+      "result": "download_failed_no_status_available",
+      "recordedEvidence": "PR112 comment 7351600080",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "library-reports-landing",
+      "url": "https://www.halifaxpubliclibraries.ca/about/reports-publications/",
+      "result": "robot_verification_challenge_requires_javascript",
+      "recordedEvidence": "library-service transcription",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    }
+  ],
+  "priorRestrictionsPreserved": true,
+  "canonicalHistoryComplete": false,
+  "collectionAuthorized": false
+}

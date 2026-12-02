@@ -159,15 +159,39 @@ def restriction_overlay(original, access):
             "canonicalHistoryComplete":False,"collectionAuthorized":False,
             "interpretation":"Historical restriction statements and new tool outcomes remain distinct; no successful rendering clears a restriction or proves publisher-wide access."}
 
+def later_restrictions(doc):
+    need(doc["schemaVersion"]=="later-research-restrictions-v1" and
+         doc["classification"]=="retained_research_observations_not_operational_journal" and
+         doc["priorRestrictionsPreserved"] is True and doc["canonicalHistoryComplete"] is False and
+         doc["collectionAuthorized"] is False,"Later research scope cannot authorize access")
+    rows=doc["observations"];seen=set();urls=set()
+    need(type(rows) is list and 0<len(rows)<=256,"Bounded later research observations required")
+    for x in rows:
+        u=urlsplit(x["url"])
+        need(set(x)=={"id","url","result","recordedEvidence","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized"} and
+             type(x["id"]) is str and 0<len(x["id"])<=100 and x["id"] not in seen and x["url"] not in urls and
+             u.scheme=="https" and u.hostname and not u.username and not u.password and not u.fragment and
+             x["result"] in ("research_renderer_unavailable","download_failed_no_status_available","robot_verification_challenge_requires_javascript") and
+             type(x["recordedEvidence"]) is str and 0<len(x["recordedEvidence"])<=100 and
+             x["observedOn"]=="2026-12-02" and x["httpStatus"] is None and x["sourceBytesRetained"] is False and
+             x["retryAllowed"] is False and x["collectionAuthorized"] is False,"Later restriction must remain held")
+        seen.add(x["id"]);urls.add(x["url"])
+    return rows
+
 def inspect(root=ROOT):
     access, ah=read(root,"access-observations.json")
     profile, ph=read(root,"provincial-profile.json")
     pop, dh=read(root,"population.json")
     original=source_admission.inspect(root)
+    later_doc,later_hash=read(root,"retained-later-access-observations.json")
+    later=later_restrictions(later_doc)
+    legacy=restriction_overlay(original,access)
+    all_urls=sorted(set(legacy["reviewRequiredBeforeAnyRetryURLs"])|{x["url"] for x in later})
     return {"schemaVersion":"evidence-recovery-review-v1","classification":"offline_research_review_not_operational_admission",
             "sourceReferenceCount":original["originalReferences"],"supplementaryFiscalDocumentCount":original["supplementaryFiscalDocuments"],
             "researchRecordHashes":{"access":ah,"profile":ph,"population":dh},
-            "restrictions":restriction_overlay(original,access),"historicalFinancialResearch":financial(profile),
+            "restrictions":legacy,"laterResearchRestrictions":later,"laterResearchRecordSha256":later_hash,
+            "allResearchRestrictionURLs":all_urls,"historicalFinancialResearch":financial(profile),
             "demographicResearch":population(pop),"newRawSourceArtifactsRetained":0,
             "independentReviewCompleted":False,"currentFinancialPosition":None,"currentDistrictGeometry":None,
             "operationalSchedulingAuthorized":False,"collectionAuthorized":False,"publicationAllowed":False,

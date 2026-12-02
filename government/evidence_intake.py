@@ -176,7 +176,7 @@ def inspect(path,repo=ROOT):
     refs={r["id"]:r for r in original["entries"]}
     rid=text(m["referenceId"],80,nullable=True)
     if rid is not None:need(rid in refs and refs[rid]["url"]==url,"Exact original reference and URL mismatch")
-    restricted=url in recovery["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]
+    restricted=url in recovery["allResearchRestrictionURLs"]
     roles=[m["sourceArtifact"],m["normalizedCandidate"]]
     if m["kind"]=="district":roles.extend((m["legalOrder"],m["metadata"]))
     else:need(m["legalOrder"] is None and m["metadata"] is None,"Unexpected district attachments")

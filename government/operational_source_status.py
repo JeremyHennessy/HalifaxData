@@ -53,12 +53,13 @@ def hold(root=state.ROOT):
 
 def report(root=state.ROOT):
     original=source_admission.inspect(root)
-    recovery=evidence_recovery.inspect(root)["restrictions"]
+    research=evidence_recovery.inspect(root)
+    recovery=research["restrictions"]
     p=population_evidence.public_projection(root);h=hold(root);climate=eccc_climate_hold.hold(root);macro=boc_overnight_evidence.public_projection(root);census=census_housing_hold.hold(root)
     prior=original["entries"]
     entries=[e for e in prior if e["kind"]=="original_reference"]
     need(len(entries)==139 and len({e["url"] for e in entries})==121,"Original inventory scope changed")
-    restricted=set(recovery["reviewRequiredBeforeAnyRetryURLs"])
+    restricted=set(research["allResearchRestrictionURLs"])
     queue=[]
     for i,group in enumerate(original["dependencyOrderedReview"],1):
         references=[]
@@ -82,13 +83,15 @@ def report(root=state.ROOT):
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,"availableByDate":max(pop["availableByDate"],h["availableByDate"]),
           "inventory":{"originalReferences":len(entries),"originalDistinctURLs":len({e["url"] for e in entries}),
                        "supplementaryFiscalDocuments":original["supplementaryFiscalDocuments"],
-                       "retainedRestrictionURLCount":len(restricted),"retained403URLCount":len(recovery["additionalObserved403URLs"]),
+                       "retainedRestrictionURLCount":len(recovery["reviewRequiredBeforeAnyRetryURLs"]),"retained403URLCount":len(recovery["additionalObserved403URLs"]),
                        "retainedHistoricalRestrictedURLCount":len(recovery["retainedHistoricalRestrictedURLs"]),
                        "otherUncertainDownloadURLCount":len(recovery["otherUncertainDownloadURLs"]),
                        "uncertainResearchRendererURLCount":len(recovery["uncertainResearchRendererURLs"]),
                        "canonicalHistoryComplete":False,"currentAccessibilityEstablishedForAll":False},
           "latestCheckpointAvailableByDate":max(x["availableByDate"] for x in qualified+held),
           "qualifiedSources":qualified,"heldSources":held,"dependencyBacklog":queue,
+          "laterResearchRestrictions":research["laterResearchRestrictions"],
+          "laterResearchRecordSha256":research["laterResearchRecordSha256"],
           "currentFinancialPosition":None,"currentDistrictGeometry":None,"actualLedgerPostings":[],
           "sourceRequestsDuringReport":0,"unrestrictedCollectionAuthorized":False,"realWorldActionAllowed":False,
           "limitations":["Frozen original references are inventory rows, not a count of qualified sources.",
