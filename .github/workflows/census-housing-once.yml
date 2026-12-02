@@ -1,0 +1,23 @@
+name: One bounded independent Census Profile housing acquisition
+on:
+  push:
+    branches: [data/census-housing-2021-20261202]
+    paths: ['.github/workflows/census-housing-once.yml','government/census_housing_capture.py','government/census-housing-policy.json','tests/test_census_housing_capture.py']
+permissions:
+  contents: write
+concurrency:
+  group: halifaxdata-census-housing-one-attempt
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline policy and parser tests
+        run: python3 -m unittest discover -s tests -p test_census_housing_capture.py
+      - name: One source-specific reservation and bounded acquisition
+        run: python3 -m government.census_housing_capture --capture
