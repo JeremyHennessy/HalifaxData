@@ -198,6 +198,50 @@ export async function loadCitywideFrontier(opts,citywide){
  }
  return r;
 }
+export async function loadCitywideTrajectory(opts,citywide,frontier){
+ const r=isStatic()?(await publishedContext()).citywideTrajectory:
+   await fetch(new URL('api/citywide-trajectory',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Citywide trajectories unavailable');return x.json();});
+ check(r?.schemaVersion==='public-citywide-trajectory-v1'&&r.classification==='synthetic_citywide_trajectories_not_actual_government'&&r.citywideId===citywide.citywideId&&r.frontierId===frontier.frontierId&&r.snapshotId===citywide.snapshotId&&r.baselineDecisionId===citywide.baselineDecisionId&&r.cutoff===citywide.cutoff&&r.cutoff<=opts.cutoff,'Citywide trajectory identity mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.geographicFairnessMeasured===false&&r.persisted===false&&r.routineHumanReviewRequired===false,'Citywide trajectory boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const identity=async v=>{const s=canonical(v);check(/^[\x00-\x7f]*$/.test(s),'Non-ASCII trajectory identity');return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));};
+ const {trajectoryId,...body}=r;check(await identity(body)===trajectoryId&&canonical(r.baseline)===canonical(citywide),'Citywide trajectory hash or baseline mismatch');
+ const t=r.transitionParameters,n=t.periods,domains=citywide.programDomains,extra=domains.slice(3),names=['realistic_weighted','realistic_balanced','integrated_weighted','integrated_balanced','no_additional_program'];
+ check(Number.isInteger(n)&&n>=1&&n<=25&&Object.keys(r.worlds).sort().join(',')===names.slice().sort().join(',')&&r.checks.portfoliosEvaluated===4*n*59049,'Incomplete citywide trajectory worlds');
+ check(canonical(r.initialState.core)===canonical(citywide.initialCoreState)&&extra.every(d=>r.initialState.supplemental[d]===citywide.profile.programs[d].need),'Initial stock mismatch');
+ for(const name of names){
+  const w=r.worlds[name],comparator=name==='no_additional_program',mode=name.startsWith('integrated')?'integrated':'realistic',rule=comparator?'no_program':name.split('_')[1];
+  check(w.mode===mode&&w.rule===rule&&w.periods.length===n,'Trajectory policy rule mismatch');
+  let prior=r.initialState,previous=null,spent=0,envelope=0,housing=0;const totals=Object.fromEntries(domains.map(d=>[d,0])),entrants=Object.fromEntries(extra.map(d=>[d,0]));
+  for(const [i,x] of w.periods.entries()){
+   const {periodId,...period}=x;check(x.world===name&&x.period===i+1&&x.previousPeriodId===(previous?.periodId??null)&&x.startInclusive===(previous?.endExclusive??citywide.window.startInclusive)&&await identity(period)===periodId,'Broken citywide period chain');
+   const a=x.openingState,b=x.closingState,z=x.exogenous,k=x.programs,budget=x.budget;
+   check(z.housingEntrants===(i?t.annualHousingEntrants:0)&&z.transitOnTimeLoss===(i?Math.min(prior.core.transitOnTime,t.annualTransitOnTimeLoss):0)&&extra.every(d=>z.supplementalEntrants[d]===(i?t.annualSupplementalEntrants[d]:0)),'Exogenous trajectory mismatch');
+   check(a.core.facilityRemaining===prior.core.facilityRemaining&&a.core.housingEligible===prior.core.housingEligible+z.housingEntrants&&a.core.transitOnTime===prior.core.transitOnTime-z.transitOnTimeLoss&&extra.every(d=>a.supplemental[d]===prior.supplemental[d]+z.supplementalEntrants[d]),'Opening modeled state mismatch');
+   check(Object.keys(k).sort().join(',')===domains.slice().sort().join(',')&&Object.values(k).every(v=>['no_additional_work','no_additional_program','half_envelope','full_envelope'].includes(v.alternative)&&['modeledNeed','attempts','completed','attainmentBp','reservedCents','allocatedCents'].every(field=>Number.isSafeInteger(v[field])&&v[field]>=0)&&v.completed<=v.attempts&&v.allocatedCents<=v.reservedCents&&v.attainmentBp===(v.modeledNeed?Math.floor(Math.min(v.completed,v.modeledNeed)*10000/v.modeledNeed):0)),'Modeled program arithmetic mismatch');
+   const target=Math.ceil(citywide.coreProfile.mobility.targetBasisPoints*citywide.coreProfile.mobility.observations/10000);
+   check(k.works.modeledNeed===a.core.facilityRemaining&&k.mobility.modeledNeed===Math.max(0,target-a.core.transitOnTime)&&k.planning.modeledNeed===a.core.housingEligible&&extra.every(d=>k[d].modeledNeed===a.supplemental[d]),'Program need mismatch');
+   check(b.core.facilityRemaining===a.core.facilityRemaining-k.works.completed&&b.core.housingEligible===a.core.housingEligible-k.planning.completed&&b.core.transitOnTime===a.core.transitOnTime+k.mobility.completed&&b.core.transitOnTime<=citywide.coreProfile.mobility.observations&&extra.every(d=>b.supplemental[d]===a.supplemental[d]-k[d].completed)&&Object.values(b.core).concat(Object.values(b.supplemental)).every(v=>Number.isSafeInteger(v)&&v>=0),'Closing modeled stock mismatch');
+   check(budget.annualEnvelopeCents===citywide.profile.budgetCents&&budget.allocatedCents===Object.values(k).reduce((sum,v)=>sum+v.allocatedCents,0)&&budget.reservedCents===Object.values(k).reduce((sum,v)=>sum+v.reservedCents,0)&&budget.allocatedCents+budget.unallocatedReservedCents===budget.reservedCents&&budget.reservedCents+budget.unassignedCents===budget.annualEnvelopeCents&&Object.values(budget).every(v=>Number.isSafeInteger(v)&&v>=0),'Annual citywide budget mismatch');
+   for(const [pool,cap] of Object.entries(citywide.profile.resourceCapacities))check(x.resources[pool]===Object.values(k).reduce((sum,v)=>sum+v.resourceDemands[pool],0)&&(x.status==='simulated_implemented'?Number.isSafeInteger(cap)&&x.resources[pool]<=cap:x.resources[pool]===0),'Annual resource mismatch');
+   const positive=Object.values(k).filter(v=>v.modeledNeed>0);
+   check(x.weightedAttainment===domains.reduce((sum,d)=>sum+k[d].attainmentBp*citywide.profile.weights[d],0)&&x.minimumPositiveNeedAttainmentBp===(positive.length?Math.min(...positive.map(v=>v.attainmentBp)):null)&&x.unservedPositiveNeedDomains===positive.filter(v=>v.attainmentBp===0).length,'Annual objective mismatch');
+   check(comparator?x.evaluated===0&&x.eligible===null&&x.status==='no_program_comparator':x.evaluated===59049&&Number.isInteger(x.eligible)&&x.eligible>=0&&x.eligible<=59049&&x.status===(x.eligible?'simulated_implemented':'simulated_deferred'),'Annual adoption mismatch');
+   if(x.status!=='simulated_implemented')check(budget.allocatedCents===0&&budget.reservedCents===0&&Object.values(k).every(v=>v.completed===0),'Deferred action prohibited');
+   if(!i&&!comparator){const first=frontier.worlds[mode][rule+'Optimum'];if(first){for(const row of first.selected)check(Object.keys(k[row.domain]).every(key=>canonical(k[row.domain][key])===canonical(row[key])),'First-year policy parity mismatch');}else check(x.status==='simulated_deferred','First-year deferral mismatch');}
+   for(const d of domains)totals[d]+=k[d].completed;
+   for(const d of extra)entrants[d]+=z.supplementalEntrants[d];
+   housing+=z.housingEntrants;spent+=budget.allocatedCents;envelope+=budget.annualEnvelopeCents;
+   check(canonical(x.cumulativeCompleted)===canonical(totals)&&canonical(x.cumulativeEntrants)===canonical({housing,supplemental:entrants}),'Cumulative modeled state mismatch');
+   const summary=w.horizonSummaries.find(s=>s.periods===i+1);
+   if(summary)check(summary.endExclusive===x.endExclusive&&canonical(summary.closingState)===canonical(b)&&canonical(summary.completed)===canonical(totals)&&canonical(summary.entrants)===canonical(x.cumulativeEntrants)&&summary.allocatedCents===spent&&summary.envelopeCents===envelope,'Horizon summary mismatch');
+   prior=b;previous=x;
+  }
+  const expected=[...new Set([1,5,10,25].filter(x=>x<=n).concat(n))].sort((a,b)=>a-b);
+  check(w.head===previous.periodId&&canonical(w.horizonSummaries.map(x=>x.periods))===canonical(expected),'Citywide horizon coverage mismatch');
+ }
+ return r;
+}
 export async function loadLongitudinalExperiment(opts,first){
  const r=isStatic()?(await publishedContext()).longitudinalExperiment:
    await fetch(new URL('api/longitudinal-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local longitudinal experiment unavailable');return x.json();});

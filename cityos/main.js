@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -252,6 +252,22 @@ function autonomousPanel(ctx){
      fo.append(d);
     }
     fo.append(disclose('Exact frontier identity and comparison limitations',{frontierId:f.frontierId,citywideId:f.citywideId,limitations:f.limitations}));
+    const multi=section('Ten-program multi-year experiment','Separate weighted, balanced and no-program modeled worlds'),ms=status('Checking city-wide annual state and budget chains…'),mo=el('div');multi.append(ms,mo);citywide.append(multi);
+    loadCitywideTrajectory(context(ctx),v,f).then(t=>{
+     if(!active(ctx))return;
+     const count=t.transitionParameters.periods;
+     const worldLabels={realistic_weighted:'Municipal constraints · weighted',realistic_balanced:'Municipal constraints · balanced',integrated_weighted:'Integrated capacity · weighted',integrated_balanced:'Integrated capacity · balanced',no_additional_program:'No additional program'};
+     ms.textContent='Ten-program trajectories: '+count+' annual periods verified';
+     mo.append(note('Each active world reoptimizes its own synthetic opening state. Annual workloads and budgets renew only according to the declared assumptions. No actual outcome, current finances or measured geographic equity is inferred.'),
+      table(['Scenario','Supported housing completions','Housing workload remaining','Final modeled on-time equivalents','Facility cohort remaining','Allocated synthetic capacity'],Object.entries(worldLabels).map(([k,name])=>{const x=t.worlds[k].horizonSummaries.at(-1);return [name,num(x.completed.planning),num(x.closingState.core.housingEligible),num(x.closingState.core.transitOnTime)+' / '+num(t.baseline.coreProfile.mobility.observations),num(x.closingState.core.facilityRemaining),money(x.allocatedCents)];})));
+     for(const [k,label] of Object.entries(worldLabels)){
+      const w=t.worlds[k],x=w.horizonSummaries.at(-1),detail=el('details');detail.append(el('summary',label+' · program outcomes'));
+      detail.append(table(['Program','Cumulative modeled output','Remaining modeled need / stock'],v.programDomains.map(d=>[labels[d],num(x.completed[d])+' '+(v.worlds.realistic.selected?.find(row=>row.domain===d)?.unit??'modeled units'),d==='works'?num(x.closingState.core.facilityRemaining):d==='mobility'?num(Math.max(0,Math.ceil(v.coreProfile.mobility.targetBasisPoints*v.coreProfile.mobility.observations/10000)-x.closingState.core.transitOnTime)):d==='planning'?num(x.closingState.core.housingEligible):num(x.closingState.supplemental[d])])),
+       table(['Modeled period','Housing completions','Housing workload remaining','On-time equivalents','Allocated capacity'],w.periods.map(p=>[p.startInclusive+' to '+p.endExclusive,num(p.programs.planning.completed),num(p.closingState.core.housingEligible),num(p.closingState.core.transitOnTime),money(p.budget.allocatedCents)])),
+       disclose('Period hashes and exact program/resource assumptions',{head:w.head,periods:w.periods}));mo.append(detail);
+     }
+     mo.append(disclose('Exact city-wide trajectory identity and transition assumptions',{trajectoryId:t.trajectoryId,frontierId:t.frontierId,parameters:t.transitionParameters,limitations:t.limitations}));
+    }).catch(()=>{if(active(ctx)){ms.textContent='Ten-program trajectories unavailable.';mo.append(note('No future modeled outcomes inferred.'));}});
    }).catch(()=>{if(active(ctx)){fs.textContent='Balanced policy comparison unavailable.';fo.append(note('No new policy trade-off is inferred.'));}});
   }).catch(()=>{if(active(ctx)){cs.textContent='City-wide experiment unavailable.';co.append(note('No city-wide outcome is inferred when verification fails.'));}});
   const trajectory=section('Multi-year simulated city','Adaptive policy, fixed policy and no-program comparator'),ts=status('Checking exact longitudinal trajectories…'),to=el('div');trajectory.append(ts,to);s.append(trajectory);
