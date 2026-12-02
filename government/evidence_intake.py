@@ -11,7 +11,7 @@ import os
 import re
 import stat
 from pathlib import Path
-from government import source_admission, evidence_recovery, fiscal_reconciliation, district_hole_screen, district_time
+from government import source_admission, evidence_recovery, fiscal_reconciliation, district_overlap_screen, district_time
 
 ROOT=Path(__file__).resolve().parents[1]
 VERSION="private-evidence-intake-v1"
@@ -154,11 +154,13 @@ def inspect(path,repo=ROOT):
              metadata["legalOrderSha256"]==hashlib.sha256(order).hexdigest(),"District metadata does not bind supplied artifacts")
         need(metadata["declaredCoordinateFormat"]=="RFC7946","Explicit coordinate format required")
         district_time.version({"geometrySha256":candidate_hash,"metadataSha256":hashlib.sha256(meta_raw).hexdigest(),"effectiveFrom":metadata["effectiveFrom"],"effectiveUntil":metadata["effectiveUntil"],"knownAt":metadata["knownAt"]})
-        structural=district_hole_screen.review(normalized,id_field=text(metadata["idField"],80),name_field=text(metadata["nameField"],80),expected_sha256=candidate_hash)
+        structural=district_overlap_screen.review(normalized,id_field=text(metadata["idField"],80),name_field=text(metadata["nameField"],80),expected_sha256=candidate_hash)
         checks={"classification":structural["classification"],"districtFeatureCount":structural["districtFeatureCount"],"totalVertices":structural["totalVertices"],
                 "simpleRingChecksPassed":structural["simpleRingChecksPassed"],"ringsReviewed":structural["ringsReviewed"],"segmentPairChecks":structural["segmentPairChecks"],
                 "strictHoleScreenPassed":structural["strictHoleScreenPassed"],"polygonsReviewed":structural["polygonsReviewed"],
                 "holesReviewed":structural["holesReviewed"],"crossRingChecks":structural["crossRingChecks"],"crossRingCheckLimit":structural["crossRingCheckLimit"],
+                "strictInteriorOverlapScreenPassed":structural["strictInteriorOverlapScreenPassed"],"polygonPairsReviewed":structural["polygonPairsReviewed"],
+                "overlapChecks":structural["overlapChecks"],"overlapCheckLimit":structural["overlapCheckLimit"],
                 "topologyValidated":False,"legalEffectiveDatesVerified":False,"geographicFitVerified":False,"officialSourceIdentityVerified":False}
         extra={"legalOrderSha256":m["legalOrder"]["sha256"],"metadataSha256":m["metadata"]["sha256"]}
     return {"schemaVersion":VERSION,"classification":"private_local_byte_binding_and_candidate_preflight_only",
