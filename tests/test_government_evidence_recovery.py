@@ -47,9 +47,10 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),9)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),28)
+        self.assertEqual(len(report["laterResearchRestrictions"]),10)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),29)
         self.assertTrue(set(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"])<=set(report["allResearchRestrictionURLs"]))
+        self.assertIn("https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv",report["allResearchRestrictionURLs"])
         doc,_=r.read(ROOT,"retained-later-access-observations.json")
         doc["observations"][0]["retryAllowed"]=True
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(doc)

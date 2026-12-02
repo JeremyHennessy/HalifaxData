@@ -100,6 +100,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "statcan-qrs-halifax-chart-csv",
+      "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "PR114 comment 7352587626; CSV renderer unavailable; no original bytes.",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

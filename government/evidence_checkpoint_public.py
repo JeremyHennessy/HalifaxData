@@ -10,11 +10,13 @@ from government import city_state as state, population_evidence, evidence_checkp
 VERSION="public-evidence-checkpoint-history-v1"
 CLASSIFICATION="archived_evidence_checkins_not_live_monitor_or_policy"
 FOLDER="government/evidence/evidence-checkpoints-v1"
-HEAD="80c6d807343de602fb394b76defab317bcb6cc25"
+HEAD="cc22ccce8a27df9cdc679ae9f304ccd3a7f5cf92"
 PINS={
     "scope.json":("9d1be00bd0cc0e66c2fb163a88881a38e0678da0",346),
     "receipts/000001.json":("91ca32fec008a7a873c6296b2c4d20b95d4e137c",2521),
     "receipts/000002.json":("d9fdef94c1d560560444f62208ab4f630b6f200b",2652),
+    "receipts/000003.json":("2dc39bfc7f72cf05b6889ab0fe0185d0c06445fd",2652),
+    "receipts/000004.json":("494b6e54ceda6077dd8cfb8f9d5d413ec2c1f3c5",2905),
 }
 def need(ok,msg):state.require(ok,msg)
 

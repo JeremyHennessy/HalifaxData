@@ -24,7 +24,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertNotIn("facts",c)
         self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
-        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],9)
+        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],10)
 
     def test_next_day_cutoff_does_not_create_evidence(self):
         tomorrow=journal.checkpoint(state.ROOT,"2026-12-03T00:00:00+00:00")
@@ -50,8 +50,12 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),2)
-        self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION for x in rows))
+        self.assertEqual(len(rows),4)
+        self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION for x in rows[:3]))
+        self.assertEqual(rows[3]["body"]["schemaVersion"],journal.VERSION_V2)
+        self.assertTrue(rows[3]["body"]["changes"]["retainedEvidence"])
+        self.assertTrue(rows[3]["body"]["changes"]["sourceStatus"])
+        rows=rows[:3]
         self.assertEqual(rows[-1]["body"]["workflowEvent"],"push")
         v2=self.receipt(run="123456790",previous=rows[-1])
         self.assertEqual(v2["body"]["schemaVersion"],journal.VERSION_V2)
