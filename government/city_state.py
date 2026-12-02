@@ -295,6 +295,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="qualified-boc-overnight-context-v1":
         from government import boc_overnight_evidence
         return boc_overnight_evidence.extension(wrapper,root=root)
+    if version=="evidence-cycle-v1":
+        from government import evidence_cycle
+        return evidence_cycle.rebuild(wrapper,p,root=root)
     if version=="evidence-operating-agenda-v1":
         from government import operating_agenda
         return operating_agenda.extension(wrapper,population_attempt_id=a["populationAttemptId"],include_boc=a["includeBoc"],
@@ -338,6 +341,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="autonomous-simulation-decision-v1":
                 from government import autonomous_simulation
                 autonomous_simulation.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="evidence-cycle-v1":
+                from government import evidence_cycle
+                evidence_cycle.require_prior_records(p,proposals)
             proposals[rid]=obj
         prior=event;known.append({"seq":seq,"kind":kind,"id":rid})
     return {"recordCount":len(known),"head":prior,"records":known,"classification":"local_tamper_evident_not_externally_anchored"}
@@ -368,6 +374,10 @@ def append(db,kind,obj,*,root=ROOT):
                 if p["schemaVersion"]=="autonomous-simulation-decision-v1":
                     from government import autonomous_simulation
                     autonomous_simulation.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="evidence-cycle-v1":
+                from government import evidence_cycle
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
+                evidence_cycle.require_prior_records(p,prior_proposals)
         existing=db.execute("SELECT kind,body FROM records WHERE record_id=?",(obj["id"],)).fetchone()
         body=canonical(obj).decode()
         if existing:
