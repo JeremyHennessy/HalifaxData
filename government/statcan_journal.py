@@ -166,6 +166,22 @@ def run(root,p,source_commit,*,fetch=source.request,clock=now):
             "httpStatus":http,"failureType":error,"observations":len(capture["observations"]) if capture else 0,
             "modelAdmissionAllowed":False,"publicationAllowed":False}
 
+def apply_with_retained_hold(root,p,source_commit):
+    """Operational entry only: distinct product IDs cannot clear a shared URL hold."""
+    from government import operational_source_status as operations, statcan_labour as labour
+    held=operations.hold(root)
+    require(held["status"]=="held" and held["retryAllowed"] is False,
+            "Retained labour hold requires separate reconciliation")
+    shared=sorted({source.BASE+m for m in source.METHODS} &
+                  {labour.BASE+m for m in held["requestMethods"]})
+    if shared:
+        return {"status":"blocked_shared_endpoint_hold","sourceRequests":0,
+                "journalHead":tip(root),"heldSourceId":held["sourceId"],
+                "heldJournalHead":held["journalHead"],"sharedURLs":shared,
+                "actualPublisherDenialEstablished":False,
+                "modelAdmissionAllowed":False,"publicationAllowed":False}
+    return run(root,p,source_commit)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--check",action="store_true");parser.add_argument("--apply",action="store_true");parser.add_argument("--expect")
     a=parser.parse_args();require(a.check!=a.apply,"Select check or apply")
@@ -178,7 +194,7 @@ def main():
     require(git(root,"remote","get-url","origin").decode().strip() in
             ("https://github.com/JeremyHennessy/HalifaxData","https://github.com/JeremyHennessy/HalifaxData.git")
             and git(root,"status","--porcelain","--untracked-files=normal")==b"","Exact clean repository required")
-    result=run(root,p,commit)
+    result=apply_with_retained_hold(root,p,commit)
     print(json.dumps(result,sort_keys=True))
     if result["status"]=="held":raise SystemExit(2)
 
