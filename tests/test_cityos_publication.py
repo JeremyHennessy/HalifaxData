@@ -65,6 +65,15 @@ class WorkbenchPublication(unittest.TestCase):
         operations=c["sourceOperations"]
         self.assertEqual(operations["inventory"]["originalReferences"],139)
         self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])
+        self.assertEqual(len(operations["qualifiedSources"]),2)
+        macro=operations["qualifiedSources"][1]
+        self.assertEqual((macro["series"],macro["geography"],macro["observationsAdmitted"]),("V39079","Canada",258))
+        self.assertEqual(len(macro["observations"]),258)
+        self.assertEqual(macro["firstObservation"]["ratePercentAsReported"],"3.25")
+        self.assertEqual(macro["lastObservation"]["ratePercentAsReported"],"2.25")
+        self.assertIsNone(macro["municipalBorrowingRate"])
+        self.assertFalse(macro["recurringCollectionAuthorized"])
+        self.assertFalse(macro["predictiveModelAdmissionAllowed"])
         self.assertEqual(len(operations["heldSources"]),2)
         climate=operations["heldSources"][1]
         self.assertEqual(climate["status"],"held");self.assertEqual(climate["observationsAdmitted"],0)
