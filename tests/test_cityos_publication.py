@@ -85,7 +85,8 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertIsNone(macro["municipalBorrowingRate"])
         self.assertFalse(macro["recurringCollectionAuthorized"])
         self.assertFalse(macro["predictiveModelAdmissionAllowed"])
-        self.assertEqual(len(operations["heldSources"]),3)
+        self.assertEqual(len(operations["heldSources"]),4)
+        self.assertEqual(operations["heldSources"][3]["failureCode"],"transport_error")
         self.assertEqual(operations["heldSources"][2]["httpStatus"],403)
         self.assertFalse(operations["heldSources"][2]["downloadAttempted"])
         climate=operations["heldSources"][1]
