@@ -683,7 +683,7 @@ function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
  scopeNote.textContent=['briefing','services','money','delivery'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
 }
-sharedPerspective.addEventListener('change',()=>{try{sessionStorage.setItem('cityos-perspective-v1',sharedPerspective.value);}catch{}updatePerspective((location.hash.replace(/^#\\/?/,'')||'briefing').split(/[/?]/)[0]);});
+sharedPerspective.addEventListener('change',()=>{try{sessionStorage.setItem('cityos-perspective-v1',sharedPerspective.value);}catch{}updatePerspective((location.hash.replace(/^#\/?/,'')||'briefing').split(/[/?]/)[0]);});
 $('cutoff').addEventListener('change',render);
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('workspace').focus();});
 window.addEventListener('hashchange',()=>{render();$('workspace').focus();window.scrollTo(0,0);});
