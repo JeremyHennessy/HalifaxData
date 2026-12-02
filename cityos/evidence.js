@@ -125,6 +125,16 @@ export async function loadPopulationBenchmark(opts,population){
  check(t.tuningFoldCount===2&&h.observedEstimatePersons===population.latestEstimate.persons&&h.persistenceAbsoluteError===Math.abs(h.persistencePrediction-h.observedEstimatePersons)&&h.challengerAbsoluteError===Math.abs(h.challengerPrediction-h.observedEstimatePersons)&&t.selectedBenchmark===(h.challengerStrictlyBeatsPersistence?t.tunedMethod:'persistence'),'Population benchmark holdout mismatch');
  return r;
 }
+export async function loadLabourHold(opts){
+ const r=isStatic()?(await publishedContext()).labourHold:
+   await fetch(new URL('api/labour-hold',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Labour hold unavailable');return x.json();});
+ check(r?.schemaVersion==='public-source-hold-status-v1'&&r.classification==='retained_operational_hold_not_source_observations'&&r.table==='14-10-0459-01'&&r.availableByDate<=opts.cutoff&&r.status==='held','Held source identity or cutoff mismatch');
+ check(r.retryAllowed===false&&r.requestsMade===1&&r.admittedObservations===0&&r.rawResponseRetained===false&&r.preciseCauseEstablished===false&&r.publisherHttpStatus===null&&r.hrmUnemploymentRate===null&&r.districtUnemploymentRate===null&&r.modelAdmissionAllowed===false&&r.realWorldActionAllowed===false&&r.sourceJournalReplayPassed===true&&r.originalJournalBytesVerified===true&&r.isLiveJobMonitor===false,'Held source boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {statusId,...body}=r,s=canonical(body);
+ check(/^[\x00-\x7f]*$/.test(s)&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))===statusId,'Held source hash mismatch');
+ return r;
+}
 export async function loadAutonomousExperiment(opts){
  const r=isStatic()?(await publishedContext()).autonomousExperiment:
    await fetch(new URL('api/autonomous-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local autonomous experiment unavailable');return x.json();});

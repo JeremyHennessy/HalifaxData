@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory
+from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, source_status
 import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
@@ -109,6 +109,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200,citywide_trajectory.public_projection(ROOT))
             except (ValueError,TypeError,KeyError,OverflowError,OSError):
                 self.send_json(503,{"error":"Citywide trajectories unavailable"})
+            return
+        if self.path=="/cityos/api/labour-hold":
+            try:
+                self.send_json(200,source_status.public_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError):
+                self.send_json(503,{"error":"Retained labour hold unavailable"})
             return
         if self.path=="/cityos/api/capabilities":
             self.send_json(200,{"mode":"local_read_only","cycleAvailable":True,"historyAvailable":getattr(self.server,"simulation_history",None) is not None,"realWorldActionAllowed":False,"persisted":False});return
