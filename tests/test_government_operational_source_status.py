@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from government import operational_source_status as o, city_state as state, population_evidence as pop, eccc_climate_hold as climate
+from government import operational_source_status as o, city_state as state, population_evidence as pop, eccc_climate_hold as climate, census_housing_hold as census
 
 class OperationalSourceStatus(unittest.TestCase):
     def test_actual_held_and_qualified_checkpoint_identity(self):
@@ -30,7 +30,7 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertTrue(all(not row["sourceRequestsAuthorized"] for group in r["dependencyBacklog"] for row in group["references"]))
 
     def test_exact_eccc_hold_and_cutoff_metadata(self):
-        r=o.report();self.assertEqual(len(r["heldSources"]),2)
+        r=o.report();self.assertEqual(len(r["heldSources"]),3)
         h=r["heldSources"][1];self.assertEqual(h,climate.hold())
         self.assertEqual(h["journalHead"],"558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4")
         self.assertEqual(h["httpStatus"],200);self.assertEqual(h["rawResponseBytesAsRecorded"],351878)
@@ -40,6 +40,21 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertEqual(h["availableByDate"],"2026-12-02")
         self.assertEqual(r["latestCheckpointAvailableByDate"],max(x["availableByDate"] for x in r["heldSources"]+r["qualifiedSources"]))
         self.assertEqual(r["availableByDate"],max(r["heldSources"][0]["availableByDate"],r["qualifiedSources"][0]["availableByDate"]))
+
+    def test_exact_census_hold_and_tamper_refusal(self):
+        import shutil
+        h=census.hold()
+        self.assertEqual(o.report()["heldSources"][2],h)
+        self.assertEqual(h["httpStatus"],403);self.assertEqual(h["sourceRequests"],1)
+        self.assertEqual(h["observationsAdmitted"],0);self.assertFalse(h["downloadAttempted"])
+        self.assertFalse(h["retryAllowed"]);self.assertFalse(h["preciseCauseEstablished"])
+        self.assertEqual(h["availableByDate"],"2026-12-02")
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);target=root/census.FOLDER
+            shutil.copytree(state.ROOT/census.FOLDER,target)
+            self.assertEqual(census.hold(root),h)
+            p=target/"attempts/000001/outcome.json";p.write_bytes(p.read_bytes()+b" ")
+            with self.assertRaisesRegex(ValueError,"byte identity mismatch"):census.hold(root)
 
     def test_eccc_hold_archive_tamper_refused(self):
         import shutil
