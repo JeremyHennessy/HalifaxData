@@ -1,6 +1,7 @@
 """No network source requests: test exact retained evidence and journal invariants."""
 import copy
 import unittest
+from unittest.mock import patch
 from government import city_state as state, evidence_checkpoint_journal as journal
 
 class EvidenceCheckpointJournalTests(unittest.TestCase):
@@ -25,6 +26,29 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
         self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],10)
+
+    def test_housing_programme_changes_checkpoint_not_source_or_policy(self):
+        old=state.snapshot(state.ROOT,"2026-12-01")
+        self.assertEqual(journal.housing_components(state.ROOT,old),{})
+        a=journal.housing_components(state.ROOT,state.snapshot(state.ROOT,"2026-12-02"))
+        b=journal.housing_components(state.ROOT,state.snapshot(state.ROOT,"2026-12-03"))
+        self.assertEqual(a,b)
+        self.assertEqual(len(a),7)
+        self.assertEqual(sum(k.startswith("housing-spa:fact:") for k in a),6)
+        self.assertIn("housing-spa:context",a)
+        self.assertTrue(any(k.endswith(":underway_or_complete") for k in a))
+        with patch.object(journal,"housing_components",return_value={}):
+            prior=journal.checkpoint(state.ROOT,self.now)
+        self.assertEqual(self.checkpoint["evidenceComponentCount"],prior["evidenceComponentCount"]+7)
+        self.assertNotEqual(self.checkpoint["evidenceIdentity"],prior["evidenceIdentity"])
+        for key in ("reportedContextIdentity","reportedEntityCount","reportedFactCount","agendaIdentity","sourceStatusIdentity"):
+            self.assertEqual(self.checkpoint[key],prior[key])
+        before=self.receipt(checkpoint=prior)
+        after=self.receipt(run="123456790",previous=before)
+        self.assertEqual(after["body"]["status"],"retained_evidence_changed")
+        self.assertEqual(after["body"]["changes"],{"retainedEvidence":True,"agenda":False,"sourceStatus":False})
+        self.assertFalse(after["body"]["simulatedDecisionAdopted"])
+        self.assertEqual(after["body"]["observationsAdmittedDuringCheck"],0)
 
     def test_next_day_cutoff_does_not_create_evidence(self):
         tomorrow=journal.checkpoint(state.ROOT,"2026-12-03T00:00:00+00:00")

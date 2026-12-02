@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context
+from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context
 from government.simulation_receipts import git
 from government.statcan_journal import timestamp
 
@@ -35,6 +35,22 @@ def need(ok,msg):state.require(ok,msg)
 def encode(x):return state.canonical(x)+b"\n"
 def digest(x):return state.identity(x)
 
+def housing_components(root, wrapper):
+    """Hash the admitted housing facts and their stable source/limits, not the cutoff wrapper."""
+    if state.verify_snapshot(wrapper)["cutoff"] < housing_spa_context.KNOWN:
+        return {}
+    p=housing_spa_context.extension(wrapper,root=root)["proposal"]
+    context={k:p[k] for k in ("classification","entityId","authorityPerimeter","geography","publisher","source",
+                              "combinedStageReporting","currentHousingStock","currentHousingNeed","completedUnitsAlone",
+                              "modelAdmissionAllowed","collectionAuthorized","realWorldActionAllowed","limitations")}
+    result={"housing-spa:context":digest(context)}
+    for fact in p["facts"]:
+        key="housing-spa:fact:"+fact["id"]
+        need(key not in result,"Duplicate housing fact component")
+        result[key]=digest(fact)
+    need(len(result)==p["factCount"]+1,"Housing checkpoint component count mismatch")
+    return result
+
 def checkpoint(root, observed_at):
     """Reuse frozen evidence and agenda components, not a second city model."""
     observed=timestamp(observed_at);cutoff=observed.date().isoformat()
@@ -50,6 +66,9 @@ def checkpoint(root, observed_at):
             identity="reported:"+key+":"+row["id"]
             need(identity not in facts,"Duplicate reported context component")
             facts[identity]=digest(row)
+    for key,value in housing_components(root,wrapper).items():
+        need(key not in facts,"Duplicate housing checkpoint component")
+        facts[key]=value
     report=operational_source_status.report(root)
     need(report["sourceRequestsDuringReport"]==0 and report["unrestrictedCollectionAuthorized"] is False
          and report["realWorldActionAllowed"] is False and report["actualLedgerPostings"]==[],
