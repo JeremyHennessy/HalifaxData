@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -302,8 +302,37 @@ function autonomousPanel(ctx){
  }).catch(()=>{if(active(ctx)){st.textContent='Autonomous experiment unavailable at this evidence cutoff.';out.append(note('No simulated decision or outcome is shown when the evidence or model check fails.'));}});
  return s;
 }
+function executedWorldPanel(ctx){
+ const s=section('Executed government history','Retained three-period experiment · read-only'),st=status('Checking the executed archive and predecessor states…'),out=el('div');s.append(st,out);
+ loadOperatingWorld(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  st.textContent='Executed government history: 3 linked periods verified';
+  const picker=select('operating-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));picker.value=String(r.periods.at(-1).period);
+  const detail=el('div');detail.id='operating-period-detail';
+  const names={works:'Infrastructure',mobility:'Mobility',planning:'Housing',economy:'Economy',safety:'Preparedness',wellbeing:'Wellbeing',environment:'Environment',water:'Utility coordination',culture:'Culture',procurement:'Procurement'};
+  const renderPeriod=()=>{
+   const p=r.periods.find(x=>String(x.period)===picker.value),a=p.openingState.core,b=p.closingState.core,k=p.programs;
+   detail.replaceChildren(el('h3','Simulated period '+p.period),tag('Retained synthetic decision','simulation'),
+    el('p','Decision: '+p.decision.status.replaceAll('_',' ')+' · balanced max-min · reassess '+p.reassessAtSimulatedDate),
+    table(['Modeled state','Prior closing','Opening','Closing'],[['Assessment cohort remaining',p.priorClosingState.core.facilityRemaining,a.facilityRemaining,b.facilityRemaining],['Eligible housing workload',p.priorClosingState.core.housingEligible,a.housingEligible,b.housingEligible],['On-time equivalent observations',p.priorClosingState.core.transitOnTime,a.transitOnTime,b.transitOnTime]]),
+    table(['Synthetic allocation','CAD'],[['Annual envelope',money(p.simulatedBudget.annualEnvelopeCents)],['Reserved',money(p.simulatedBudget.reservedCents)],['Allocated',money(p.simulatedBudget.allocatedCents)],['Reserved but unallocated',money(p.simulatedBudget.unallocatedReservedCents)],['Unassigned',money(p.simulatedBudget.unassignedCents)]]),
+    table(['Program','Synthetic output','Modeled completion','Allocated CAD'],Object.entries(names).map(([d,n])=>[n,k[d].unit,num(k[d].completed),money(k[d].allocatedCents)])),
+    table(['Rule','Selected','Housing support completions','Minimum program attainment','Allocated CAD'],[['balanced','Balanced max-min'],['weighted','Weighted attainment'],['no_program','No additional program']].map(([id,n])=>{const v=p.alternatives[id];return [n,v.selected?'Yes':'No',num(v.housingCompletions),v.minimumPositiveNeedAttainmentBp===null?'Not applicable':num(v.minimumPositiveNeedAttainmentBp/100)+'%',money(v.allocatedCents)];})),
+    table(['Shared resource','Demand','Capacity'],Object.entries(p.resources).map(([id,v])=>[id.replaceAll('_',' '),num(v.demand),num(v.capacity)])),
+    note('Actual housing need, financial position and district geometry remain unknown. The recorded allocations and completion counts are hypothetical only; program units must not be combined into a total.'),
+    disclose('Exact decision, predecessor and evidence identifiers',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,snapshotId:p.snapshotId,agendaId:p.agendaId,contextIds:p.contextIds,censusHoldJournalHead:p.censusHoldJournalHead,evidenceCoverage:p.evidenceCoverage,audit:p.audit}),
+    disclose('Assumptions, alternative evidence and simulated ledger',{configuration:r.registeredAssumptions,exogenousChanges:p.exogenousChanges,alternatives:p.alternatives,ledger:p.simulatedLedger,limitations:p.limitations}));
+  };
+  picker.addEventListener('change',renderPeriod);
+  out.append(note('This campaign was actually executed on '+r.availableByDate+' using a temporary private SQLite history. Three annual periods are simulated dates, not elapsed years. The archived decisions are replay-verified; no recurring scheduler or hosted private database is established.'),
+   table(['Period','Allocated CAD','Housing support completions','Remaining housing workload'],r.periods.map(p=>[num(p.period),money(p.simulatedBudget.allocatedCents),num(p.programs.planning.completed),num(p.closingState.core.housingEligible)])),
+   field('Inspect executed period',picker),detail,disclose('Execution receipt and verification boundary',{...r.execution,archiveCommit:r.archiveCommit,manifestSha256:r.manifestSha256,projectionId:r.projectionId,limitations:r.limitations}));
+  renderPeriod();
+ }).catch(()=>{if(active(ctx)){st.textContent='Executed government history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No executed results inferred.'));}});
+ return s;
+}
 async function policy(ctx){
- root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),autonomousPanel(ctx));
+ root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),executedWorldPanel(ctx),autonomousPanel(ctx));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
  const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(s);
  let n=null;
