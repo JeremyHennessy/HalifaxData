@@ -110,12 +110,59 @@ def vendor_projection(raw,source_hash):
             "identityCrosswalkVerified":False,"contractJoinVerified":False,"sourcePaymentStageVerified":False,
             "organizationOnlyPrivacyVerified":False,"paymentPopulationComplete":False,"amountAggregationAllowed":False}
 
+def housing_projection(raw,source_hash,received_on):
+    """One aggregate series, never a linked project or dwelling cohort."""
+    doc=parse(raw)
+    keys(doc,("schemaVersion","sourceArtifactSha256","geographyKind","geographyId",
+              "geographyVintage","measure","unit","definitionLocator","adjustment",
+              "methodologyVintage","observations"))
+    need(doc["schemaVersion"]=="housing-aggregate-candidate-v1" and
+         doc["sourceArtifactSha256"]==source_hash,"Housing candidate not bound to supplied source bytes")
+    need(doc["geographyKind"] in ("hrm_municipality","halifax_cma"),
+         "Separate municipal or metropolitan geography required")
+    for k in ("geographyId","geographyVintage","definitionLocator","methodologyVintage"):
+        text(doc[k],250)
+    measures={"issued_permits":"permits","authorized_dwellings":"dwelling_units",
+              "housing_starts":"dwelling_units","housing_completions":"dwelling_units"}
+    need(type(doc["measure"]) is str and doc["measure"] in measures and
+         measures[doc["measure"]]==doc["unit"],"Housing measure and unit mismatch")
+    need(doc["adjustment"] in ("unadjusted","seasonally_adjusted"),"Explicit adjustment required")
+    received=district_time.day(received_on)
+    rows=doc["observations"]
+    need(type(rows) is list and 0<len(rows)<=1200,"Bounded nonempty housing series required")
+    previous_end=None
+    known=missing=zero=0
+    for row in rows:
+        keys(row,("periodStart","periodEndExclusive","knownAt","count","sourceFlag","sourceLocator"))
+        start=district_time.day(row["periodStart"])
+        end=district_time.day(row["periodEndExclusive"])
+        available=district_time.day(row["knownAt"])
+        need(1<=(end-start).days<=366 and end<=available<=received,
+             "Invalid housing period or evidence availability")
+        need(previous_end is None or previous_end<=start,"Housing periods overlap or are unordered")
+        previous_end=end
+        count=row["count"]
+        need(count is None or type(count) is int and 0<=count<=10**9,
+             "Nonnegative integer housing count or null required")
+        text(row["sourceFlag"],80)
+        text(row["sourceLocator"],250)
+        if count is None:missing+=1
+        else:
+            known+=1;zero+=count==0
+    return {"classification":"unadmitted_aggregate_housing_structure_only",
+            "geographyKind":doc["geographyKind"],"measure":doc["measure"],"unit":doc["unit"],
+            "candidateRows":len(rows),"reportedCountRows":known,"missingCountRows":missing,
+            "zeroCountRows":zero,"sourceDefinitionVerified":False,"geographyIdentityVerified":False,
+            "revisionHistoryVerified":False,"sourceFlagsInterpreted":False,
+            "populationComplete":False,"cohortLinkageVerified":False,"aggregationAllowed":False,
+            "forecastAllowed":False}
+
 def inspect(path,repo=ROOT):
     root=directory(path,repo)
     raw_manifest=read_file(root,"intake.json",MAX_MANIFEST)
     m=parse(raw_manifest)
     keys(m,("schemaVersion","kind","referenceId","sourceURL","providedBy","receivedOn","sourceArtifact","normalizedCandidate","legalOrder","metadata"))
-    need(m["schemaVersion"]==VERSION and m["kind"] in ("finance","district","vendor_disbursements"),"Unknown intake kind")
+    need(m["schemaVersion"]==VERSION and m["kind"] in ("finance","district","vendor_disbursements","housing_aggregate"),"Unknown intake kind")
     text(m["providedBy"],200);district_time.day(m["receivedOn"])
     url=text(m["sourceURL"],2048)
     # Unregistered candidate URLs are recorded as unqualified, never fetched.
@@ -145,6 +192,8 @@ def inspect(path,repo=ROOT):
                 "sourceScopeVerified":False,"accountingStageVerified":False,"monetaryScaleVerified":False}
     elif m["kind"]=="vendor_disbursements":
         checks=vendor_projection(normalized,source_hash)
+    elif m["kind"]=="housing_aggregate":
+        checks=housing_projection(normalized,source_hash,m["receivedOn"])
     else:
         order=load_descriptor(root,m["legalOrder"],MAX_RAW)
         meta_raw=load_descriptor(root,m["metadata"],MAX_MANIFEST)
