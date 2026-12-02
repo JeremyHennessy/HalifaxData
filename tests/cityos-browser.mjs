@@ -12,6 +12,7 @@ export async function cityosJourneys(browser,out,report){
   for(const width of [360,768,1440]){
    const page=await open(width);await page.locator('#command-perspective').selectOption('compare');assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);
    await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   const developments=page.locator('#command-evidence-developments');assert.match(await developments.innerText(),/Latest archived check-in #7/);assert.match(await developments.innerText(),/694 → 701/);assert.match(await developments.innerText(),/New source requests\s+0/);assert.match(await developments.innerText(),/New observations admitted\s+0/);assert.match(await developments.innerText(),/0 archived schedule-triggered check-in/);
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);await page.locator('#agenda-tier').selectOption('all');
    await page.getByText('Executed hypothetical government',{exact:true}).waitFor();
    const command=await page.locator('#command-execution').innerText();

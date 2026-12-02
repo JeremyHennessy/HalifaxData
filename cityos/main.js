@@ -114,9 +114,30 @@ async function commandOverview(ctx){
  };
  picker.addEventListener('change',render,{signal:ctx.signal});render();
 }
+async function recentEvidenceDevelopments(ctx){
+ const host=section('Recent evidence developments','Latest retained operating receipts, not a live incident feed');host.id='command-evidence-developments';root.append(host);
+ try{
+  const h=await loadEvidenceCheckins(context(ctx));if(!active(ctx))return;
+  const latest=h.records.at(-1);
+  if(!latest){host.append(note('No archived evidence check-ins available at selected cutoff.'));return;}
+  const b=latest.body;
+  const labels={initial_retained_evidence_checkpoint:'Initial evidence checkpoint',retained_evidence_changed:'Retained evidence changed',source_or_agenda_changed:'Source status or agenda changed',no_change_in_retained_evidence_or_source_status:'No retained evidence or source status change'};
+  host.append(el('h3',labels[b.status]),el('p','Latest archived check-in #'+num(b.sequence)+' · '+b.observedAt+' · '+b.workflowEvent+' trigger'),
+   table(['Recorded activity','Result'],[['New source requests',num(b.sourceRequestsDuringCheck)],['New observations admitted',num(b.observationsAdmittedDuringCheck)],['Policy adoption','None']]));
+  const changed=h.records.slice().reverse().find(r=>r.body.changes&&Object.values(r.body.changes).some(Boolean));
+  if(changed){
+   const c=changed.body,prior=h.records.find(r=>r.receiptId===c.previousReceiptId);
+   host.append(el('h3','Latest recorded material change · #'+num(c.sequence)),el('p',c.observedAt),
+    table(['Evidence dimension','Change'],[['Retained evidence',c.changes.retainedEvidence?'Changed':'Unchanged'],['Source status',c.changes.sourceStatus?'Changed':'Unchanged'],['Evidence agenda',c.changes.agenda?'Changed':'Unchanged']]));
+   if(prior&&c.changes.retainedEvidence)host.append(el('p','Retained evidence components: '+num(prior.body.checkpoint.evidenceComponentCount)+' → '+num(c.checkpoint.evidenceComponentCount)+'.'));
+  }else host.append(el('p','No change after the initial checkpoint is recorded at this cutoff.'));
+  host.append(note('This is archived evidence processing, not newly collected city observations, actual municipal developments or government policy implementation. '+num(h.scheduledCount)+' archived schedule-triggered check-in(s).'),link('Inspect operating receipt history','assurance'));
+ }catch{if(active(ctx))host.append(note('Archived evidence developments unavailable or verification failed.'));}
+}
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
+ await recentEvidenceDevelopments(ctx);if(!active(ctx))return;
  const operation=section('Government operating agenda','Ranked evidence dependencies, not current crisis severity');root.append(operation);
  try{
   const a=await loadOperatingAgenda(context(ctx));if(!active(ctx))return;
