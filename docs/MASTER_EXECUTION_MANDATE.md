@@ -2,6 +2,26 @@
 
 Effective owner mandate: December 1, 2026. This is the canonical operational restatement and implementation register for that mandate, not a claim that the full mandate is complete. Preserve the full owner's original conversation specification, November 30 government mandate, December 1 clean-slate reconstruction mandate, and [autonomous-experiment amendment](AUTONOMOUS-EXPERIMENT-MANDATE.md). The latest owner mandate governs conflicts. This document records requirements, gates and exact evidence, and is updated at verified checkpoints.
 
+## Transformation controlling specification — December 2, 2026
+
+The exact [Master Product Transformation, Reconstruction, Engineering and Continuous Operations Mandate](PRODUCT-TRANSFORMATION-MANDATE-2026-12-02.md) now controls. Its Git blob is `4348c15ea01fc797e0e42810862e5b6746067f46`, matched to the owner's original attachment. The earlier owner specifications, existing requirements and historical checkpoints are retained below. Prior visual preservation instructions are superseded only for the authorized product transformation; preserve immutable evidence, source restrictions, scientific findings, functioning capabilities or their verified migrations, and exact rollback checkpoints. Do not infer completion from candidate or release success.
+
+| New mandate priority | Intake status / next executable work |
+|---|---|
+| A — Stabilize and reconstruct | Main/hosted `50207c8e5d75646ee7f8615a0b5c059e5f8bf2f7`, workflow 46947069370, exact hosted browser job 143707094067 passed 39 assertions. PR116 candidate `3e6fbece81426eab450b4d19469a9c8c6d5416ae` passed unit/build but failed resident journeys at line 60: global details count 15 versus 14 after housing provenance was added. Scope directory count to its own container; retain and test housing provenance. |
+| B — Product experience | First candidate introduces a data-backed City Command Centre overview with three local perspective selections; existing evidence, simulated execution and native routes remain accessible. Application-wide perspective state, consolidated information architecture and final visual acceptance remain outstanding. |
+| C — Actual municipal intelligence | Six historical provincial housing programme facts in PR116, not stock or affordability; finances, official geography, housing stock/need, council, assets and transportation gaps remain. No new acquisition in transformation repair. |
+| D — Persistent twin | Existing versioned state and bounded historical entity extensions retained; comprehensive interconnected entities and persistent cross-domain state incomplete. |
+| E — Government operations | Ten synthetic programs/four oversight functions and three retained periods preserved. Actual city-state-dependent cycles, full departmental operations and reassessment incomplete. |
+| F — Treasury, GIS, science | Actual audited baseline, official geometry and empirical validation remain outstanding. |
+| G — Futures | Existing bounded synthetic worlds preserved; persistent alternative strategy histories and defensible comparisons incomplete. |
+| H — Usability | Native investigation and Ask Halifax retained; redesign, search, drilldowns, accessibility, export, visual verification and performance require continuing work. |
+| I — Recurrence | Four retained push-triggered check-ins are not scheduled-operation proof. Demonstrate independent scheduled evidence and government cycles with actual receipts, recovery and verified publication. |
+
+### Transformation architecture decision
+
+Retain existing qualified evidence loaders, hash/provenance gates, Python state engine, immutable receipts, public publication allowlist and verified static deployment pipeline for the first vertical slice. The existing CityOS routes are the current canonical frontend; incrementally replace the presentation rather than stand up a competing production generation. Build shared perspective and temporal context, linked entity views and explicit real/simulated comparison contracts across workspaces. Evaluate persistent backend options only when required within authorized infrastructure, without implying GitHub Pages is a private backend. This is an initial reversible architecture decision, not a final architecture qualification. All subsequent changes require exact candidate CI, artifact/asset checks and actual hosted journeys. Continue all independent mandate work; no completion claimed.
+
 ## Operating rules
 
 - Build a comprehensive autonomous experimental AI government and evolving municipal digital twin of Halifax Regional Municipality, Nova Scotia. The AI mayor, council, CAO, CFO, departments, legal, science and auditor act within a hypothetical simulation. No actual public authority, expenditure, legal action, emergency dispatch or external governmental actions.

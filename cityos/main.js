@@ -71,8 +71,47 @@ function directory(ctx,domain){
  }
  return s;
 }
+async function commandOverview(ctx){
+ const host=section('City conditions and government activity','Select a perspective for this summary');host.id='command-overview';root.append(host);
+ const loading=status('Checking dated city evidence and retained simulated operations…');host.append(loading);
+ const [population,housing,transit,facilities,world]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx))]);
+ if(!active(ctx))return;
+ loading.remove();
+ const pv=population.status==='fulfilled'?population.value.latestEstimate:null;
+ const h=housing.status==='fulfilled'?housing.value.record.proposal.facts.find(f=>f.measure==='units_approved_to_advance'):null;
+ const t=transit.status==='fulfilled'?transit.value.bundle.reliabilityContext.currentYearTarget:null;
+ const f=facilities.status==='fulfilled'?facilities.value.bundle.groups.find(g=>g.id==='never-assessed'):null;
+ const w=world.status==='fulfilled'?world.value:null,p=w?.periods.at(-1),c=p?.closingState.core;
+ const observed=[
+  ['Population',pv?num(pv.persons):'Unknown',pv?'Annual population estimate · '+pv.referenceDate+' · HRM 2021 CSD geography':'Qualified annual estimate unavailable','territory',pv?'Estimated':'Unknown'],
+  ['Housing programme',h?num(h.value):'Unknown',h?'Proposed dwellings approved to advance · '+h.referenceDate+' · not completed housing stock':'Qualified historical programme evidence unavailable','services',h?'Historical':'Unknown'],
+  ['Transit reliability',t?t.actualPercent+'% / '+t.percent+'%':'Unknown',t?'2024/25 reported result / target · not current reliability':'Qualified historical service report unavailable','services',t?'Historical':'Unknown'],
+  ['Municipal finances','Unknown','Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money','Unknown'],
+  ['Public buildings',f?num(f.count):'Unknown',f?'Historical never-assessed cohort · current condition unknown':'Qualified historical audit cohort unavailable','services',f?'Historical':'Unknown']
+ ];
+ const simulated=[
+  ['Government operating period',p?String(p.period)+' / '+w.periods.length:'Unknown',p?'Latest retained simulated period; not elapsed real time':'No retained simulated period available','policy',p?'Simulated':'Unknown'],
+  ['Housing workload remaining',c?num(c.housingEligible):'Unknown','Modeled eligible units; not actual housing need','services',c?'Simulated':'Unknown'],
+  ['Transit service equivalents',c?num(c.transitOnTime)+' / '+num(w.registeredAssumptions.coreProfile.mobility.observations):'Unknown','Modeled on-time equivalents / assumed observations','services',c?'Simulated':'Unknown'],
+  ['Government allocations',p?money(p.simulatedBudget.allocatedCents):'Unknown','Hypothetical allocation; no public funds spent','money',p?'Simulated':'Unknown'],
+  ['Facility assessments remaining',c?num(c.facilityRemaining):'Unknown','Modeled remaining buildings; not actual backlog','services',c?'Simulated':'Unknown']
+ ];
+ const picker=select('command-perspective',[['real','Real Halifax'],['ai','AI Halifax'],['compare','Compare']]);
+ const panel=el('div');panel.id='command-perspective-content';
+ host.append(field('City perspective',picker),panel);
+ const card=([label,value,description,path,classification])=>append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),el('strong',value,'command-value'),el('p',description),link('Explore workspace',path));
+ const group=(title,items)=>append(el('div','','command-group'),el('h3',title),append(el('div','','command-grid'),...items.map(card)));
+ const render=()=>{
+  const mode=picker.value;
+  if(mode==='real')panel.replaceChildren(group('Real Halifax · latest qualified historical evidence',observed));
+  else if(mode==='ai')panel.replaceChildren(group('AI Halifax · retained hypothetical government',simulated));
+  else panel.replaceChildren(note('These measures have different scopes, baselines or accounting periods. They are shown for context only; no numerical difference or policy effect is calculated.'),append(el('div','','command-comparison'),group('Real Halifax',observed),group('AI Halifax',simulated)));
+ };
+ picker.addEventListener('change',render);render();
+}
 async function briefing(ctx){
- root.append(head('Government operations / retained evidence','City brief','Evidence-led work programme, historical signals and policy dependencies. No inferred current conditions.'));
+ root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
+ await commandOverview(ctx);if(!active(ctx))return;
  const operation=section('Government operating agenda','Ranked evidence dependencies, not current crisis severity');root.append(operation);
  try{
   const a=await loadOperatingAgenda(context(ctx));if(!active(ctx))return;
@@ -251,7 +290,7 @@ async function services(ctx){
  if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
  if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
  const operations=section('Department operations','Ten program domains and four oversight functions · retained government history');root.append(operations);
- const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');root.append(dirs);
+ const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');dirs.id='department-responsibility-index';root.append(dirs);
  try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null});if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
 async function experimentalTreasury(ctx){
