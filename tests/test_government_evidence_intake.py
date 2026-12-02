@@ -69,6 +69,8 @@ class PrivateIntake(unittest.TestCase):
             self.assertEqual(r["checks"]["ringsReviewed"],16)
             self.assertTrue(r["checks"]["strictInteriorOverlapScreenPassed"])
             self.assertEqual(r["checks"]["polygonPairsReviewed"],120)
+            self.assertFalse(r["modelAdmissionAllowed"])
+            self.assertEqual(r["sourceRequestsMade"],0)
             self.assertNotIn("Fixture 1",json.dumps(r))
             self.assertFalse(r["checks"]["legalEffectiveDatesVerified"])
             self.assertFalse(r["checks"]["topologyValidated"]);self.assertFalse(r["publicationAllowed"])
@@ -128,6 +130,42 @@ class PrivateIntake(unittest.TestCase):
             self.assertTrue(district_hole_screen.review(blob(n),id_field="id",name_field="name",
                 expected_sha256=m["normalizedCandidate"]["sha256"])["strictHoleScreenPassed"])
             with self.assertRaisesRegex(ValueError,"Positive-area polygon interior overlap"):e.inspect(root)
+
+    def test_district_overlap_preflight_rejects_hash_bound_overlaps(self):
+        from government import district_hole_screen, district_overlap_screen
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"district")
+            def bind():
+                m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+                metadata=json.loads((root/"metadata.json").read_bytes())
+                metadata["geometrySha256"]=m["normalizedCandidate"]["sha256"]
+                m["metadata"]=put(root,"metadata.json",blob(metadata))
+                put(root,"intake.json",blob(m))
+            # The two original polygons are disjoint. Shared edge is permitted.
+            n["features"][1]["geometry"]["coordinates"]=[[[1.5,40],[2,40],[2,40.5],[1.5,40.5],[1.5,40]]]
+            bind()
+            r=e.inspect(root)
+            self.assertTrue(r["checks"]["strictInteriorOverlapScreenPassed"])
+            self.assertFalse(r["checks"]["topologyValidated"])
+            self.assertFalse(r["publicationAllowed"])
+            self.assertNotIn("Fixture 1",json.dumps(r))
+            # Bound exhaustion cannot yield a partial pass, even for disjoint inputs.
+            with patch.object(district_overlap_screen,"MAX_OVERLAP_CHECKS",1):
+                with self.assertRaisesRegex(ValueError,"exceeds bound"):e.inspect(root)
+            # Positive-area overlap passes the preceding hole-only gate.
+            n["features"][1]["geometry"]["coordinates"]=[[[1.25,40],[2,40],[2,40.5],[1.25,40.5],[1.25,40]]]
+            bind()
+            self.assertTrue(district_hole_screen.review(blob(n),id_field="id",name_field="name",
+                expected_sha256=m["normalizedCandidate"]["sha256"])["strictHoleScreenPassed"])
+            with self.assertRaisesRegex(ValueError,"Positive-area"):e.inspect(root)
+            # Parts belonging to one district must also have disjoint interiors.
+            n["features"][1]["geometry"]["coordinates"]=[[[2,40],[2.5,40],[2.5,40.5],[2,40.5],[2,40]]]
+            first=n["features"][0]["geometry"]["coordinates"]
+            second=[[[1.25,40],[1.75,40],[1.75,40.5],[1.25,40.5],[1.25,40]]]
+            n["features"][0]["geometry"]={"type":"MultiPolygon","coordinates":[first,second]}
+            bind()
+            with self.assertRaisesRegex(ValueError,"Positive-area"):e.inspect(root)
 
     def test_path_escape_and_repository_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
