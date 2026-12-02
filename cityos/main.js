@@ -28,7 +28,7 @@ function field(label,input){const d=el('div','','field'),l=el('label',label);l.h
 function input(id,type,value='',max){const n=el('input');n.id=id;n.type=type;n.value=value;if(max!==undefined)n.max=max;return n;}
 function select(id,options){const s=el('select');s.id=id;for(const [v,l] of options)s.append(new Option(l,v));return s;}
 function status(text=''){const n=el('p',text,'muted');n.setAttribute('role','status');return n;}
-function world(node,scope){node.dataset.world=scope;return node;}
+function scopePanel(node,scope){node.dataset.world=scope;return node;}
 function context(ctx){return {cutoff:ctx.cutoff,signal:ctx.signal,fetcher};}
 function active(ctx){return !ctx.signal.aborted&&ctx.version===version;}
 function go(route){location.hash='#/'+route;}
@@ -126,7 +126,7 @@ async function briefing(ctx){
  }catch{if(active(ctx))operation.append(note('No verified government agenda available at selected cutoff. No current condition or adoption inferred.'));}
  if(!active(ctx))return;
  const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
- split.append(agenda,side);root.append(world(split,'real'));
+ split.append(agenda,side);root.append(scopePanel(split,'real'));
  const list=el('ul','','agenda');agenda.append(list);const pending=status('Checking the retained municipal signals…');agenda.append(pending);
  const jobs=[['facilities','Facility assessment history',d=>({value:num(d.bundle.groups.find(g=>g.id==='never-assessed').count),sub:'historical cohort',text:'Reported buildings never assessed. Current status and exact observation date unknown.'})],['transit','Transit reliability',d=>{const t=d.bundle.reliabilityContext.currentYearTarget;return {value:t.actualPercent+'% / '+t.percent+'%',sub:'2024/25 result / target',text:'Annual conventional-bus timepoint performance, not current service.'};}],['hrm-audits','Audit implementation',d=>({value:d.bundle.reportedSummary.completed+' / '+d.bundle.reportedSummary.recommendations,sub:'reported completed',text:'Three named audits, limited assurance and no exact current status.'})],['capital-sample','Capital workplan evidence',d=>({value:num(d.bundle.reportedTotal.projectsTested),sub:'tested projects',text:'Sample aggregate, not an identified inventory or current capital plan.'})]];
  const results=await Promise.allSettled(jobs.map(([id])=>loadEvidence(id,context(ctx))));if(!active(ctx))return;pending.remove();
@@ -136,7 +136,7 @@ async function briefing(ctx){
  }
  side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));
  root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
- const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(world(execution,'ai'));
+ const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(scopePanel(execution,'ai'));
  try{
   const w=await loadOperatingWorld(context(ctx));if(!active(ctx))return;
   const p=w.periods.at(-1),c=p.closingState.core,denominator=w.registeredAssumptions.coreProfile.mobility.observations;
@@ -228,14 +228,14 @@ async function departmentOperations(ctx,map,host,actualServices){
  const depts=Object.entries(map.departments),picker=select('department-operation',depts.map(([id,d])=>[id,d.name]));
  picker.value='planning';const periods=world?.periods??[],period=select('department-period',periods.length?periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive]):[['','No qualified executed period']]);
  if(periods.length)period.value=String(periods.at(-1).period);else period.disabled=true;
- const body=el('div'),controls=el('div','','split');controls.append(field('Department or oversight function',picker),world(field('Executed synthetic period',period),'ai'));host.append(controls,body);
+ const body=el('div'),controls=el('div','','split');controls.append(field('Department or oversight function',picker),scopePanel(field('Executed synthetic period',period),'ai'));host.append(controls,body);
  const resourceLabels={shared_staff_hours:'Shared staff hours',shared_equipment_hours:'Shared equipment hours',shared_servicing_review_slots:'Shared servicing review slots'};
  const render=()=>{
   const id=picker.value,d=map.departments[id],p=periods.find(x=>String(x.period)===period.value),program=p?.programs[id];
   body.replaceChildren(el('h3',d.name),note('Actual current service capacity, budget and outcomes remain unestablished. The selected synthetic period is not elapsed real time.'));
   const refs=map.mapping.filter(x=>x.departments.includes(id)),records=map.collections.filter(x=>x.departments.includes(id));
   body.append(el('p',num(refs.length)+' original inventory references · '+num(records.length)+' routed historical collections'));
-  const sim=world(el('div'),'ai'),real=world(el('div'),'real'),comp=world(el('div'),'compare');body.append(sim,real,comp);
+  const sim=scopePanel(el('div'),'ai'),real=scopePanel(el('div'),'real'),comp=scopePanel(el('div'),'compare');body.append(sim,real,comp);
   if(p&&program){
    sim.append(tag('Executed synthetic program','synthetic'),el('p',program.scope),
     table(['Program measure','Selected period'],[['Modeled workload',num(program.modeledNeed)],['Attempted work',num(program.attempts)],['Modeled completed work',num(program.completed)+' '+program.unit],['Within-program attainment',(program.attainmentBp/100).toFixed(2)+'%'],['Selected alternative',program.alternative],['Hypothetical reserved funding',money(program.reservedCents)],['Hypothetical allocation',money(program.allocatedCents)],['Next simulated reassessment',p.reassessAtSimulatedDate]]),
@@ -258,7 +258,7 @@ async function departmentOperations(ctx,map,host,actualServices){
    const actual=record?(mobility?record.value+'% · '+record.yearAsReported+' annual reported on-time performance':num(record.count)+' buildings · historical never-assessed group; observation date unknown'):'Qualified historical observation unavailable at selected cutoff';
    const denominator=world?.registeredAssumptions.coreProfile.mobility.observations;
    const modeled=p?(mobility?num(p.openingState.core.transitOnTime)+' → '+num(p.closingState.core.transitOnTime)+' of '+num(denominator)+' assumed observations':num(p.openingState.core.facilityRemaining)+' → '+num(p.closingState.core.facilityRemaining)+' modeled buildings remaining'):'Executed synthetic period unavailable at selected cutoff';
-   const actualOnly=world(el('div'),'real-only');actualOnly.append(el('h3','Retained actual service evidence'),el('p',actual),note('Current actual condition is unknown.'));if(record)actualOnly.append(link('Inspect historical source and qualification',docPath(mobility?'transit':'facilities')));real.append(actualOnly);
+   const actualOnly=scopePanel(el('div'),'real-only');actualOnly.append(el('h3','Retained actual service evidence'),el('p',actual),note('Current actual condition is unknown.'));if(record)actualOnly.append(link('Inspect historical source and qualification',docPath(mobility?'transit':'facilities')));real.append(actualOnly);
    comp.append(el('h3','Actual evidence versus experimental service state'),
     table(['Retained historical observation','Current actual condition','Selected simulated period'],[[actual,'Unknown',modeled]]),
     note(mobility?'Historical reported percentages and synthetic on-time equivalents do not share a verified denominator or evaluation period. No actual-versus-simulated improvement is calculated.':'A historical audit cohort and the modeled remaining cohort do not establish the current real backlog. No actual-versus-simulated improvement is calculated.'));
@@ -288,7 +288,7 @@ async function departmentOperations(ctx,map,host,actualServices){
 }
 async function services(ctx){
  root.append(head('Services / community conditions','Service intelligence','Historical service evidence, departmental responsibilities and explicit gaps.'));
- const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(world(split,'real'));
+ const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(scopePanel(split,'real'));
  const [tr,fa,lib,entities,housingSpa]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx)),loadHousingSpaContext(context(ctx))]);if(!active(ctx))return;
  if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
  if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
@@ -297,7 +297,7 @@ async function services(ctx){
  try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null});if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
 async function experimentalTreasury(ctx){
- const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(world(host,'ai'));
+ const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(scopePanel(host,'ai'));
  try{
   const [world,{map}]=await Promise.all([loadOperatingWorld(context(ctx)),loadResponsibilityIndex(context(ctx))]);if(!active(ctx))return;
   const periods=world.periods,domains=['works','mobility','planning','economy','safety','wellbeing','environment','water','culture','procurement'];
@@ -333,9 +333,9 @@ async function experimentalTreasury(ctx){
 }
 async function treasury(ctx){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
- const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(world(s,'real'));
+ const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
  await experimentalTreasury(ctx);if(!active(ctx))return;
- const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(world(hrm,'real'));
+ const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(scopePanel(hrm,'real'));
  try{
   const d=await loadEvidence('municipal-finance',context(ctx));if(!active(ctx))return;const rows=d.bundle.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel)),checks=operatingChecks(rows);
   const history=operatingHistory(rows);
@@ -348,17 +348,17 @@ async function treasury(ctx){
     history.series.map(x=>{const v=x.sourceValues;return [x.year,raw(v.total_revenues),raw(v.total_expenditures),raw(x.displayedRevenueLessExpense),raw(v.operating_surplus_deficit_before_financing_and_transfers),raw(v.total_financing_and_transfers),raw(v.annual_surplus_deficit_),label(x.operatingIdentity),label(x.annualIdentity)];})),
    el('p',history.matched+' of '+history.testable+' testable identities match exactly; '+history.untestable+' are untestable. A missing annual surplus is not zero.'),
    disclose('Exact source rows, accounting checks and limitations',{artifactSha256:d.artifactSha256,receiptSha256:d.receiptSha256,reviewId:d.receipt.evidenceId,history}));
-  root.append(world(bridge,'real'));
+  root.append(scopePanel(bridge,'real'));
  }catch{if(active(ctx))hrm.append(note('Historical municipal finance evidence unavailable.'));}
  if(!active(ctx))return;
- const macro=section('National monetary context','Qualified Bank of Canada policy-rate history · Canada, 2025');macro.id='boc-context';root.append(world(macro,'real'));
+ const macro=section('National monetary context','Qualified Bank of Canada policy-rate history · Canada, 2025');macro.id='boc-context';root.append(scopePanel(macro,'real'));
  try{const operations=await loadSourceOperations(context(ctx));if(!active(ctx))return;const m=operations.visibleQualifiedSources.find(x=>x.sourceId==='boc-overnight-2025');if(!m)throw Error('withheld');
   const month=select('boc-month',Array.from({length:12},(_,i)=>{const k=String(i+1).padStart(2,'0');return ['2025-'+k,'2025-'+k];}));month.value='2025-12';
   const out=el('div'),update=()=>out.replaceChildren(table(['Observation date','Rate, %'],m.observations.filter(x=>x.observationDate.startsWith(month.value)).map(x=>[x.observationDate,x.ratePercentAsReported])));month.addEventListener('change',update);
   macro.append(tag('Qualified national historical evidence','historical'),el('p',num(m.observationsAdmitted)+' reported business-day observations · '+m.firstObservation.ratePercentAsReported+'% on '+m.firstObservation.observationDate+' · '+m.lastObservation.ratePercentAsReported+'% on '+m.lastObservation.observationDate+'.'),table(['First observed rate date','Rate, %'],m.observedRateTransitions.map(x=>[x.observationDate,x.ratePercentAsReported])),field('Observation month',month),out,note('Historical national policy rate only; current rate and HRM borrowing rate remain unknown. '+num(m.unreportedWeekdays.length)+' unreported weekdays are not filled.'),el('p',m.attribution,'muted'),disclose('Bank of Canada exact source provenance and limitations',m));update();
  }catch{if(active(ctx))macro.append(note('Qualified Bank of Canada history unavailable at selected cutoff. No rate inferred.'));}
  if(!active(ctx))return;
- const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(...[f,matchedTransferPanel(ctx,context(ctx)),appropriationPanel(ctx,context(ctx)),directory(ctx,'money')].map(node=>world(node,'real')));
+ const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(...[f,matchedTransferPanel(ctx,context(ctx)),appropriationPanel(ctx,context(ctx)),directory(ctx,'money')].map(node=>scopePanel(node,'real')));
 }
 async function delivery(ctx){
  root.append(head('Assets / project delivery','Delivery intelligence','Investigate procurement observations, utility project stages and capital evidence without inventing payment or contract identities.'));
