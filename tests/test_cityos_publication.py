@@ -81,6 +81,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(checkins["records"][0]["body"]["workflowRunId"],"46909061350")
         self.assertFalse(checkins["recurringSourceAcquisitionEstablished"])
         self.assertFalse(checkins["recurringGovernmentCycleEstablished"])
+        community=c["communityWellbeingContext"]
+        self.assertEqual(community["record"]["proposal"]["factCount"],11)
+        self.assertFalse(community["record"]["proposal"]["officialGeographicBoundaryVerified"])
+        self.assertFalse(community["modelAdmissionAllowed"])
         budget=c["budgetApprovalContext"]
         self.assertEqual(budget["record"]["proposal"]["factCount"],5)
         self.assertIsNone(budget["record"]["proposal"]["actualExpenditure"])

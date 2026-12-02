@@ -450,3 +450,20 @@ export async function loadBudgetApprovalContext(opts){
  check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Reported budget approval context identity mismatch');
  return r;
 }
+
+export async function loadCommunityWellbeingContext(opts){
+ const r=isStatic()?(await publishedContext()).communityWellbeingContext:
+   await fetch(new URL('api/community-wellbeing-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Reported community evidence unavailable');return x.json();});
+ check(r?.schemaVersion==='public-community-wellbeing-context-v1'&&dateString(r.availableByDate)&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Reported community evidence unavailable at selected cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-community-wellbeing-context-v1'&&p.classification==='reported_survey_and_affordability_context_not_current_population'&&p.cutoff===r.availableByDate&&p.publisher==='Halifax Partnership'&&p.surveyProvider==='MQO Research'&&p.officialGeographicBoundaryVerified===false&&p.currentPopulationWellbeing===null&&p.currentHousingNeed===null&&p.currentHousingAffordability===null&&p.sampleSizeVerified===false&&p.confidenceIntervalsVerified===false&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.broadReuseLicenceEstablished===false&&p.source.independentMeasurementCorroboration===false,'Community evidence boundary mismatch');
+ const expected=[['low-life-satisfaction',2022,144],['low-life-satisfaction',2023,128],['low-life-satisfaction',2024,221],['low-life-satisfaction',2025,191],['low-life-satisfaction',2026,199],['high-life-satisfaction',2025,628],['high-life-satisfaction',2026,589],['mean-life-satisfaction',2025,66],['mean-life-satisfaction',2026,64],['average-rent-income-ratio',2024,306],['average-rent-income-ratio',2025,314]];
+ const units={'low-life-satisfaction':'percent_of_survey_respondents','high-life-satisfaction':'percent_of_survey_respondents','mean-life-satisfaction':'score_out_of_ten','average-rent-income-ratio':'percent_of_average_after_tax_household_income'};
+ check(p.factCount===11&&p.facts.length===11&&new Set(p.facts.map(f=>f.id)).size===11&&p.source.sources.length===3&&p.facts.every((f,i)=>[f.measure,f.year,f.tenths].join('|')===expected[i].join('|')&&f.unit===units[f.measure]&&f.knownOn===r.availableByDate&&f.sourceIds.length>0&&new Set(f.sourceIds).size===f.sourceIds.length&&f.sourceIds.every(id=>p.source.sources.some(x=>x.id===id))),'Community fact identity mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Community context identity mismatch');
+ return r;
+}
