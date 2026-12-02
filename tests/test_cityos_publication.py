@@ -67,6 +67,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(agenda["checkpoints"][-1]["evidenceCoverage"]["populationEstimateCount"],len(p["observations"]))
         self.assertEqual(agenda["checkpoints"][-1]["evidenceCoverage"]["nationalRateObservationCount"],258)
         self.assertTrue(any(x["id"]=="housing-baseline" for x in agenda["checkpoints"][-1]["entries"]))
+        executed=c["operatingWorld"]
+        self.assertEqual(len(executed["periods"]),3)
+        self.assertEqual(executed["periods"][-1]["closingState"]["core"]["housingEligible"],45)
+        self.assertTrue(executed["periodSemanticReplayPassed"])
+        self.assertFalse(executed["scheduledCycleExecutionEstablished"])
+        self.assertFalse(executed["privateHistoryPublished"])
         operations=c["sourceOperations"]
         self.assertEqual(operations["inventory"]["originalReferences"],139)
         self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])
