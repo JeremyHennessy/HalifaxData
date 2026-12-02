@@ -24,7 +24,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertNotIn("facts",c)
         self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
-        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],7)
+        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],9)
 
     def test_next_day_cutoff_does_not_create_evidence(self):
         tomorrow=journal.checkpoint(state.ROOT,"2026-12-03T00:00:00+00:00")
