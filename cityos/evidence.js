@@ -467,3 +467,20 @@ export async function loadCommunityWellbeingContext(opts){
  check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Community context identity mismatch');
  return r;
 }
+
+export async function loadHomelessnessCountContext(opts){
+ const r=isStatic()?(await publishedContext()).homelessnessCountContext:
+   await fetch(new URL('api/homelessness-count-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Historical homelessness counts unavailable');return x.json();});
+ check(r?.schemaVersion==='public-homelessness-count-context-v1'&&dateString(r.availableByDate)&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Historical homelessness counts unavailable at selected cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-homelessness-count-context-v1'&&p.classification==='reported_minimum_single_night_homelessness_enumeration'&&p.cutoff===r.availableByDate&&p.publisher==='Affordable Housing Association of Nova Scotia'&&p.geography==='Halifax Regional Municipality as reported'&&p.officialGeographicBoundaryVerified===false&&p.currentHomelessnessPopulation===null&&p.currentHousingNeed===null&&p.enumerationCompletenessVerified===false&&p.methodComparabilityVerified===false&&p.districtAllocationVerified===false&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.broadReuseLicenceEstablished===false&&p.source.independentMeasurementCorroboration===false,'Historical count scope mismatch');
+ const expected=[[2022,null,586],[2024,'2024-11-25',1132],[2025,'2025-10-15',1150],[2026,'2026-10-14',1078]];
+ const sources=[['ahans-2024'],['ahans-2024'],['ahans-2025','ahans-2026','citynews-2025'],['ahans-2026']];
+ check(p.factCount===4&&p.facts.length===4&&new Set(p.facts.map(f=>f.id)).size===4&&p.source.sources.length===4&&new Set(p.source.sources.map(s=>s.id)).size===4&&p.facts.every((f,i)=>f.year===expected[i][0]&&f.countDate===expected[i][1]&&f.count===expected[i][2]&&f.unit==='people_counted'&&f.measure==='minimum_people_enumerated'&&f.knownOn===r.availableByDate&&JSON.stringify(f.sourceIds)===JSON.stringify(sources[i])&&f.sourceIds.every(id=>p.source.sources.some(s=>s.id===id))),'Historical count fact identity mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Homelessness count identity mismatch');
+ return r;
+}

@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -75,7 +75,7 @@ function directory(ctx,domain){
 async function commandOverview(ctx){
  const host=section('City conditions and government activity','Use the shared city perspective above');host.id='command-overview';root.append(host);
  const loading=status('Checking dated city evidence and retained simulated operations…');host.append(loading);
- const [population,housing,transit,facilities,world,budget,community]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx)),loadBudgetApprovalContext(context(ctx)),loadCommunityWellbeingContext(context(ctx))]);
+ const [population,housing,transit,facilities,world,budget,community,homelessness]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx)),loadBudgetApprovalContext(context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx))]);
  if(!active(ctx))return;
  loading.remove();
  const pv=population.status==='fulfilled'?population.value.latestEstimate:null;
@@ -85,6 +85,7 @@ async function commandOverview(ctx){
  const w=world.status==='fulfilled'?world.value:null,p=w?.periods.at(-1),c=p?.closingState.core;
  const b=budget.status==='fulfilled'?budget.value.record.proposal:null,operating=b?.facts.find(f=>f.measure==='operating-budget');
  const communityFacts=community.status==='fulfilled'?community.value.record.proposal.facts:[],rentRatio=communityFacts.find(f=>f.measure==='average-rent-income-ratio'&&f.year===2025),lowLife=communityFacts.find(f=>f.measure==='low-life-satisfaction'&&f.year===2026);
+ const pit=homelessness.status==='fulfilled'?homelessness.value.record.proposal.facts.at(-1):null;
  const observed=[
   ['Population',pv?num(pv.persons):'Unknown',pv?'Annual population estimate · '+pv.referenceDate+' · HRM 2021 CSD geography':'Qualified annual estimate unavailable','territory',pv?'Estimated':'Unknown'],
   ['Housing programme',h?num(h.value):'Unknown',h?'Proposed dwellings approved to advance · '+h.referenceDate+' · not completed housing stock':'Qualified historical programme evidence unavailable','services?department=planning',h?'Historical':'Unknown'],
@@ -92,7 +93,8 @@ async function commandOverview(ctx){
   ['Municipal finances',operating?b.sourceCurrencySymbol+operating.displayedValue+' '+operating.unit:'Unknown',operating?'2026/27 original operating budget as reported · not actual spending or current audited balance':'Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money',operating?'Historical':'Unknown'],
   ['Public buildings',f?num(f.count):'Unknown',f?'Historical never-assessed cohort · current condition unknown':'Qualified historical audit cohort unavailable','services?department=works',f?'Historical':'Unknown'],
   ['Rental affordability',rentRatio?(rentRatio.tenths/10).toFixed(1)+'%':'Unknown',rentRatio?'2025 ratio of average rent to average after-tax household income · Halifax Index · geography as reported':'Published affordability ratio unavailable','services?department=planning',rentRatio?'Historical':'Unknown'],
-  ['Community well-being',lowLife?(lowLife.tenths/10).toFixed(1)+'%':'Unknown',lowLife?'2026 City Matters respondents rating life satisfaction 0–4 · not population prevalence':'Published survey context unavailable','services?department=wellbeing',lowLife?'Historical':'Unknown']
+  ['Community well-being',lowLife?(lowLife.tenths/10).toFixed(1)+'%':'Unknown',lowLife?'2026 City Matters respondents rating life satisfaction 0–4 · not population prevalence':'Published survey context unavailable','services?department=wellbeing',lowLife?'Historical':'Unknown'],
+  ['Homelessness count',pit?num(pit.count):'Unknown',pit?'Minimum people enumerated on '+pit.countDate+' · not current population or total housing need':'Published count unavailable','services?department=planning',pit?'Historical':'Unknown']
  ];
  const simulated=[
   ['Government operating period',p?String(p.period)+' / '+w.periods.length:'Unknown',p?'Latest retained simulated period; not elapsed real time':'No retained simulated period available','policy',p?'Simulated':'Unknown'],
@@ -229,6 +231,13 @@ function communityEvidenceNodes(r,kind){
   note(ratio?'This is a ratio of average apartment rent to average after-tax household income, not the proportion of households in housing need or a before-tax affordability threshold. Current housing affordability and HRM-specific geography are not established.':'Percentages refer to survey respondents, not population-wide prevalence. Exact sample size, weighting and confidence intervals are not established. The reported life satisfaction scale is not a synthetic quality-of-life score. No policy effect inferred.'),
   el('p',p.geography),disclose('Exact community evidence and scope',{recordId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source:p.source,limitations:p.limitations})];
 }
+function homelessnessEvidenceNodes(r){
+ const p=r.record.proposal;
+ return [tag('Reported historical enumeration','historical'),el('p','Affordable Housing Association of Nova Scotia · '+p.geography),
+  table(['Count year','Enumeration date','Minimum people counted'],p.facts.map(f=>[String(f.year),f.countDate??'Exact date unknown',num(f.count)])),
+  note('Minimum single-night counts, not a complete measure of homelessness. Hidden homelessness is incompletely measured, and enumeration coverage and methods may differ. Missing years are not zero; no total or change in prevalence, current housing need, district allocation or policy effect is inferred.'),
+  disclose('Exact homelessness count evidence and scope',{recordId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source:p.source,limitations:p.limitations})];
+}
 function budgetApprovalNodes(r){
  const p=r.record.proposal;
  const value=f=>['billion','million'].includes(f.unit)?p.sourceCurrencySymbol+f.displayedValue+' '+f.unit:f.unit==='percent'?f.displayedValue+'%':f.displayedValue+' '+f.unit;
@@ -332,6 +341,10 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    real.append(el('h3','Reported community well-being'));
    if(actualServices.community)real.append(...communityEvidenceNodes(actualServices.community,'wellbeing'));else real.append(note('Reported community well-being unavailable at selected cutoff.'));
   }
+  if(id==='planning'||id==='wellbeing'){
+   real.append(el('h3','Historical homelessness counts'));
+   if(actualServices.homelessness)real.append(...homelessnessEvidenceNodes(actualServices.homelessness));else real.append(note('Historical homelessness counts unavailable at selected cutoff.'));
+  }
   if(id==='economy'){
    real.append(el('h3','Historical airport traffic'));
    if(actualServices.entities)real.append(...airportEvidenceNodes(actualServices.entities));else real.append(note('Historical airport evidence unavailable at selected cutoff.'));
@@ -353,12 +366,12 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
 async function services(ctx,params){
  root.append(head('Services / community conditions','Service intelligence','Historical service evidence, departmental responsibilities and explicit gaps.'));
  const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(scopePanel(split,'real'));
- const [tr,fa,lib,entities,housingSpa,winter,community]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('winter',context(ctx)),loadCommunityWellbeingContext(context(ctx))]);if(!active(ctx))return;
+ const [tr,fa,lib,entities,housingSpa,winter,community,homelessness]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('winter',context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx))]);if(!active(ctx))return;
  if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
  if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
  const operations=section('Department operations','Ten program domains and four oversight functions · retained government history');root.append(operations);
  const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');dirs.id='department-responsibility-index';root.append(dirs);
- try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null,winter:winter.status==='fulfilled'?winter.value:null,community:community.status==='fulfilled'?community.value:null},params.get('department'));if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
+ try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null,winter:winter.status==='fulfilled'?winter.value:null,community:community.status==='fulfilled'?community.value:null,homelessness:homelessness.status==='fulfilled'?homelessness.value:null},params.get('department'));if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
 async function experimentalTreasury(ctx,initialPeriod=null){
  const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(scopePanel(host,'ai'));
@@ -489,6 +502,7 @@ function askHalifax(ctx){
   ['winter','What is known about winter operations?'],
   ['affordability','What is known about historical rental affordability?'],
   ['wellbeing','What have residents reported about life satisfaction?'],
+  ['homelessness','What historical homelessness counts are available?'],
   ['finance','What do we know about municipal finances?'],
   ['housing','What housing outcomes has the experimental government modeled?'],
   ['decisions','What did the experimental government implement?'],
@@ -513,6 +527,8 @@ function askHalifax(ctx){
     nodes.push(tag('Historical audit cohorts','historical'),table(['Reported cohort','Buildings'],[['Never assessed',num(a.count)],['Not reassessed for over ten years',num(b.count)]]),note('Current backlog and observation date are unknown. These groups remain separate; no total or current service need is inferred.'),provenance(r),link('Inspect facility evidence',docPath('facilities')));
    }else if(topic==='affordability'||topic==='wellbeing'){
     const r=await loadCommunityWellbeingContext(context(ctx)),housing=topic==='affordability';title=housing?'Reported rental affordability':'Reported community well-being';nodes.push(...communityEvidenceNodes(r,housing?'housing':'wellbeing'),link('Inspect departmental intelligence','services?department='+(housing?'planning':'wellbeing')));
+   }else if(topic==='homelessness'){
+    const r=await loadHomelessnessCountContext(context(ctx));title='Historical homelessness counts';nodes.push(...homelessnessEvidenceNodes(r),link('Inspect Planning department','services?department=planning'));
    }else if(topic==='winter'){
     const r=await loadEvidence('winter',context(ctx));title='Historical winter operations';nodes.push(...winterEvidenceNodes(r),link('Inspect Public Works department','services?department=works'));
    }else if(topic==='finance'){
