@@ -42,7 +42,7 @@ class SimulationReceiptsTests(unittest.TestCase):
 
     def test_trajectory_receipt_preserves_exact_v1_and_resumes_idempotently(self):
         bundle=r.receipt_bundle("a"*40)
-        self.assertEqual(len(bundle),5)
+        self.assertEqual(len(bundle),6)
         pair=bundle[:2]
         self.assertEqual(pair[0],self.receipt)
         self.assertEqual(pair[1]["schemaVersion"],r.TRAJECTORY_SCHEMA)
@@ -80,7 +80,15 @@ class SimulationReceiptsTests(unittest.TestCase):
             fifth=r.append(local,f)
             self.assertEqual(fifth["receiptCount"],5)
             self.assertFalse(r.append(local,f)["created"])
-            self.assertEqual(r.existing_receipts(local,fifth["branchHead"]),{x["receiptId"]:x for x in bundle})
+            self.assertEqual(r.existing_receipts(local,fifth["branchHead"]),{x["receiptId"]:x for x in bundle[:5]})
+            trajectory=bundle[5]
+            self.assertEqual(trajectory["schemaVersion"],r.CITY_TRAJECTORY_SCHEMA)
+            self.assertEqual(trajectory["projection"]["frontierId"],f["decisionId"])
+            self.assertEqual(r.decode(r.encode(trajectory)),trajectory)
+            sixth=r.append(local,trajectory)
+            self.assertEqual(sixth["receiptCount"],6)
+            self.assertFalse(r.append(local,trajectory)["created"])
+            self.assertEqual(r.existing_receipts(local,sixth["branchHead"]),{x["receiptId"]:x for x in bundle})
 
     def test_unexpected_branch_path_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:

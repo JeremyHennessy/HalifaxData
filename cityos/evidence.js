@@ -198,6 +198,57 @@ export async function loadCitywideFrontier(opts,citywide){
  }
  return r;
 }
+export async function loadCitywideTrajectory(opts,frontier){
+ const r=isStatic()?(await publishedContext()).citywideTrajectory:
+   await fetch(new URL('api/citywide-trajectory',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Citywide trajectory unavailable');return x.json();});
+ check(r?.schemaVersion==='public-citywide-trajectory-v1'&&r.classification==='synthetic_citywide_trajectories_not_actual_government'&&r.citywideId===frontier.citywideId&&r.frontierId===frontier.frontierId&&r.baselineDecisionId===frontier.baselineDecisionId&&r.snapshotId===frontier.snapshotId&&r.cutoff===frontier.cutoff&&r.cutoff<=opts.cutoff,'Citywide trajectory identity mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.geographicFairnessMeasured===false&&r.persisted===false&&r.routineHumanReviewRequired===false,'Citywide trajectory scope mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const identity=async v=>{const s=canonical(v);check(/^[\x00-\x7f]*$/.test(s),'Non-ASCII trajectory projection');return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));};
+ const {trajectoryId,...body}=r;
+ check(await identity(body)===trajectoryId&&canonical(r.baseline)===canonical(frontier.baseline),'Citywide trajectory hash or baseline mismatch');
+ const t=r.transitionParameters,n=t.periods,p=r.baseline.profile,domains=r.baseline.programDomains,extra=domains.slice(3);
+ const names=['realistic_weighted','realistic_balanced','integrated_weighted','integrated_balanced','no_additional_program'];
+ check(Number.isInteger(n)&&n>=1&&n<=25&&Object.keys(r.worlds).sort().join(',')===names.slice().sort().join(',')&&r.checks.portfoliosEvaluated===4*n*59049&&r.checks.firstPeriodExactPolicyParity===true&&r.checks.annualBudgetAndStockConservation===true&&r.checks.wholeTrajectoryConservation===true&&r.checks.usesOnlyPriorModeledState===true,'Citywide trajectory completeness mismatch');
+ check(canonical(r.initialState.core)===canonical(r.baseline.initialCoreState)&&extra.every(d=>r.initialState.supplemental[d]===p.programs[d].need),'Citywide initial state mismatch');
+ const keys=(x,k)=>Object.keys(x).sort().join(',')===k.slice().sort().join(',');
+ const count=x=>Number.isSafeInteger(x)&&x>=0;
+ for(const name of names){
+  const w=r.worlds[name],no=name==='no_additional_program',mode=name.startsWith('integrated')?'integrated':'realistic',rule=no?'no_program':name.split('_')[1];
+  check(w.mode===mode&&w.rule===rule&&w.periods.length===n,'Citywide world mismatch');
+  let prior=r.initialState,prev=null,end=r.baseline.window.startInclusive,allocated=0;
+  const totals=Object.fromEntries(domains.map(d=>[d,0])),entrants={housing:0,supplemental:Object.fromEntries(extra.map(d=>[d,0]))};
+  const horizons=[...new Set([1,5,10,25].filter(h=>h<=n).concat(n))].sort((a,b)=>a-b);
+  for(const [i,x] of w.periods.entries()){
+   const {periodId,...period}=x;
+   check(x.world===name&&x.period===i+1&&x.previousPeriodId===prev&&x.startInclusive===end&&await identity(period)===periodId,'Citywide period chain mismatch');
+   const nextYear=String(Number(end.slice(0,4))+1).padStart(4,'0')+end.slice(4);
+   check(x.endExclusive===nextYear,'Citywide annual period mismatch');
+   const a=x.openingState,b=x.closingState,z=x.exogenous,rows=x.programs,budget=x.budget;
+   check(keys(rows,domains)&&keys(a.supplemental,extra)&&keys(b.supplemental,extra)&&keys(z.supplementalEntrants,extra),'Citywide program set mismatch');
+   check(z.housingEntrants===(i?t.annualHousingEntrants:0)&&z.transitOnTimeLoss===(i?Math.min(prior.core.transitOnTime,t.annualTransitOnTimeLoss):0)&&extra.every(d=>z.supplementalEntrants[d]===(i?t.annualSupplementalEntrants[d]:0)),'Citywide exogenous mismatch');
+   check(a.core.facilityRemaining===prior.core.facilityRemaining&&a.core.housingEligible===prior.core.housingEligible+z.housingEntrants&&a.core.transitOnTime===prior.core.transitOnTime-z.transitOnTimeLoss&&extra.every(d=>a.supplemental[d]===prior.supplemental[d]+z.supplementalEntrants[d]),'Citywide opening stock mismatch');
+   check(Object.values(rows).every(v=>[v.attempts,v.completed,v.modeledNeed,v.allocatedCents,v.reservedCents,v.attainmentBp].every(count)&&v.completed<=v.attempts&&v.allocatedCents<=v.reservedCents&&v.attainmentBp===(v.modeledNeed?Math.floor(Math.min(v.completed,v.modeledNeed)*10000/v.modeledNeed):0)),'Citywide annual program arithmetic mismatch');
+   check(b.core.facilityRemaining===a.core.facilityRemaining-rows.works.completed&&b.core.housingEligible===a.core.housingEligible-rows.planning.completed&&b.core.transitOnTime===a.core.transitOnTime+rows.mobility.completed&&Object.values(b.core).every(count)&&b.core.transitOnTime<=r.baseline.coreProfile.mobility.observations&&extra.every(d=>count(b.supplemental[d])&&b.supplemental[d]===a.supplemental[d]-rows[d].completed),'Citywide annual state conservation mismatch');
+   check(Object.values(budget).every(count)&&budget.annualEnvelopeCents===p.budgetCents&&budget.reservedCents+budget.unassignedCents===budget.annualEnvelopeCents&&budget.allocatedCents+budget.unallocatedReservedCents===budget.reservedCents&&budget.reservedCents===Object.values(rows).reduce((s,v)=>s+v.reservedCents,0)&&budget.allocatedCents===Object.values(rows).reduce((s,v)=>s+v.allocatedCents,0),'Citywide annual budget mismatch');
+   check(keys(x.resources,Object.keys(p.resourceCapacities)),'Citywide resource pool mismatch');
+   for(const [k,v] of Object.entries(x.resources))check(count(v)&&v===Object.values(rows).reduce((s,x)=>s+x.resourceDemands[k],0)&&(x.status!=='simulated_implemented'||count(p.resourceCapacities[k])&&v<=p.resourceCapacities[k]),'Citywide resource mismatch');
+   check(no?(x.evaluated===0&&x.eligible===null&&x.status==='no_program_comparator'):(x.evaluated===59049&&count(x.eligible)&&x.eligible<=59049&&x.status===(x.eligible?'simulated_implemented':'simulated_deferred')),'Citywide annual decision mismatch');
+   if(x.status!=='simulated_implemented')check(budget.allocatedCents===0&&budget.reservedCents===0&&Object.values(rows).every(v=>v.completed===0),'Citywide deferred decision mismatch');
+   if(i===0&&!no){const f=frontier.worlds[mode][rule+'Optimum'];check(f?x.status==='simulated_implemented'&&f.selected.every(v=>Object.entries(rows[v.domain]).every(([k,q])=>canonical(q)===canonical(v[k]))):x.status==='simulated_deferred','Citywide first-year parity mismatch');}
+   const positive=Object.values(rows).filter(v=>v.modeledNeed>0).map(v=>v.attainmentBp);
+   check(x.minimumPositiveNeedAttainmentBp===(positive.length?Math.min(...positive):null)&&x.unservedPositiveNeedDomains===positive.filter(v=>v===0).length&&x.weightedAttainment===domains.reduce((s,d)=>s+rows[d].attainmentBp*p.weights[d],0),'Citywide annual objective mismatch');
+   for(const d of domains)totals[d]+=rows[d].completed;
+   entrants.housing+=z.housingEntrants;for(const d of extra)entrants.supplemental[d]+=z.supplementalEntrants[d];
+   check(canonical(x.cumulativeCompleted)===canonical(totals)&&canonical(x.cumulativeEntrants)===canonical(entrants),'Citywide cumulative totals mismatch');
+   allocated+=budget.allocatedCents;
+   if(horizons.includes(i+1)){const h=w.horizonSummaries.find(y=>y.periods===i+1);check(h&&h.endExclusive===x.endExclusive&&canonical(h.closingState)===canonical(b)&&canonical(h.completed)===canonical(totals)&&canonical(h.entrants)===canonical(entrants)&&h.allocatedCents===allocated&&h.envelopeCents===(i+1)*p.budgetCents,'Citywide horizon summary mismatch');}
+   prior=b;prev=periodId;end=x.endExclusive;
+  }
+  check(w.head===prev&&w.horizonSummaries.map(h=>h.periods).join(',')===horizons.join(','),'Citywide trajectory head or horizon mismatch');
+ }
+ return r;
+}
 export async function loadLongitudinalExperiment(opts,first){
  const r=isStatic()?(await publishedContext()).longitudinalExperiment:
    await fetch(new URL('api/longitudinal-experiment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Local longitudinal experiment unavailable');return x.json();});

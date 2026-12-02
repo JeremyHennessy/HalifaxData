@@ -62,6 +62,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["housingCompletions"],30)
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["minimumPositiveNeedAttainmentBp"],1600)
         self.assertFalse(f["geographicFairnessMeasured"])
+        multi=c["citywideTrajectory"]
+        self.assertEqual(multi["frontierId"],f["frontierId"])
+        self.assertEqual(multi["checks"]["portfoliosEvaluated"],1180980)
+        self.assertEqual(len(multi["worlds"]),5)
+        self.assertFalse(multi["empiricalModelValidated"])
     def test_missing_public_evidence_blocks_build(self):
         with self.assertRaisesRegex(ValueError,"original verified public allowlist"):
             registry(ROOT,set(self.paths())-{"data/transit/publication-review.json"})
