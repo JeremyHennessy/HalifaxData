@@ -484,3 +484,19 @@ export async function loadHomelessnessCountContext(opts){
  check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Homelessness count identity mismatch');
  return r;
 }
+
+export async function loadSupportiveHousingContext(opts){
+ const r=isStatic()?(await publishedContext()).supportiveHousingContext:
+   await fetch(new URL('api/supportive-housing-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Supportive housing announcement unavailable');return x.json();});
+ check(r?.schemaVersion==='public-supportive-housing-context-v1'&&r.availableByDate==='2026-12-02'&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Supportive housing announcement unavailable at cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-supportive-housing-context-v1'&&p.classification==='reported_supportive_housing_opening_and_plan'&&p.cutoff===r.availableByDate&&p.publisher==='Government of Nova Scotia'&&p.geography==='Halifax as named in provincial announcement; HRM boundary unverified'&&p.officialGeographicBoundaryVerified===false&&p.currentStock===null&&p.currentOccupancy===null&&p.netStockIncrease===null&&p.currentHousingNeed===null&&p.localExpenditure===null&&p.districtAllocationVerified===false&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.broadReuseLicenceEstablished===false&&p.source.independentMeasurementCorroboration===false,'Supportive housing scope mismatch');
+ const expected=[['Adsum for Women and Children','2026-11','reported_opened',11],['YWCA Halifax','2026-12','planned_opening',5]];
+ check(p.factCount===2&&p.facts.length===2&&new Set(p.facts.map(f=>f.id)).size===2&&p.source.sources.length===1&&p.source.sources[0].url==='https://news.novascotia.ca/en/2026/12/02/new-supportive-housing-units-opening-across-nova-scotia'&&p.source.sources[0].id==='ns-2026-12-02'&&p.source.sources[0].publishedOn===r.availableByDate&&p.facts.every((f,i)=>f.provider===expected[i][0]&&f.month===expected[i][1]&&f.stage===expected[i][2]&&f.units===expected[i][3]&&f.unit==='supportive_housing_units'&&f.measure===f.stage&&f.knownOn===r.availableByDate&&JSON.stringify(f.sourceIds)==='["ns-2026-12-02"]'),'Supportive housing fact identity mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Supportive housing context identity mismatch');
+ return r;
+}

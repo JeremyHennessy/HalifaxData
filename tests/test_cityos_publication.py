@@ -81,6 +81,9 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(checkins["records"][0]["body"]["workflowRunId"],"46909061350")
         self.assertFalse(checkins["recurringSourceAcquisitionEstablished"])
         self.assertFalse(checkins["recurringGovernmentCycleEstablished"])
+        supportive=c["supportiveHousingContext"]
+        self.assertEqual([(x["stage"],x["units"]) for x in supportive["record"]["proposal"]["facts"]],[("reported_opened",11),("planned_opening",5)])
+        self.assertFalse(supportive["modelAdmissionAllowed"])
         homelessness=c["homelessnessCountContext"]
         self.assertEqual(homelessness["record"]["proposal"]["factCount"],4)
         self.assertIsNone(homelessness["record"]["proposal"]["currentHomelessnessPopulation"])
