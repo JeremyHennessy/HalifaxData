@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -136,6 +136,7 @@ async function territory(ctx){
     note('Constant-increment sensitivity cases, not probability intervals or forecasts. No defensible 30-day population estimate from annual data.'),disclose('Exact model, capture identities and forecast comparison history',v));
   }catch{if(active(ctx))model.append(note('Population benchmark unavailable; no modeled population inferred.'));}
  }catch{if(active(ctx))population.append(note('Qualified population evidence unavailable at selected cutoff. No estimate inferred.'));}
+ if(!active(ctx))return;root.append(reportedEntityPanel(ctx));
  const s=section('Council district index','16 unqualified administrative slots'),grid=el('div','','districts'),detail=el('div');
  for(let i=1;i<=16;i++){const b=button('District '+i,()=>{for(const n of grid.children)n.setAttribute('aria-pressed',String(n===b));detail.replaceChildren(el('h3','District '+i+' · evidence status'),tag('Geometry unavailable','unknown'),el('p','Official name, polygon, effective interval, population, district spending, asset locations and service capacity are not established in this snapshot. No municipality-wide value is allocated here.'));});b.setAttribute('aria-pressed','false');b.append(el('small','Unqualified'));grid.append(b);}
  s.append(grid,detail);root.append(s,section('Geographic evidence needed').appendChild(el('p','Acquire and independently review the original final order and revised digital maps, dated boundary versions, CRS, topology, official identifiers and geographic crosswalks. Current source restrictions remain in force.')).parentElement,link('Inspect source inventory',docPath('sources','references')));
@@ -147,6 +148,31 @@ function libraryEvidenceNodes(r){
   table(['Reported service measure','Annual count','Unit'],r.facts.map(x=>[x.label,num(x.value),x.unit])),
   note('Five numerical facts agree across the annual infographic and library board minutes. These are service counts, not unique residents or current demand. Original source binaries were not retained; no model admission or district allocation.'),
   disclose('Exact historical library context and source locators',{projectionId:r.projectionId,snapshotId:r.snapshotId,transcriptionSha256:r.transcriptionSha256,sources:r.sources,periodMetadata:r.periodMetadata,accessObservation:r.accessObservation,limitations:r.limitations})];
+}
+function airportEvidenceNodes(r){
+ const p=r.record.proposal,source=p.sources.find(x=>x.id==='airport-passengers-2023-25'),facts=p.facts.filter(x=>x.sourceId===source?.id);
+ if(!source||facts.length!==12)throw Error('Airport series unavailable');
+ const keys=['domestic','transborder_us','international','total'],years=['2023','2024','2025'];
+ const rows=years.map(y=>keys.map(k=>facts.find(x=>x.validFrom===y+'-01-01'&&x.measure===k)?.value));
+ if(rows.some(x=>x.some(v=>!Number.isSafeInteger(v))||x[0]+x[1]+x[2]!==x[3]))throw Error('Airport sector totals unavailable');
+ const growth=(a,b)=>((b-a)*100/a).toFixed(1);
+ return [tag('Historical reported airport traffic','historical'),el('p','Halifax Stanfield International Airport · calendar years 2023–2025 · authority separate from HRM'),
+  table(['Year','Domestic','US transborder','International','Reported total'],rows.map((x,i)=>[years[i],...x.map(num)])),
+  el('p','2025 reported total: '+num(rows[2][3])+'; '+growth(rows[1][3],rows[2][3])+'% calculated increase versus 2024. Publisher corrected its 2025 total by '+num(source.revision.revised2025Total-source.revision.previous2025Total)+' on February 11, 2026.'),
+  note('The revised sector counts imply '+growth(rows[1][2],rows[2][2])+'% international growth; a later publisher release reports 19.8%. The discrepancy is unresolved. These counts are not unique residents, municipal trips, current traffic or HRM revenue. Original source bytes were not retained.'),
+  disclose('Exact historical airport source and revision',{contextId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source})];
+}
+function reportedEntityPanel(ctx){
+ const s=section('Historical entity evidence','Versioned facts with valid dates and known dates'),body=el('div');s.append(body);
+ loadReportedEntities(context(ctx)).then(r=>{
+  if(!active(ctx))return;const p=r.record.proposal,picker=select('reported-entity',p.entities.map(x=>[x.id,x.name])),detail=el('div');detail.id='reported-entity-detail';
+  const show=()=>{const entity=p.entities.find(x=>x.id===picker.value),facts=p.facts.filter(x=>x.entityId===entity.id),source=p.sources.find(x=>x.id===entity.sourceId);
+   detail.replaceChildren(el('h3',entity.name),tag('Historical reported entity','historical'),el('p','Authority perimeter: '+entity.authorityPerimeter.replaceAll('_',' ')+'. District and geometry unknown.'),
+    table(['Measure','Reported count','Unit','Valid interval','Known on'],facts.map(x=>[x.label,num(x.value),x.unit,x.validFrom+' to '+x.validThrough,x.knownOn])),
+    note('Reported totals are not additional components. Historical counts do not establish current capacity, resident population or district allocation.'),
+    disclose('Exact entity evidence and state attachment',{entity,source,recordId:r.record.id,snapshotId:p.snapshotId,projectionId:r.projectionId}));
+  };picker.addEventListener('change',show);body.replaceChildren(el('p',num(p.entityCount)+' retained entities · '+num(p.factCount)+' historical reported facts. Read-only public projection, not a hosted private database.'),field('Historical entity',picker),detail);show();
+ }).catch(()=>{if(active(ctx))body.replaceChildren(note('Historical entity evidence unavailable at selected cutoff. No values inferred.'));});return s;
 }
 async function departmentOperations(ctx,map,host,actualServices){
  const [a,w]=await Promise.allSettled([loadOperatingAgenda(context(ctx)),loadOperatingWorld(context(ctx))]);if(!active(ctx))return;
@@ -188,6 +214,10 @@ async function departmentOperations(ctx,map,host,actualServices){
     note(mobility?'Historical reported percentages and synthetic on-time equivalents do not share a verified denominator or evaluation period. No actual-versus-simulated improvement is calculated.':'A historical audit cohort and the modeled remaining cohort do not establish the current real backlog. No actual-versus-simulated improvement is calculated.'));
    if(record)body.append(link('Inspect historical source and qualification',docPath(mobility?'transit':'facilities')),el('p','Evidence identity: '+e.artifactSha256,'mono'));
   }
+  if(id==='economy'){
+   body.append(el('h3','Historical airport traffic'));
+   if(actualServices.entities)body.append(...airportEvidenceNodes(actualServices.entities));else body.append(note('Historical airport evidence unavailable at selected cutoff.'));
+  }
   if(id==='culture'){
    body.append(el('h3','Historical library service activity'));
    if(actualServices.libraries)body.append(...libraryEvidenceNodes(actualServices.libraries));else body.append(note('Historical library evidence unavailable at selected cutoff.'));
@@ -205,12 +235,12 @@ async function departmentOperations(ctx,map,host,actualServices){
 async function services(ctx){
  root.append(head('Services / community conditions','Service intelligence','Historical service evidence, departmental responsibilities and explicit gaps.'));
  const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(split);
- const [tr,fa,lib]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx))]);if(!active(ctx))return;
+ const [tr,fa,lib,entities]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx))]);if(!active(ctx))return;
  if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
  if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
  const operations=section('Department operations','Ten program domains and four oversight functions · retained government history');root.append(operations);
  const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');root.append(dirs);
- try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null});if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
+ try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null});if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
 async function experimentalTreasury(ctx){
  const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(host);
@@ -306,6 +336,7 @@ function askHalifax(ctx){
   ['transit','What is known about transit reliability?'],
   ['facilities','What is known about building assessments?'],
   ['libraries','What historical library service counts are available?'],
+  ['airport','What historical airport traffic counts are available?'],
   ['finance','What do we know about municipal finances?'],
   ['housing','What housing outcomes has the experimental government modeled?'],
   ['decisions','What did the experimental government implement?'],
@@ -336,6 +367,8 @@ function askHalifax(ctx){
    }else if(topic==='housing'||topic==='decisions'){
     const r=await loadOperatingWorld(context(ctx)),p=r.periods.at(-1);title=topic==='housing'?'Executed hypothetical housing programme':'Latest retained experimental government decision';
     nodes.push(tag('Executed synthetic history','synthetic'),el('p','Simulated period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates).'),topic==='housing'?table(['Modeled housing measure','Units'],[['Opening eligible workload',num(p.openingState.core.housingEligible)],['Supported completions',num(p.programs.planning.completed)],['Remaining eligible workload',num(p.closingState.core.housingEligible)]]):table(['Decision measure','Retained value'],[['Disposition',p.decision.status],['Selection rule',p.objectives.rule],['Allocated modeled capacity',money(p.simulatedBudget.allocatedCents)],['Next simulated reassessment',p.reassessAtSimulatedDate]]),note('No current actual housing need, actual government expenditure or empirically validated policy effect is inferred. This is a bounded simulated experiment.'),disclose('Exact decision provenance',{projectionId:r.projectionId,periodId:p.periodId,priorPeriodId:p.priorPeriodId,agendaId:p.agendaId,snapshotId:p.snapshotId,workflowRunId:r.execution.workflowRunId,evidenceCutoff:p.cutoff}),link('Inspect executed decisions and alternatives','policy'));
+   }else if(topic==='airport'){
+    const r=await loadReportedEntities(context(ctx));title='Historical airport passenger traffic';nodes.push(...airportEvidenceNodes(r),link('Inspect reported entity evidence','territory'));
    }else if(topic==='libraries'){
     const r=await loadLibraryEvidence(context(ctx));title='Historical library service counts';nodes.push(...libraryEvidenceNodes(r),link('Inspect departmental services','services'));
    }else if(topic==='operations'){

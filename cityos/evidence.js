@@ -402,3 +402,17 @@ export async function loadLibraryEvidence(opts){
  const {projectionId,...b}=r;check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(b))))===projectionId,'Library evidence projection mismatch');
  return r;
 }
+
+export async function loadReportedEntities(opts){
+ const r=isStatic()?(await publishedContext()).reportedEntityContext:
+   await fetch(new URL('api/reported-entities',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Reported entity context unavailable');return x.json();});
+ check(r?.schemaVersion==='public-reported-entity-context-v1'&&r.classification==='historical_reported_entity_context_not_current_conditions'&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.realWorldActionAllowed===false&&r.collectionAuthorized===false,'Reported entity context boundary mismatch');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-entity-context-v1'&&dateString(p.cutoff)&&p.cutoff<=opts.cutoff&&p.currentCityConditions===null&&p.currentFinancialPosition===null&&p.currentServiceDemand===null&&p.modelAdmissionAllowed===false&&p.realWorldActionAllowed===false&&p.collectionAuthorized===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false,'Reported entity context unavailable at selected cutoff');
+ const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canon(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')))));
+ const {projectionId,...b}=r;
+ check(await hash(b)===projectionId&&await hash(p)===r.record.id,'Reported entity identity mismatch');
+ check(p.entities.length===p.entityCount&&p.facts.length===p.factCount&&p.sources.length===p.sourceCount&&new Set(p.entities.map(x=>x.id)).size===p.entityCount&&new Set(p.facts.map(x=>x.id)).size===p.factCount&&new Set(p.sources.map(x=>x.id)).size===p.sourceCount&&p.entities.every(x=>x.districtId===null&&x.geometry===null&&x.currentStatusVerified===false&&p.sources.some(s=>s.id===x.sourceId&&s.entityId===x.id))&&p.sources.every(s=>s.originalSourceBytesRetained===false&&s.modelAdmissionAllowed===false&&s.knownOn<=p.cutoff&&s.knownOn<=opts.cutoff)&&p.facts.every(f=>p.entities.some(x=>x.id===f.entityId&&x.sourceId===f.sourceId)&&p.sources.some(s=>s.id===f.sourceId&&s.knownOn===f.knownOn)&&Number.isSafeInteger(f.value)&&f.value>0&&dateString(f.validFrom)&&dateString(f.validThrough)&&dateString(f.knownOn)&&f.validFrom<=f.validThrough&&f.validThrough<f.knownOn&&f.knownOn<=opts.cutoff&&typeof f.isReportedTotal==='boolean'&&f.currentStatusVerified===false),'Reported entity fact bindings invalid');
+ return r;
+}

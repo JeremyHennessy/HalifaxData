@@ -9,7 +9,7 @@ from code_bundles import digest, bundle_id
 
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
-from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, evidence_checkpoint_public, library_service_evidence
+from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
@@ -90,13 +90,15 @@ def safe_context(root):
     need(agenda["realWorldActionAllowed"] is False and agenda["privateHistoryPublished"] is False and agenda["persisted"] is False,"Unsafe agenda projection")
     world=operating_world_public.public_projection(root)
     need(world["periodSemanticReplayPassed"] is True and world["realWorldActionAllowed"] is False and world["privateHistoryPublished"] is False and world["scheduledCycleExecutionEstablished"] is False,"Unsafe executed world projection")
+    entities=reported_entity_context.public_projection(root)
+    need(entities["record"]["proposal"]["modelAdmissionAllowed"] is False and entities["privateHistoryPublished"] is False and entities["realWorldActionAllowed"] is False,"Unsafe reported entity context")
     libraries=library_service_evidence.public_projection(root)
     need(libraries["originalSourceBytesRetained"] is False and libraries["modelAdmissionAllowed"] is False and libraries["realWorldActionAllowed"] is False,"Unsafe library context")
     operationsHistory=evidence_checkpoint_public.public_projection(root)
     need(operationsHistory["chainReplayPassed"] is True and operationsHistory["privateHistoryPublished"] is False and operationsHistory["realWorldActionAllowed"] is False,"Unsafe operations history")
     return {"schemaVersion":"cityos-public-context-v1","classification":"navigation_metadata_and_replayed_retained_public_evidence",
             "map":{"departments":departments,"mapping":refs,"collections":collections},
-            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"populationHistory":population,"citywideExperiment":citywide,"populationBenchmark":benchmark,"citywideFrontier":frontier,"citywideTrajectory":cityTrajectory,"sourceOperations":sourceOperations,"operatingAgenda":agenda,"operatingWorld":world,"evidenceCheckins":operationsHistory,"libraryServiceEvidence":libraries,"collectionAuthorized":False,"realWorldActionAllowed":False}
+            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"populationHistory":population,"citywideExperiment":citywide,"populationBenchmark":benchmark,"citywideFrontier":frontier,"citywideTrajectory":cityTrajectory,"sourceOperations":sourceOperations,"operatingAgenda":agenda,"operatingWorld":world,"evidenceCheckins":operationsHistory,"libraryServiceEvidence":libraries,"reportedEntityContext":entities,"collectionAuthorized":False,"realWorldActionAllowed":False}
 def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
