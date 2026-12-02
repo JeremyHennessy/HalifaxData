@@ -408,6 +408,43 @@ async function experimentalTreasury(ctx,initialPeriod=null){
   picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
  }catch{if(active(ctx))host.replaceChildren(el('h2','Executed experimental budgets'),note('Executed synthetic budgets unavailable at selected cutoff or archive verification failed. No actual amounts inferred.'));}
 }
+function capitalAssetNodes(r){
+ const b=r.bundle,rows=b.records.filter(x=>x.sourceMunicipalityLabel==='Halifax Regional Municipality'&&x.municipalityType==='regional'&&x.rowRole==='municipality'&&x.fiscalYear==='2021-2022');
+ if(rows.length!==1||b.coverage.fiscalYear!=='2021-2022'||b.coverage.currentCoverage!==false)throw Error('Historical capital scope mismatch');
+ const row=rows[0],v=Object.fromEntries(row.values.map(x=>[x.measure,x]));
+ const keys=['gross_cost_opening','additions','disposals_write_downs','gross_cost_closing','accumulated_amortization_opening','annual_amortization','amortization_adjustments_disposals','accumulated_amortization_second_column','net_book_value'];
+ if(row.values.length!==keys.length||Object.keys(v).length!==keys.length||keys.some(k=>!v[k]||v[k].availability!=='reported'||v[k].currency!==null||v[k].unitMultiplier!==null||!/^[-]?\d+$/.test(v[k].value)||v[k].rawValue.replaceAll(',','')!==v[k].value))throw Error('Historical capital amount scope mismatch');
+ const amount=k=>BigInt(v[k].value),checks=[
+  ['Opening gross cost + additions + disposals/write-downs = closing gross cost',amount(keys[0])+amount(keys[1])+amount(keys[2])-amount(keys[3])],
+  ['Opening accumulated amortization + annual amortization + adjustments = closing accumulated amortization',amount(keys[4])+amount(keys[5])+amount(keys[6])-amount(keys[7])],
+  ['Closing gross cost − closing accumulated amortization = net book value',amount(keys[3])-amount(keys[7])-amount(keys[8])]
+ ];
+ return [tag('Historical consolidated asset records','historical'),el('p','Nova Scotia Department of Municipal Affairs and Housing · Municipal Statistics Annual Report 2021–2022 · source-labelled Halifax Regional Municipality row'),
+  table(['Reported measure','Date or reporting period','Source number'],keys.map(k=>{const x=v[k];return [x.sourceLabel,x.asOf??(x.periodStart+' to '+x.periodEnd),x.rawValue];})),
+  el('p',checks.filter(x=>x[1]===0n).length+' of 3 capital-accounting identities reconcile exactly in the retained row.'),
+  table(['Arithmetic identity','Residual (source units)'],checks.map(([label,residual])=>[label,String(residual)])),
+  note('Historical consolidated source numbers only. Currency and monetary multiplier are unknown; no dollar formatting is applied. Asset accounting balances are not current asset condition, replacement cost, delivered projects, cash payments or an audited current financial position. Stocks and period movements are not additive. No cross-source municipality identity join is asserted.'),
+  link('Inspect exact capital asset records',docPath('capital-assets','records')),disclose('Exact asset record and qualification',{source:b.source,sourceLocator:row.sourceLocator,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,evidenceId:r.receipt.evidenceId,limits:b.limitations})];
+}
+function capitalAuditNodes(r){
+ const b=r.bundle,rows=b.records,total=b.reportedTotal,keys=['projectsTested','carryForwardBudget','capitalBudget','totalWorkplan'];
+ if(rows.length!==3||b.amountUnit.scale!==1||b.amountUnit.currencyCode!==null||b.amountUnit.sourceSymbol!=='$'||rows.some(x=>keys.some(k=>!Number.isSafeInteger(x[k])||x[k]<0)||x.carryForwardBudget+x.capitalBudget!==x.totalWorkplan)||keys.some(k=>rows.reduce((n,x)=>n+x[k],0)!==total[k])||total.projectsTested!==12||b.documentationTests.length!==2||b.documentationTests.some(x=>![x.sufficientInformation,x.insufficientInformation,x.totalProjects].every(Number.isSafeInteger)||x.sufficientInformation+x.insufficientInformation!==x.totalProjects))throw Error('Capital audit sample identity mismatch');
+ const dollars=v=>b.amountUnit.sourceSymbol+num(v);
+ return [tag('Historical municipal performance audit','historical'),el('p','HRM Auditor General · June 2026 report · audit window April 2024 to March 2025 · 2025/26 capital-plan sample'),
+  table(['Business-unit aggregate','Projects tested','Carry-forward budget','Capital budget','Total workplan'],[...rows.map(x=>[x.businessUnitAsReported,num(x.projectsTested),dollars(x.carryForwardBudget),dollars(x.capitalBudget),dollars(x.totalWorkplan)]),['Reported sample total',num(total.projectsTested),dollars(total.carryForwardBudget),dollars(total.capitalBudget),dollars(total.totalWorkplan)]]),
+  el('p','Three business-unit aggregates and the reported total reconcile exactly. Total workplan includes both budget columns.'),
+  el('h3','Workplan documentation tests'),table(['Test population','Sufficient','Insufficient','Tested','Reported insufficient share'],b.documentationTests.map(x=>[x.sourceColumn,num(x.sufficientInformation),num(x.insufficientInformation),num(x.totalProjects),num(x.reportedInsufficientPercent)+'%'])),
+  note('The two documentation-test populations overlap; do not add insufficient counts or extrapolate to all projects. No individual project identities, actual spending, overruns, loss, or current project delivery outcomes are established. Currency code is unverified; dollar sign follows the source.'),
+  el('h3','Reported management responses'),table(['Recommendation number','Reported response','Summary','Implementation verified'],b.managementResponses.map(x=>[num(x.recommendationNumber),x.responseAsReported,x.summary,x.implementationVerified?'Yes':'No'])),
+  note('Management acceptance does not establish current implementation or completion.'),link('Inspect exact capital-budget audit',docPath('capital-sample','records')),
+  disclose('Exact capital audit sample and qualification',{sourceURL:b.sourceURL,sourceSha256:b.sourceSha256,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,evidenceId:r.receipt.evidenceId,auditPeriod:b.auditPeriod,limits:b.limits})];
+}
+function historicalCapitalPanel(ctx,id,title,description,nodes){
+ const s=section(title,description);s.id=id;const out=el('div');s.append(out);out.append(status('Checking exact retained historical evidence…'));
+ const sourceId=id==='historical-capital-assets'?'capital-assets':'capital-sample';
+ loadEvidence(sourceId,context(ctx)).then(r=>{if(active(ctx))out.replaceChildren(...nodes(r));}).catch(()=>{if(active(ctx))out.replaceChildren(note('Historical capital evidence unavailable at selected cutoff. No amount inferred.'));});
+ return scopePanel(s,'real');
+}
 async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
@@ -430,6 +467,7 @@ async function treasury(ctx,params){
   root.append(scopePanel(bridge,'real'));
  }catch{if(active(ctx))hrm.append(note('Historical municipal finance evidence unavailable.'));}
  if(!active(ctx))return;
+ root.append(historicalCapitalPanel(ctx,'historical-capital-assets','Historical municipal capital assets','2021/22 consolidated accounting figures; currency and scale unknown',capitalAssetNodes),historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','Separate tested project aggregates; not actual expenditures',capitalAuditNodes));
  const macro=section('National monetary context','Qualified Bank of Canada policy-rate history · Canada, 2025');macro.id='boc-context';root.append(scopePanel(macro,'real'));
  try{const operations=await loadSourceOperations(context(ctx));if(!active(ctx))return;const m=operations.visibleQualifiedSources.find(x=>x.sourceId==='boc-overnight-2025');if(!m)throw Error('withheld');
   const month=select('boc-month',Array.from({length:12},(_,i)=>{const k=String(i+1).padStart(2,'0');return ['2025-'+k,'2025-'+k];}));month.value='2025-12';
@@ -470,6 +508,7 @@ async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
+ root.append(historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','2025/26 tested capital-plan sample',capitalAuditNodes));
  const s=section('Historical procurement population','Exact publisher labels remain separate'),out=el('div'),st=status('Load and verify all retained tender shards on demand.'),b=button('Analyze retained procurement',async()=>{b.disabled=true;out.replaceChildren();try{if(!available(entry('tenders'),ctx.cutoff))throw Error('withheld');const r=await loadProcurement({fetcher,signal:ctx.signal,onProgress:(n,m)=>{if(active(ctx))st.textContent='Checking partition '+n+' of '+m;}});if(!active(ctx))return;st.textContent=num(r.verifiedObservationCount)+' retained observations checked across '+r.verifiedShardCount+' shards.';out.append(table(['Exact publisher','Observations','Distinct strings','Repeated strings','Explicit zero amounts'],r.summaries.map(x=>[x.label,x.observationCount,x.distinctTenderStrings,x.repeatedTenderStrings,x.amountPresenceAndSign.reportedZero])),note('No total awarded amount, executed contract count or payment value is established. Date and identifier anomalies require review.'),link('Search tender archive','investigate?scope=tenders'));}catch{if(active(ctx))st.textContent='Complete retained procurement could not be verified or is withheld.';}finally{b.disabled=false;}});s.append(b,st,out);s.id='delivery-actual-procurement';root.append(scopePanel(s,'real'));
  const w=section('Utility projects','Cumulative expenditure to March 31, 2024');root.append(scopePanel(w,'real'));
  try{const d=await loadEvidence('water-projects',context(ctx));if(!active(ctx))return;w.append(table(['Project','Reported matters','Staff budget','Cumulative spent',''],d.bundle.records.map((r,i)=>{const b=button('Inspect',()=>inspect(ctx,{entryId:'water-projects',section:'records',index:i,id:r.id,row:r},b));return [r.projectNameAsReported,r.regulatoryMatterIdsAsReported.join(', '),r.projectBudget.value,r.cumulativeAmountSpent.value,b];})),note('Source dollars; budget, decision approval and cumulative expenditure are separate stages. No verified savings, available funding or actual delivery conclusion.'));}catch{if(active(ctx))w.append(note('Retained closeout evidence unavailable.'));}
@@ -504,6 +543,7 @@ function askHalifax(ctx){
   ['wellbeing','What have residents reported about life satisfaction?'],
   ['homelessness','What historical homelessness counts are available?'],
   ['finance','What do we know about municipal finances?'],
+  ['capital','What historical capital asset and project-budget evidence is available?'],
   ['housing','What housing outcomes has the experimental government modeled?'],
   ['decisions','What did the experimental government implement?'],
   ['operations','Have evidence operations actually run?']];
@@ -531,6 +571,9 @@ function askHalifax(ctx){
     const r=await loadHomelessnessCountContext(context(ctx));title='Historical homelessness counts';nodes.push(...homelessnessEvidenceNodes(r),link('Inspect Planning department','services?department=planning'));
    }else if(topic==='winter'){
     const r=await loadEvidence('winter',context(ctx));title='Historical winter operations';nodes.push(...winterEvidenceNodes(r),link('Inspect Public Works department','services?department=works'));
+   }else if(topic==='capital'){
+    title='Historical municipal capital intelligence';const [assets,audit]=await Promise.allSettled([loadEvidence('capital-assets',context(ctx)),loadEvidence('capital-sample',context(ctx))]);
+    nodes.push(el('h3','Historical municipal capital assets'),...(assets.status==='fulfilled'?capitalAssetNodes(assets.value):[note('Historical capital asset evidence unavailable at selected cutoff.')]),el('h3','Historical capital-budget audit'),...(audit.status==='fulfilled'?capitalAuditNodes(audit.value):[note('Historical capital-budget audit unavailable at selected cutoff.')]),link('Inspect Treasury','money'),el('span',' · '),link('Inspect project delivery','delivery'));
    }else if(topic==='finance'){
     const r=await loadEvidence('municipal-finance',context(ctx)),rows=r.bundle.records.filter(x=>x.municipalityLabel==='HRM'&&x.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel));
     if(!rows.length)throw Error('No retained HRM rows');const latest=rows[0];
