@@ -62,6 +62,14 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["housingCompletions"],30)
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["minimumPositiveNeedAttainmentBp"],1600)
         self.assertFalse(f["geographicFairnessMeasured"])
+        operations=c["sourceOperations"]
+        self.assertEqual(operations["inventory"]["originalReferences"],139)
+        self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])
+        held=operations["heldSources"][0]
+        self.assertEqual(held["status"],"held")
+        self.assertEqual(held["observationsAdmitted"],0)
+        self.assertFalse(held["retryAllowed"])
+        self.assertIsNone(held["httpStatus"])
         multi=c["citywideTrajectory"]
         self.assertEqual(multi["frontierId"],f["frontierId"])
         self.assertEqual(multi["checks"]["portfoliosEvaluated"],1180980)
