@@ -6,12 +6,14 @@ on:
       - 'government/**'
       - 'tests/test_government_autonomous_simulation.py'
       - 'tests/test_simulation_receipts.py'
+      - 'tests/test_evidence_checkpoint_journal.py'
       - '.github/workflows/autonomous-simulation.yml'
   pull_request:
     paths:
       - 'government/**'
       - 'tests/test_government_autonomous_simulation.py'
       - 'tests/test_simulation_receipts.py'
+      - 'tests/test_evidence_checkpoint_journal.py'
       - '.github/workflows/autonomous-simulation.yml'
   schedule:
     - cron: '17 9 * * *'
@@ -39,6 +41,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_government_autonomous_simulation.py'
           python3 -m unittest discover -s tests -p 'test_simulation_receipts.py'
+          python3 -m unittest discover -s tests -p 'test_evidence_checkpoint_journal.py'
       - name: Compute exact deterministic receipt identity
         id: result
         run: |
@@ -64,3 +67,5 @@ jobs:
         env:
           EXPECTED_RECEIPT: ${{ needs.verify.outputs.receipt }}
         run: python3 -m government.simulation_receipts --apply --expect "$EXPECTED_RECEIPT"
+      - name: Append verified offline evidence operations checkpoint
+        run: python3 -m government.evidence_checkpoint_journal --apply
