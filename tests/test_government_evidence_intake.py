@@ -30,6 +30,15 @@ class PrivateIntake(unittest.TestCase):
             normalized={"schemaVersion":"org-disbursement-candidate-v1","perimeter":"hrm","sourceArtifactSha256":src,
                         "currency":"CAD","unit":"integer_cad_cents","stage":"source_reported_disbursement_candidate","periodStart":"2025-04-01","periodEndExclusive":"2026-04-01",
                         "records":[row,{**row,"paymentId":"fixture-two","amountCents":0,"sourceOwnedContractId":"fixture-contract"}]}
+        elif kind=="housing_aggregate":
+            row={"periodStart":"2026-01-01","periodEndExclusive":"2026-02-01","knownAt":"2026-03-01",
+                 "count":None,"sourceFlag":"fixture_missing","sourceLocator":"fixture row"}
+            normalized={"schemaVersion":"housing-aggregate-candidate-v1","sourceArtifactSha256":src,
+                        "geographyKind":"halifax_cma","geographyId":"fixture-cma","geographyVintage":"fixture vintage",
+                        "measure":"authorized_dwellings","unit":"dwelling_units","definitionLocator":"fixture definition",
+                        "adjustment":"unadjusted","methodologyVintage":"fixture methodology",
+                        "observations":[row,{**row,"periodStart":"2026-02-01","periodEndExclusive":"2026-03-01",
+                                              "knownAt":"2026-04-01","count":0,"sourceFlag":"fixture_reported"}]}
         else:
             normalized={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":i,"name":"Fixture "+str(i)},"geometry":{"type":"Polygon","coordinates":[[[i,40],[i+0.5,40],[i+0.5,40.5],[i,40.5],[i,40]]]}} for i in range(1,17)]}
             order=put(root,"order.dat",b"synthetic legal order")
@@ -184,3 +193,38 @@ class PrivateIntake(unittest.TestCase):
             (root/"original.dat").rename(root/"other.dat")
             (root/"original.dat").symlink_to(root/"other.dat")
             with self.assertRaisesRegex(ValueError,"symlink"):e.inspect(root)
+
+    def test_housing_aggregate_structure_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"housing_aggregate")
+            report=e.inspect(root);c=report["checks"]
+            self.assertEqual((c["candidateRows"],c["missingCountRows"],c["zeroCountRows"]),(2,1,1))
+            self.assertEqual(c["geographyKind"],"halifax_cma")
+            for flag in ("sourceDefinitionVerified","geographyIdentityVerified","revisionHistoryVerified",
+                         "cohortLinkageVerified","aggregationAllowed","forecastAllowed"):
+                self.assertFalse(c[flag])
+            for flag in ("sourceAccessCleared","collectionAuthorized","modelAdmissionAllowed","publicationAllowed"):
+                self.assertFalse(report[flag])
+            self.assertEqual(report["sourceRequestsMade"],0)
+            self.assertNotIn("fixture-cma",json.dumps(report))
+            self.assertNotIn("fixture row",json.dumps(report))
+
+    def test_housing_semantic_and_temporal_rejections(self):
+        from copy import deepcopy
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"housing_aggregate")
+            def reject(change,message):
+                bad=deepcopy(n);change(bad)
+                m["normalizedCandidate"]=put(root,"candidate.json",blob(bad))
+                put(root,"intake.json",blob(m))
+                with self.assertRaisesRegex(ValueError,message):e.inspect(root)
+            reject(lambda d:d.update(unit="permits"),"measure and unit")
+            reject(lambda d:d.update(geographyKind="hrm_or_cma"),"Separate municipal")
+            reject(lambda d:d.update(sourceArtifactSha256="a"*64),"not bound")
+            reject(lambda d:d["observations"][1].update(periodStart="2026-01-15"),"overlap")
+            reject(lambda d:d["observations"][1].update(knownAt="2026-02-01"),"availability")
+            reject(lambda d:d["observations"][1].update(knownAt="2026-12-02"),"availability")
+            reject(lambda d:d["observations"][1].update(count=True),"integer housing count")
+            reject(lambda d:d["observations"][1].update(count=-1),"integer housing count")
+            reject(lambda d:d["observations"][1].update(address="fixture private address"),"fields")
+            reject(lambda d:d.update(observations=[]),"Bounded nonempty")
