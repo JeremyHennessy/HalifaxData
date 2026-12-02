@@ -51,6 +51,257 @@ class CitywideTrajectoryTest(unittest.TestCase):
         self.assertTrue(all(z["completed"][d]==0 for d in city.DOMAINS))
         self.assertGreater(r["worlds"]["realistic_balanced"]["horizonSummaries"][-1]["completed"]["planning"],0)
 
+    def test_independent_vectorized_exhaustive_default_oracle(self):
+        # Separate NumPy full Cartesian-product calculation over the accepted
+        # PR76 projection; 1,180,980 portfolios, exact integer ranking and state.
+        oracle={
+          "realistic_weighted": {
+            "annual": [
+              [
+                49573,
+                52083,
+                0,
+                274000000
+              ],
+              [
+                49573,
+                73187,
+                1363,
+                254350000
+              ],
+              [
+                49573,
+                69853,
+                2857,
+                193150000
+              ],
+              [
+                49573,
+                73799,
+                3529,
+                172400000
+              ],
+              [
+                49573,
+                75584,
+                4615,
+                139500000
+              ]
+            ],
+            "totals": [
+              96,
+              2160,
+              105,
+              166,
+              111,
+              274,
+              207,
+              111,
+              334,
+              139
+            ],
+            "closing": [
+              0,
+              8680,
+              35,
+              2,
+              1,
+              6,
+              3,
+              1,
+              2,
+              1
+            ],
+            "allocatedCents": 1033400000
+          },
+          "realistic_balanced": {
+            "annual": [
+              [
+                49573,
+                51483,
+                1600,
+                313500000
+              ],
+              [
+                49573,
+                72926,
+                1875,
+                263350000
+              ],
+              [
+                49573,
+                69474,
+                4000,
+                194650000
+              ],
+              [
+                49573,
+                73075,
+                5454,
+                172700000
+              ],
+              [
+                49573,
+                78397,
+                7428,
+                159500000
+              ]
+            ],
+            "totals": [
+              96,
+              2160,
+              131,
+              166,
+              111,
+              274,
+              207,
+              111,
+              334,
+              139
+            ],
+            "closing": [
+              0,
+              8680,
+              9,
+              2,
+              1,
+              6,
+              3,
+              1,
+              2,
+              1
+            ],
+            "allocatedCents": 1103700000
+          },
+          "integrated_weighted": {
+            "annual": [
+              [
+                45492,
+                69274,
+                0,
+                325000000
+              ],
+              [
+                49573,
+                76289,
+                1363,
+                198600000
+              ],
+              [
+                49573,
+                68455,
+                2857,
+                171800000
+              ],
+              [
+                49573,
+                71666,
+                3529,
+                169000000
+              ],
+              [
+                49573,
+                75307,
+                4615,
+                168500000
+              ]
+            ],
+            "totals": [
+              96,
+              2160,
+              105,
+              166,
+              111,
+              274,
+              207,
+              111,
+              334,
+              139
+            ],
+            "closing": [
+              0,
+              8680,
+              35,
+              2,
+              1,
+              6,
+              3,
+              1,
+              2,
+              1
+            ],
+            "allocatedCents": 1032900000
+          },
+          "integrated_balanced": {
+            "annual": [
+              [
+                45492,
+                59508,
+                1600,
+                338500000
+              ],
+              [
+                49573,
+                76907,
+                1875,
+                255400000
+              ],
+              [
+                49573,
+                69565,
+                4000,
+                180400000
+              ],
+              [
+                49573,
+                74005,
+                5454,
+                170500000
+              ],
+              [
+                49573,
+                78120,
+                7428,
+                158500000
+              ]
+            ],
+            "totals": [
+              96,
+              2160,
+              131,
+              166,
+              111,
+              274,
+              207,
+              111,
+              334,
+              139
+            ],
+            "closing": [
+              0,
+              8680,
+              9,
+              2,
+              1,
+              6,
+              3,
+              1,
+              2,
+              1
+            ],
+            "allocatedCents": 1103300000
+          }
+        }
+        for name,expected in oracle.items():
+            w=self.r["worlds"][name]
+            annual=[[x["eligible"],x["weightedAttainment"],x["minimumPositiveNeedAttainmentBp"],x["budget"]["allocatedCents"]] for x in w["periods"]]
+            self.assertEqual(annual,expected["annual"])
+            s=w["horizonSummaries"][-1]
+            self.assertEqual([s["completed"][k] for k in city.DOMAINS],expected["totals"])
+            closing=s["closingState"]
+            self.assertEqual([closing["core"][k] for k in ("facilityRemaining","transitOnTime","housingEligible")]+[closing["supplemental"][k] for k in city.EXTRA],expected["closing"])
+            self.assertEqual(s["allocatedCents"],expected["allocatedCents"])
+
     def test_one_year_replay_and_unknown_resource_deferral(self):
         p=t.profile();p["periods"]=1
         r=t.compute(self.base,p);self.assertEqual(t.validate_result(r),r)
