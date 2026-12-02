@@ -118,6 +118,37 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();await cutoff.fill('2026-12-01');await page.getByText('Qualified Bank of Canada history unavailable at selected cutoff. No rate inferred.',{exact:true}).waitFor();assert.equal(await page.locator('#boc-month').count(),0);await cutoff.fill(original);await page.getByText('Qualified national historical evidence',{exact:true}).waitFor();report.assertions.push('Monetary series withheld before acquisition and restored at qualified cutoff');}
    await nav('policy');await page.getByText('Executed government history: 3 linked periods verified',{exact:true}).waitFor({timeout:60000});await page.locator('#operating-period').selectOption('1');assert.match(await page.locator('#operating-period-detail').innerText(),/Simulated period 1/);assert.match(await page.locator('#operating-period-detail').innerText(),/3,135,000/);await page.locator('#operating-period').selectOption('3');assert.match(await page.locator('#operating-period-detail').innerText(),/Simulated period 3/);assert.match(await page.locator('#operating-period-detail').innerText(),/1,946,500/);
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();await cutoff.fill('2026-12-01');await page.getByText('Executed government history unavailable at selected cutoff or archive verification failed.',{exact:true}).waitFor();assert.equal(await page.locator('#operating-period').count(),0);await cutoff.fill(original);await page.locator('#operating-period').waitFor();}
+   if(width===1440){
+    // Force the observed hosted race: the obsolete policy render's facility
+    // fetch rejects on abort, after the next render has taken over.
+    const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
+    await page.evaluate(()=>{
+     const native=window.fetch;
+     const race={hold:true,pending:0,rejected:0,restore:()=>{window.fetch=native;}};
+     window.__policyCutoffRace=race;
+     window.fetch=(url,options)=>{
+      if(race.hold&&new URL(String(url),document.baseURI).pathname.endsWith('/data/hrm-facilities/publication-review.json')&&options?.signal){
+       race.pending++;
+       return new Promise((resolve,reject)=>{
+        const cancelled=()=>{race.rejected++;reject(new DOMException('Controlled obsolete render cancellation','AbortError'));};
+        if(options.signal.aborted)cancelled();else options.signal.addEventListener('abort',cancelled,{once:true});
+       });
+      }
+      return native.call(window,url,options);
+     };
+    });
+    try{
+     await cutoff.fill('2026-12-01');
+     await page.waitForFunction(()=>window.__policyCutoffRace.pending>0);
+     await page.evaluate(()=>{window.__policyCutoffRace.hold=false;});
+     await cutoff.fill(original);
+     await page.waitForFunction(()=>window.__policyCutoffRace.rejected>0);
+     await page.getByText('Browser scenario engine available; exact retained context checked.',{exact:true}).waitFor();
+     assert.equal(await page.getByRole('button',{name:'Load explicit synthetic assumptions',exact:true}).count(),1,'Obsolete policy render must not append a second cycle panel');
+     assert.equal(await page.getByRole('heading',{name:'Decision review boundary',exact:true}).count(),1,'Obsolete policy render must not append a second review boundary');
+    }finally{await page.evaluate(()=>{window.__policyCutoffRace.restore();delete window.__policyCutoffRace;});}
+    report.assertions.push('Published policy cutoff cancellation: aborted obsolete render cannot append duplicate panels');
+   }
    report.assertions.push('Published executed government history '+width+': retained periods, selected outcomes and cutoff boundary');await page.getByText('Autonomous experiment: simulated portfolio adopted',{exact:true}).waitFor({timeout:60000});await page.getByText('Longitudinal experiment: 5 modeled periods verified',{exact:true}).waitFor({timeout:60000});await page.getByText('City-wide experiment: 59,049 portfolios per mode verified',{exact:true}).waitFor({timeout:60000});await page.getByText('Balanced policy comparison: exact portfolio trade-offs verified',{exact:true}).waitFor({timeout:60000});await page.getByText('Ten-program trajectories: 5 annual periods verified',{exact:true}).waitFor({timeout:60000});assert.match(await page.locator('#content').innerText(),/Ten-program multi-year experiment/);assert.match(await page.locator('#content').innerText(),/Housing workload remaining/);assert.match(await page.locator('#content').innerText(),/Balanced max-min/);assert.match(await page.locator('#content').innerText(),/Minimum housing completions/);assert.match(await page.locator('#content').innerText(),/Ten program domains and four automatic oversight functions/);assert.match(await page.locator('#content').innerText(),/Municipal constraints/);assert.match(await page.locator('#content').innerText(),/Integrated experimental capacity/);assert.match(await page.locator('#content').innerText(),/Adaptive priorities/);
    assert.match(await page.locator('#content').innerText(),/Synthetic experiment only/);assert.match(await page.locator('#content').innerText(),/Supported housing completions/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
