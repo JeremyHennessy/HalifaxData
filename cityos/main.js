@@ -153,7 +153,7 @@ async function briefing(ctx){
    el('p','Frozen actual-evidence cutoff: '+p.cutoff+' · actual experiment execution finished: '+w.execution.finishedAt+'.'),
    note('These are retained synthetic state transitions, not current municipal conditions, actual expenditure or elapsed real-world government cycles. Current actual service outcomes remain unknown.'),
    disclose('Frozen execution identity',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,snapshotId:p.snapshotId,agendaId:p.agendaId,projectionId:w.projectionId,workflowRunId:w.execution.workflowRunId,archiveCommit:w.archiveCommit}),
-   append(el('div','','toolbar'),link('Inspect policy decisions','policy'),link('Inspect departmental implementation','services'),link('Inspect experimental budgets','money'),link('Inspect actual operations evidence','assurance')));
+   append(el('div','','toolbar'),link('Inspect policy decisions','policy'),link('Inspect departmental implementation','services'),link('Inspect experimental budgets','money'),link('Inspect actual operations evidence','assurance'),link('Track modeled implementation','delivery')));
  }catch{if(active(ctx))execution.append(note('Executed government history unavailable at selected evidence cutoff. No simulated or actual values inferred.'));}
 }
 async function territory(ctx){
@@ -360,12 +360,41 @@ async function treasury(ctx){
  if(!active(ctx))return;
  const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(...[f,matchedTransferPanel(ctx,context(ctx)),appropriationPanel(ctx,context(ctx)),directory(ctx,'money')].map(node=>scopePanel(node,'real')));
 }
+function implementationDeliveryPanel(ctx){
+ const s=section('AI government implementation','Retained executed programs · simulated dates and allocations');s.id='delivery-implementation';
+ const st=status('Verifying the linked government decisions and modeled outcomes…'),out=el('div');s.append(st,out);
+ loadOperatingWorld(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  const names={works:'Infrastructure and public works',mobility:'Transportation',planning:'Housing and planning',economy:'Economic development',safety:'Emergency preparedness',wellbeing:'Social well-being',environment:'Environment and climate',water:'Utility coordination',culture:'Culture and recreation',procurement:'Procurement and administration'};
+  const picker=select('delivery-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));
+  picker.value=String(r.periods.at(-1).period);
+  const detail=el('div');detail.id='delivery-period-detail';
+  const show=()=>{
+   const p=r.periods.find(x=>String(x.period)===picker.value),a=p.openingState.core,b=p.closingState.core;
+   const metric=(label,value)=>append(el('div'),el('strong',value),el('small',label));
+   detail.replaceChildren(tag('Simulated implementation','synthetic'),el('h3','Simulated period '+p.period),el('p','Decision implemented in the experimental city · reassess '+p.reassessAtSimulatedDate+' (simulated date).'),
+    append(el('div','','metric-strip'),metric('Hypothetical allocation',money(p.simulatedBudget.allocatedCents)),metric('Program domains',num(Object.keys(p.programs).length)),metric('Actual project outcomes','Unknown')),
+    table(['Program','Modeled output unit','Modeled workload','Attempted','Completed','Hypothetical allocation'],Object.entries(names).map(([id,name])=>{const q=p.programs[id];return [name,q.unit,num(q.modeledNeed),num(q.attempts),num(q.completed),money(q.allocatedCents)];})),
+    el('h3','What changed inside the experimental city'),
+    table(['Modeled state','Opening','Closing'],[['Facility assessment cohort remaining',num(a.facilityRemaining),num(b.facilityRemaining)],['Eligible housing workload',num(a.housingEligible),num(b.housingEligible)],['On-time observation equivalents',num(a.transitOnTime),num(b.transitOnTime)]]),
+    note('These are executed modeled program outputs, not actual construction, contracts, awards, payments, completed municipal projects or measured service effects. Different program units must not be added.'),
+    link('Inspect this government decision','policy?period='+encodeURIComponent(p.period)),
+    disclose('Implementation and decision provenance',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,snapshotId:p.snapshotId,agendaId:p.agendaId,projectionId:r.projectionId,execution:r.execution,audit:p.audit}));
+  };
+  picker.addEventListener('change',show);
+  st.textContent='Retained implementation history: '+r.periods.length+' linked simulated periods verified.';
+  out.append(field('Implementation period',picker),detail);show();
+ }).catch(()=>{if(active(ctx)){st.textContent='Executed implementation history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No actual or simulated project outcomes inferred.'));}});
+ return s;
+}
 async function delivery(ctx){
- root.append(head('Assets / project delivery','Delivery intelligence','Investigate procurement observations, utility project stages and capital evidence without inventing payment or contract identities.'));
- const s=section('Historical procurement population','Exact publisher labels remain separate'),out=el('div'),st=status('Load and verify all retained tender shards on demand.'),b=button('Analyze retained procurement',async()=>{b.disabled=true;out.replaceChildren();try{if(!available(entry('tenders'),ctx.cutoff))throw Error('withheld');const r=await loadProcurement({fetcher,signal:ctx.signal,onProgress:(n,m)=>{if(active(ctx))st.textContent='Checking partition '+n+' of '+m;}});if(!active(ctx))return;st.textContent=num(r.verifiedObservationCount)+' retained observations checked across '+r.verifiedShardCount+' shards.';out.append(table(['Exact publisher','Observations','Distinct strings','Repeated strings','Explicit zero amounts'],r.summaries.map(x=>[x.label,x.observationCount,x.distinctTenderStrings,x.repeatedTenderStrings,x.amountPresenceAndSign.reportedZero])),note('No total awarded amount, executed contract count or payment value is established. Date and identifier anomalies require review.'),link('Search tender archive','investigate?scope=tenders'));}catch{if(active(ctx))st.textContent='Complete retained procurement could not be verified or is withheld.';}finally{b.disabled=false;}});s.append(b,st,out);root.append(s);
- const w=section('Utility projects','Cumulative expenditure to March 31, 2024');root.append(w);
+ root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
+ root.append(scopePanel(implementationDeliveryPanel(ctx),'ai'));
+ const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
+ const s=section('Historical procurement population','Exact publisher labels remain separate'),out=el('div'),st=status('Load and verify all retained tender shards on demand.'),b=button('Analyze retained procurement',async()=>{b.disabled=true;out.replaceChildren();try{if(!available(entry('tenders'),ctx.cutoff))throw Error('withheld');const r=await loadProcurement({fetcher,signal:ctx.signal,onProgress:(n,m)=>{if(active(ctx))st.textContent='Checking partition '+n+' of '+m;}});if(!active(ctx))return;st.textContent=num(r.verifiedObservationCount)+' retained observations checked across '+r.verifiedShardCount+' shards.';out.append(table(['Exact publisher','Observations','Distinct strings','Repeated strings','Explicit zero amounts'],r.summaries.map(x=>[x.label,x.observationCount,x.distinctTenderStrings,x.repeatedTenderStrings,x.amountPresenceAndSign.reportedZero])),note('No total awarded amount, executed contract count or payment value is established. Date and identifier anomalies require review.'),link('Search tender archive','investigate?scope=tenders'));}catch{if(active(ctx))st.textContent='Complete retained procurement could not be verified or is withheld.';}finally{b.disabled=false;}});s.append(b,st,out);s.id='delivery-actual-procurement';root.append(scopePanel(s,'real'));
+ const w=section('Utility projects','Cumulative expenditure to March 31, 2024');root.append(scopePanel(w,'real'));
  try{const d=await loadEvidence('water-projects',context(ctx));if(!active(ctx))return;w.append(table(['Project','Reported matters','Staff budget','Cumulative spent',''],d.bundle.records.map((r,i)=>{const b=button('Inspect',()=>inspect(ctx,{entryId:'water-projects',section:'records',index:i,id:r.id,row:r},b));return [r.projectNameAsReported,r.regulatoryMatterIdsAsReported.join(', '),r.projectBudget.value,r.cumulativeAmountSpent.value,b];})),note('Source dollars; budget, decision approval and cumulative expenditure are separate stages. No verified savings, available funding or actual delivery conclusion.'));}catch{if(active(ctx))w.append(note('Retained closeout evidence unavailable.'));}
- if(active(ctx))root.append(utilityPanel(ctx,context(ctx)),supplierPanel(ctx,context(ctx),(hit,opener)=>inspect(ctx,hit,opener)),directory(ctx,'delivery'));
+ if(active(ctx))root.append(...[utilityPanel(ctx,context(ctx)),supplierPanel(ctx,context(ctx),(hit,opener)=>inspect(ctx,hit,opener)),directory(ctx,'delivery')].map(node=>scopePanel(node,'real')));
 }
 async function evidencePage(ctx,id,params){
  const e=entry(id);if(!e){root.append(head('Evidence','Unknown projection','Choose a retained evidence path.'),directory(ctx));return;}
@@ -559,12 +588,12 @@ function autonomousPanel(ctx){
  }).catch(()=>{if(active(ctx)){st.textContent='Autonomous experiment unavailable at this evidence cutoff.';out.append(note('No simulated decision or outcome is shown when the evidence or model check fails.'));}});
  return s;
 }
-function executedWorldPanel(ctx){
+function executedWorldPanel(ctx,initialPeriod=null){
  const s=section('Executed government history','Retained three-period experiment · read-only'),st=status('Checking the executed archive and predecessor states…'),out=el('div');s.append(st,out);
  loadOperatingWorld(context(ctx)).then(r=>{
   if(!active(ctx))return;
   st.textContent='Executed government history: 3 linked periods verified';
-  const picker=select('operating-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));picker.value=String(r.periods.at(-1).period);
+  const picker=select('operating-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));picker.value=r.periods.some(p=>String(p.period)===initialPeriod)?initialPeriod:String(r.periods.at(-1).period);
   const detail=el('div');detail.id='operating-period-detail';
   const names={works:'Infrastructure',mobility:'Mobility',planning:'Housing',economy:'Economy',safety:'Preparedness',wellbeing:'Wellbeing',environment:'Environment',water:'Utility coordination',culture:'Culture',procurement:'Procurement'};
   const renderPeriod=()=>{
@@ -588,8 +617,8 @@ function executedWorldPanel(ctx){
  }).catch(()=>{if(active(ctx)){st.textContent='Executed government history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No executed results inferred.'));}});
  return s;
 }
-async function policy(ctx){
- root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),executedWorldPanel(ctx),autonomousPanel(ctx));
+async function policy(ctx,params){
+ root.append(head('Policy desk / hypothetical government','Evaluate municipal interventions','The autonomous experiment adopts simulated decisions under machine-checked assumptions. Explore alternative scenarios below.'),executedWorldPanel(ctx,params.get('period')),autonomousPanel(ctx));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
  const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(s);
  let n=null;
@@ -639,7 +668,7 @@ async function render(){
  for(const a of $('navigation').children){if(a.dataset.key===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  root.replaceChildren();try{
   if(key==='evidence')await evidencePage(ctx,decodeURIComponent(parts[1]??''),params);
-  else if(key==='briefing')await briefing(ctx);else if(key==='territory')await territory(ctx);else if(key==='services')await services(ctx);else if(key==='money')await treasury(ctx);else if(key==='delivery')await delivery(ctx);else if(key==='investigate')investigate(ctx,params);else if(key==='policy')await policy(ctx);else if(key==='assurance')await assurance(ctx);else root.append(head('Navigation','Unknown workspace','Choose a supported workspace.'),link('Return to city brief','briefing'));
+  else if(key==='briefing')await briefing(ctx);else if(key==='territory')await territory(ctx);else if(key==='services')await services(ctx);else if(key==='money')await treasury(ctx);else if(key==='delivery')await delivery(ctx);else if(key==='investigate')investigate(ctx,params);else if(key==='policy')await policy(ctx,params);else if(key==='assurance')await assurance(ctx);else root.append(head('Navigation','Unknown workspace','Choose a supported workspace.'),link('Return to city brief','briefing'));
  }catch{if(active(ctx))root.append(note('The workspace could not be rendered; no unavailable data substituted.'));}
  if(active(ctx))$('workspace').dataset.route=key;
 }
@@ -652,7 +681,7 @@ const perspectiveLabel=el('label','City perspective');perspectiveLabel.htmlFor=s
 $('cutoff').previousElementSibling.before(perspectiveLabel,sharedPerspective,scopeNote);
 function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
- scopeNote.textContent=['briefing','services','money'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
+ scopeNote.textContent=['briefing','services','money','delivery'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
 }
 sharedPerspective.addEventListener('change',()=>{try{sessionStorage.setItem('cityos-perspective-v1',sharedPerspective.value);}catch{}updatePerspective((location.hash.replace(/^#\\/?/,'')||'briefing').split(/[/?]/)[0]);});
 $('cutoff').addEventListener('change',render);
