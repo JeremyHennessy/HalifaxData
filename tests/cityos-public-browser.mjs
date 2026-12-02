@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-export async function publishedCityosJourneys(browser,out,report,root){
+export async function publishedCityosJourneys(browser,out,report,root,{expectedCommit}={}){
  const base=root.replace(/\/$/,'')+'/',origin=new URL(base).origin;
- const manifest=await (await fetch(base+'release.json')).json();
+ const manifestResponse=await fetch(base+'release.json',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
+ assert.equal(manifestResponse.status,200);const manifest=await manifestResponse.json();
+ if(expectedCommit!==undefined){assert.match(expectedCommit,/^[a-f0-9]{40}$/);assert.equal(manifest.sourceCommitSha,expectedCommit,'Exact release identity required');}
  assert.equal(manifest.workbench.runtime,'public_static_browser_cycle_with_local_canonical_replay');
  assert.equal(manifest.workbench.unadmittedResearchPublished,false);
  const codePath='workbench/'+manifest.workbench.id+'/';
@@ -31,6 +33,7 @@ export async function publishedCityosJourneys(browser,out,report,root){
   await page.route('**/*',route=>{const url=new URL(route.request().url());requested.push(url.pathname);return url.origin===origin?route.continue():route.abort();});
   try{
    await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');assert.ok(page.url().startsWith(base+'cityos/'));
+   assert.ok(requested.includes(new URL(base+codePath+'cityos/main.js').pathname),'Browser must execute the current manifest workbench, not a retained older bundle');
    await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
    assert.match(await page.locator('#content').innerText(),/Reassess housing and service evidence against demographic history/);
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);

@@ -75,6 +75,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.expected_commit == github.sha))
     needs: verify
+    outputs:
+      site_url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -114,3 +116,33 @@ jobs:
               time.sleep(10)
           else:raise SystemExit('Live deployment did not match tested commit')
           PY
+  verify-live:
+    # Read-only actual-host browser journeys; no Pages write token or data collection.
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - name: Verify interactive journeys on exact hosted CityOS release
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.site_url }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: node tests/hosted-cityos.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-cityos-browser-evidence
+          path: artifacts/live-cityos
+          if-no-files-found: error
+          retention-days: 14

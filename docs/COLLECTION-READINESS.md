@@ -41,3 +41,7 @@ The separate [offline state-migration planner](COLLECTION-STATE-MIGRATION.md) in
 ## Separate source scope, December 1, 2026
 
 The old physician-category collector remains disabled and its unknown history is not reset. A new documented Statistics Canada aggregate population scope has a separate exact-policy journal and main-only weekly acquisition workflow. Its attempt and result are recorded independently before and after transport; any known StatCan restriction, missing journal, policy expiry, pending/held attempt, identity change, denial or uncertainty blocks requests. The readiness diagnostic pins the exact workflow set but still does not certify live capture or authorize the legacy collector. See government/STATCAN-POPULATION-SCOPE.md. No old hold was cleared.
+
+## December 2 release-only hosted verification change
+
+The exact release workflow pin is updated from `66d0e121763517d20e03efc06fd652fef446b809a1948d7c5b7f9abfbb7d9a4c` to `19f3b4882033bcf540144bd06d7e950c6c6db9776e46eaf59b9973e6dd871cef` for a strictly read-only post-deployment CityOS browser gate. It reuses the already-tested public application journeys on the owner's exact GitHub Pages origin and expected commit. The new job has contents-read permissions only, no Pages write permission, collector entry point, source request, scheduler or migration. All three source/simulation workflow pins and legacy collection gates remain unchanged. Passing the diagnostic or hosted UI tests does not authorize collection. Candidate execution and actual hosted success must be separately observed.

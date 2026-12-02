@@ -21,7 +21,7 @@ const browser=await chromium.launch({headless:true});const report={routes:[],err
 try{
  await governmentJourneys(browser,out,report);
  await cityosJourneys(browser,out,report);
- await publishedCityosJourneys(browser,out,report,root);
+ await publishedCityosJourneys(browser,out,report,root,{expectedCommit:process.env.GITHUB_SHA||undefined});
  for(const width of [360,768,1440]){
   const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});const page=await context.newPage();
   page.on('pageerror',e=>report.errors.push(e.message));
