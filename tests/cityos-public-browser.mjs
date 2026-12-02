@@ -39,6 +39,14 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);
    assert.equal(await page.getByText('Review financing sensitivity using historical national context',{exact:true}).count(),0);
    await page.locator('#agenda-tier').selectOption('all');
+   await page.getByText('Executed hypothetical government',{exact:true}).waitFor();
+   const command=await page.locator('#command-execution').innerText();
+   assert.match(command,/Retained simulated period 3 of 3/);
+   assert.match(command,/1,946,500/);
+   assert.match(command,/7,960 of 10,000 assumed observations/);
+   assert.match(command,/Modeled eligible housing units remaining\s+45/);
+   assert.match(command,/Current actual service outcomes remain unknown/);
+   report.assertions.push('Command centre shows the exact latest retained simulated period and separate actual-unknown boundary');
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
     await cutoff.fill('2026-11-30');await page.locator('#agenda-tier').waitFor();
     await page.getByText('Establish housing supply, need and affordability',{exact:true}).waitFor();

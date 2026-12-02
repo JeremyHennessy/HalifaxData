@@ -96,6 +96,25 @@ async function briefing(ctx){
  }
  side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));
  root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
+ const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(execution);
+ try{
+  const w=await loadOperatingWorld(context(ctx));if(!active(ctx))return;
+  const p=w.periods.at(-1),c=p.closingState.core,denominator=w.registeredAssumptions.coreProfile.mobility.observations;
+  execution.append(tag('Executed hypothetical government','synthetic'),
+   el('p','Retained simulated period '+p.period+' of '+w.periods.length+' · '+p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates)'),
+   table(['Government measure','Latest retained simulated period'],[
+    ['Decision disposition',p.decision.status],
+    ['Assumed annual funding envelope',money(p.simulatedBudget.annualEnvelopeCents)],
+    ['Modeled allocations',money(p.simulatedBudget.allocatedCents)],
+    ['Facility assessment cohort remaining',num(c.facilityRemaining)],
+    ['Modeled on-time equivalents',num(c.transitOnTime)+' of '+num(denominator)+' assumed observations'],
+    ['Modeled eligible housing units remaining',num(c.housingEligible)],
+    ['Next simulated reassessment',p.reassessAtSimulatedDate]]),
+   el('p','Frozen actual-evidence cutoff: '+p.cutoff+' · actual experiment execution finished: '+w.execution.finishedAt+'.'),
+   note('These are retained synthetic state transitions, not current municipal conditions, actual expenditure or elapsed real-world government cycles. Current actual service outcomes remain unknown.'),
+   disclose('Frozen execution identity',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,snapshotId:p.snapshotId,agendaId:p.agendaId,projectionId:w.projectionId,workflowRunId:w.execution.workflowRunId,archiveCommit:w.archiveCommit}),
+   append(el('div','','toolbar'),link('Inspect policy decisions','policy'),link('Inspect departmental implementation','services'),link('Inspect experimental budgets','money'),link('Inspect actual operations evidence','assurance')));
+ }catch{if(active(ctx))execution.append(note('Executed government history unavailable at selected evidence cutoff. No simulated or actual values inferred.'));}
 }
 async function territory(ctx){
  root.append(head('Places / evidence boundaries','Territory','Investigate geographic scope before assigning outcomes, finances or infrastructure to districts.'),note('Official district geometry and legally effective boundaries are not yet independently qualified. No schematic polygons are presented as a map.'));
