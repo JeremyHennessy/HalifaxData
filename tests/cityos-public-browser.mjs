@@ -47,6 +47,21 @@ export async function publishedCityosJourneys(browser,out,report,root){
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-'+width+'.png',fullPage:true});
    const nav=async p=>{await page.goto(base+'cityos/#/'+p);await page.waitForFunction(k=>document.querySelector('main')?.dataset.route===k,p.split('?')[0].split('/')[0]);};
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
+   await page.locator('#department-operation').waitFor();assert.equal(await page.locator('#department-operation option').count(),14);
+   await page.locator('#department-operation').selectOption('planning');await page.locator('#department-period').selectOption('2');
+   assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());
+   assert.match(await page.locator('#content').innerText(),/Conditional housing support, not actual housing construction/);
+   await page.locator('#department-operation').selectOption('treasury');assert.ok(await page.getByText('Annual assumed envelope',{exact:true}).isVisible());
+   await page.locator('#department-operation').selectOption('audit');assert.ok(await page.getByText('Budget and resources conserved',{exact:true}).isVisible());
+   await page.locator('#department-operation').selectOption('planning');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
+    await cutoff.fill('2026-11-30');await page.getByText('Executed synthetic department history unavailable at selected cutoff.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#department-period').isDisabled(),true);
+    await cutoff.fill(original);await page.getByText('Executed synthetic program',{exact:true}).waitFor();
+   }
+   await page.screenshot({path:out+'/published-cityos-departments-'+width+'.png',fullPage:true});
+   report.assertions.push('Published department operations '+width+': 14 functions, period filter, conserved allocations, historical cutoff and actual/synthetic separation');
    await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada capture: 5 annual estimates/);assert.match(await page.locator('#content').innerText(),/legacy holds preserved/);assert.match(await page.locator('#content').innerText(),/Held after 1 request; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Exact cause unknown. No automatic retry/);assert.match(await page.locator('#content').innerText(),/Held after HTTP 200; 351,878 response bytes; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Qualified Bank of Canada capture: 258/);assert.match(await page.locator('#content').innerText(),/Held after HTTP 403 on the Census Profile landing page; archive not requested; 0 admitted housing observations/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.screenshot({path:out+'/published-cityos-assurance-'+width+'.png',fullPage:true});
@@ -57,6 +72,7 @@ export async function publishedCityosJourneys(browser,out,report,root){
     await page.getByText('Retained ECCC station source status unavailable at selected cutoff.',{exact:true}).waitFor();
     assert.equal(await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).count(),0);
     assert.equal(await page.getByText('Exact held Census housing attempt and provenance',{exact:true}).count(),0);
+    assert.equal(await page.getByText('Exact held federal HRM grant attempt and provenance',{exact:true}).count(),0);
     assert.equal(await page.getByText('Retained 2021 Census housing source status unavailable at selected cutoff.',{exact:true}).count(),1);
     assert.equal(await page.getByText('Qualified Bank of Canada history unavailable at selected cutoff.',{exact:true}).count(),1);
     assert.equal(await page.getByText('Qualified Bank of Canada attempt and provenance',{exact:true}).count(),0);
@@ -72,6 +88,7 @@ export async function publishedCityosJourneys(browser,out,report,root){
     await page.getByText('Exact held labour attempt and provenance',{exact:true}).waitFor();
     await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).waitFor();
     await page.getByText('Exact held Census housing attempt and provenance',{exact:true}).waitFor();
+    await page.getByText('Exact held federal HRM grant attempt and provenance',{exact:true}).waitFor();
     report.assertions.push('Published Assurance withholds later source-operation evidence at historical cutoff and restores exact hold after return; no clearance inferred');
    }
    await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada annual estimates/);assert.match(await page.locator('#content').innerText(),/Unadmitted district source research is not published/);await page.getByText('Qualified historical evidence',{exact:true}).waitFor();assert.match(await page.locator('#content').innerText(),/Estimated persons/);assert.match(await page.locator('#content').innerText(),/Population model benchmark/);assert.match(await page.locator('#content').innerText(),/Historical benchmark only/i);assert.match(await page.locator('#content').innerText(),/No defensible 30-day population estimate/);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-territory-'+width+'.png',fullPage:true});
