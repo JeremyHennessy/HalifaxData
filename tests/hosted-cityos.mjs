@@ -21,6 +21,7 @@ try{
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published CityOS '+width+':')));
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published department operations '+width+':')));
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published executed government history '+width+':')));
+  assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published experimental Treasury '+width+':')));
  }
  const last=await loadHostedManifest(base,report.expectedCommit);
  assert.deepEqual(last,first,'Hosted manifest changed during browser verification');

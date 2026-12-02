@@ -171,9 +171,45 @@ async function services(ctx){
  const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');root.append(dirs);
  try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations);if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
+async function experimentalTreasury(ctx){
+ const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(host);
+ try{
+  const [world,{map}]=await Promise.all([loadOperatingWorld(context(ctx)),loadResponsibilityIndex(context(ctx))]);if(!active(ctx))return;
+  const periods=world.periods,domains=['works','mobility','planning','economy','safety','wellbeing','environment','water','culture','procurement'];
+  const total=values=>{const n=values.reduce((a,b)=>a+b,0);if(!Number.isSafeInteger(n)||n<0)throw Error('Budget total out of bounds');return n;};
+  const summarize=ps=>Object.fromEntries(['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>[k,total(ps.map(p=>p.simulatedBudget[k]))]));
+  const all=summarize(periods);
+  host.append(tag('Executed synthetic budgetary memos','historical'),
+   note('These are allocations inside the registered hypothetical experiment, not an approved HRM budget, cash expenditure, debt, balance or actual affordability result. Each simulated year renews its assumed envelope; no carryover of unused capacity is inferred.'),
+   table(['Simulated period','Assumed envelope','Reserved','Allocated','Unallocated reserved','Unassigned'],
+    [...periods.map(p=>[p.window.startInclusive+' to '+p.window.endExclusive,...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(p.simulatedBudget[k]))]),
+     ['All retained periods',...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(all[k]))]]));
+  const picker=select('treasury-sim-period',[['all','All retained periods'],...periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive])]),detail=el('div');detail.id='treasury-sim-detail';
+  const render=()=>{
+   const selected=periods.filter(p=>picker.value==='all'||String(p.period)===picker.value),a=summarize(selected);
+   const label=picker.value==='all'?'All retained simulated periods':'Simulated period '+selected[0].period;
+   const rows=domains.map(d=>{const reserved=total(selected.map(p=>p.programs[d].reservedCents)),allocated=total(selected.map(p=>p.programs[d].allocatedCents));return {d,reserved,allocated,remaining:reserved-allocated};});
+   if(total(rows.map(x=>x.reserved))!==a.reservedCents||total(rows.map(x=>x.allocated))!==a.allocatedCents||a.allocatedCents+a.unallocatedReservedCents+a.unassignedCents!==a.annualEnvelopeCents||total(rows.map(x=>x.remaining))!==a.unallocatedReservedCents)throw Error('Executed budget conservation mismatch');
+   detail.replaceChildren(el('h3',label),el('p',money(a.allocatedCents)+' modeled allocations of '+money(a.annualEnvelopeCents)+' assumed capacity.'),
+    table(['Program','Reserved (CAD)','Allocated (CAD)','Unallocated reserved (CAD)'],rows.map(x=>[map.departments[x.d].name,money(x.reserved),money(x.allocated),money(x.remaining)])),
+    el('p','Budget conservation verified: allocations + unallocated reservations + unassigned capacity = assumed envelope.'),
+    note('Actual HRM budget comparison unavailable: no current comparable audited balance or appropriation baseline is admitted. No real-versus-simulated financial difference is calculated.'));
+   if(selected.length===1){
+    const p=selected[0],labels={balanced:'Balanced max-min',weighted:'Weighted attainment',no_program:'No additional program'};
+    detail.append(el('h3','Policy budget alternatives on this period’s opening state'),
+     table(['Policy rule','Disposition','Reserved (CAD)','Allocated (CAD)','Modeled housing supports','Minimum attainment'],Object.entries(p.alternatives).map(([k,v])=>[labels[k],v.selected?'Adopted in simulation':'Comparator',v.reservedCents===null?'Unavailable':money(v.reservedCents),v.allocatedCents===null?'Unavailable':money(v.allocatedCents),num(v.housingCompletions),v.minimumPositiveNeedAttainmentBp===null?'Unknown':(v.minimumPositiveNeedAttainmentBp/100).toFixed(2)+'%'])),
+     note('Comparators are evaluated from this exact opening state, not independent implemented trajectories. Do not add their alternative costs across periods.'),
+     disclose('Exact simulated allocation ledger and period audit',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,ledger:p.simulatedLedger,audit:p.audit}));
+   }else detail.append(note('Choose an individual period to inspect its alternative budget choices and exact allocation ledger.'));
+   detail.append(disclose('Frozen budget evidence',{projectionId:world.projectionId,campaignId:world.campaignId,archiveCommit:world.archiveCommit,evidenceCutoff:world.evidenceCutoff,periodIds:selected.map(p=>p.periodId),execution:world.execution,actualLedgerPostings:world.actualLedgerPostings,limits:world.limitations}),link('Inspect executed policy decisions','policy'),el('span',' · '),link('Inspect departmental outcomes','services'));
+  };
+  picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
+ }catch{if(active(ctx))host.replaceChildren(el('h2','Executed experimental budgets'),note('Executed synthetic budgets unavailable at selected cutoff or archive verification failed. No actual amounts inferred.'));}
+}
 async function treasury(ctx){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(s);
+ await experimentalTreasury(ctx);if(!active(ctx))return;
  const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(hrm);
  try{
   const d=await loadEvidence('municipal-finance',context(ctx));if(!active(ctx))return;const rows=d.bundle.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel)),checks=operatingChecks(rows);
