@@ -10,7 +10,7 @@ export async function cityosJourneys(browser,out,report){
  async function nav(page,route){await page.goto(base+'#/'+route);await page.waitForFunction(key=>document.querySelector('main')?.dataset.route===key,route.split('/')[0].split('?')[0]);}
  try{
   for(const width of [360,768,1440]){
-   const page=await open(width);assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);
+   const page=await open(width);await page.locator('#command-perspective').selectOption('compare');assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);
    await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);await page.locator('#agenda-tier').selectOption('all');
    await page.getByText('Executed hypothetical government',{exact:true}).waitFor();

@@ -40,7 +40,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.equal(await perspective.inputValue(),'real');assert.match(await overview.innerText(),/516,822/);assert.match(await overview.innerText(),/10,716/);assert.match(await overview.innerText(),/not completed housing stock/);
    await perspective.selectOption('ai');assert.match(await overview.innerText(),/1,946,500/);assert.match(await overview.innerText(),/Hypothetical allocation/);assert.equal(await overview.getByText('10,716',{exact:true}).count(),0);
    await perspective.selectOption('compare');assert.match(await overview.innerText(),/10,716/);assert.match(await overview.innerText(),/1,946,500/);assert.match(await overview.innerText(),/no numerical difference or policy effect is calculated/);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   await perspective.selectOption('real');report.assertions.push('Command centre real, AI and non-comparable context summary '+width);
+   await perspective.selectOption('real');assert.equal(await page.locator('#command-execution').isVisible(),false);await perspective.selectOption('compare');report.assertions.push('Command centre real, AI and non-comparable context summary '+width);
    assert.match(await page.locator('#content').innerText(),/Reassess housing and service evidence against demographic history/);
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);
    assert.equal(await page.getByText('Review financing sensitivity using historical national context',{exact:true}).count(),0);
@@ -67,7 +67,10 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await page.locator('#department-operation').waitFor();assert.equal(await page.locator('#department-operation option').count(),14);
    await page.locator('#department-operation').selectOption('planning');await page.locator('#department-period').selectOption('2');
    assert.match(await page.locator('#content').innerText(),/10,716/);assert.match(await page.locator('#content').innerText(),/At least 2,630/);assert.match(await page.locator('#content').innerText(),/More than 60,000/);assert.equal(await page.getByText('Exact housing programme provenance',{exact:true}).count(),1);
-   assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());
+   assert.equal(await perspective.inputValue(),'compare');
+   await perspective.selectOption('real');assert.equal(await page.locator('#department-period').isVisible(),false);assert.match(await page.locator('#content').innerText(),/10,716/);assert.doesNotMatch(await page.locator('#content').innerText(),/15 supported housing completions/);
+   await perspective.selectOption('ai');assert.ok(await page.locator('#department-period').isVisible());assert.doesNotMatch(await page.locator('#content').innerText(),/10,716/);assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());
+   await perspective.selectOption('compare');assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());report.assertions.push('Shared perspective filters actual and hypothetical Services panels '+width);
    assert.match(await page.locator('#content').innerText(),/Conditional housing support, not actual housing construction/);
    await page.locator('#department-operation').selectOption('mobility');
    assert.ok(await page.getByRole('heading',{name:'Actual evidence versus experimental service state',exact:true}).isVisible());
@@ -140,6 +143,10 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();await cutoff.fill('2026-11-30');await page.getByText('Qualified population evidence unavailable at selected cutoff. No estimate inferred.',{exact:true}).waitFor();assert.equal(await page.getByText('Qualified historical evidence',{exact:true}).count(),0);await cutoff.fill(original);await page.getByText('Qualified historical evidence',{exact:true}).waitFor();report.assertions.push('Population evidence withheld before acquisition and restored at qualified cutoff');}
    await nav('money');await page.locator('#treasury-sim-period').waitFor();
    const simBudget=page.locator('#experimental-treasury'),simDetail=page.locator('#treasury-sim-detail');
+   await page.locator('#finance-year').waitFor();assert.equal(await perspective.inputValue(),'compare');
+   await perspective.selectOption('real');assert.equal(await simBudget.isVisible(),false);assert.ok(await page.locator('#finance-year').isVisible());
+   await perspective.selectOption('ai');assert.ok(await simBudget.isVisible());assert.equal(await page.locator('#finance-year').isVisible(),false);
+   await perspective.selectOption('compare');assert.ok(await simBudget.isVisible());assert.ok(await page.locator('#finance-year').isVisible());report.assertions.push('Shared perspective persists through navigation and filters Treasury '+width);
    assert.match(await simDetail.innerText(),/7,715,000\.00 modeled allocations/);assert.match(await simDetail.innerText(),/10,500,000\.00 assumed capacity/);
    assert.equal(await simDetail.locator('table').first().locator('tbody tr').count(),10);
    await page.locator('#treasury-sim-period').selectOption('2');assert.match(await simDetail.innerText(),/2,633,500\.00 modeled allocations/);assert.match(await simDetail.innerText(),/Policy budget alternatives/);
