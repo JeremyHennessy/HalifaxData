@@ -125,6 +125,19 @@ export async function loadPopulationBenchmark(opts,population){
  check(t.tuningFoldCount===2&&h.observedEstimatePersons===population.latestEstimate.persons&&h.persistenceAbsoluteError===Math.abs(h.persistencePrediction-h.observedEstimatePersons)&&h.challengerAbsoluteError===Math.abs(h.challengerPrediction-h.observedEstimatePersons)&&t.selectedBenchmark===(h.challengerStrictlyBeatsPersistence?t.tunedMethod:'persistence'),'Population benchmark holdout mismatch');
  return r;
 }
+export async function loadOperatingAgenda(opts){
+ const r=isStatic()?(await publishedContext()).operatingAgenda:
+   await fetch(new URL('api/operating-agenda',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Evidence agenda unavailable');return x.json();});
+ check(r?.schemaVersion==='public-evidence-agenda-timeline-v1'&&r.classification==='evidence_dependency_agenda_not_current_conditions_or_policy'&&r.realWorldActionAllowed===false&&r.collectionAuthorized===false&&r.privateHistoryPublished===false&&r.persisted===false&&r.scheduledCycleExecutionEstablished===false&&r.actualLedgerPostings.length===0,'Agenda boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,encoded=canonical(body).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))===projectionId,'Agenda projection hash mismatch');
+ const ids=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ check(Array.isArray(r.checkpoints)&&r.checkpoints.length>0&&r.checkpoints.length<=128&&r.checkpoints.every((a,i)=>/^\d{4}-\d{2}-\d{2}$/.test(a.cutoff)&&(!i||a.cutoff>r.checkpoints[i-1].cutoff)&&ids(a.agendaId)&&ids(a.snapshotId)&&Object.values(a.contextIds).every(ids)&&a.decision.status==='evidence_agenda_only'&&a.decision.simulatedDecisionAdopted===false&&a.decision.actualDecisionAdopted===false&&new Set(a.entries.map(x=>x.id)).size===a.entries.length&&a.entries.every((x,j)=>[1,2,3].includes(x.tier)&&(!j||x.tier>=a.entries[j-1].tier)&&x.realWorldActionAllowed===false&&x.currentSeverity===null&&x.actualAffectedPersons===null&&x.estimatedPolicyEffect===null&&x.policyAdoption==='not_evaluated'&&['money','territory','assurance','evidence/transit','evidence/facilities','evidence/capital-sample'].includes(x.route))),'Agenda checkpoint mismatch');
+ const a=r.checkpoints.filter(x=>x.cutoff<=opts.cutoff).at(-1);
+ check(a,'No retained agenda checkpoint at selected cutoff');
+ return {...a,projectionId};
+}
 export async function loadSourceOperations(opts){
  const r=isStatic()?(await publishedContext()).sourceOperations:
    await fetch(new URL('api/source-operations',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Source operations unavailable');return x.json();});

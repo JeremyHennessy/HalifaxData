@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -72,14 +72,26 @@ function directory(ctx,domain){
  return s;
 }
 async function briefing(ctx){
- root.append(head('Municipal situation / historical evidence','City brief','What is known, what needs investigation, and what can be evaluated using the retained evidence.'));
- const split=el('div','','split'),agenda=section('Questions requiring attention','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
+ root.append(head('Government operations / retained evidence','City brief','Evidence-led work programme, historical signals and policy dependencies. No inferred current conditions.'));
+ const operation=section('Government operating agenda','Ranked evidence dependencies, not current crisis severity');root.append(operation);
+ try{
+  const a=await loadOperatingAgenda(context(ctx));if(!active(ctx))return;
+  operation.append(tag('Evidence agenda only','historical'),el('p','Retained checkpoint '+a.cutoff+' · '+num(a.entries.length)+' evidence tasks · no policy adoption'),
+   table(['Historical evidence coverage','Selected records'],[['Base historical facts',num(a.evidenceCoverage.baseHistoricalFactCount)],['Supplemental historical facts',num(a.evidenceCoverage.supplementalHistoricalFactCount)],['Population estimates',num(a.evidenceCoverage.populationEstimateCount)],['National rate observations',num(a.evidenceCoverage.nationalRateObservationCount)],['Retained holds',num(a.evidenceCoverage.retainedHoldCount)]]));
+  const labels={1:'Core evidence dependency',2:'Historical follow-up / context',3:'Source / financing context'};
+  const picker=select('agenda-tier',[['all','All evidence tasks'],['1',labels[1]],['2',labels[2]],['3',labels[3]]]),rows=el('div');
+  const renderTasks=()=>{const visible=a.entries.filter(x=>picker.value==='all'||String(x.tier)===picker.value);
+   rows.replaceChildren(...visible.map(x=>{const d=el('div','','entry'),left=el('div');append(left,el('strong',x.title),el('p',labels[x.tier]+' · '+x.department),el('p',x.summary),el('p',x.nextAction),disclose('Exact evidence identifiers',{classification:x.classification,evidenceIds:x.evidenceIds,policyAdoption:x.policyAdoption}));return append(d,left,link('Open workspace',x.route));}));};
+  picker.addEventListener('change',renderTasks);operation.append(field('Filter agenda',picker),rows,disclose('Frozen agenda and context identity',{agendaId:a.agendaId,snapshotId:a.snapshotId,contextIds:a.contextIds,projectionId:a.projectionId,decision:a.decision}),note('This read-only projection is not proof of a recurring government cycle or an implemented policy. Evidence task priority is not a severity score.'));renderTasks();
+ }catch{if(active(ctx))operation.append(note('No verified government agenda available at selected cutoff. No current condition or adoption inferred.'));}
+ if(!active(ctx))return;
+ const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
  split.append(agenda,side);root.append(split);
  const list=el('ul','','agenda');agenda.append(list);const pending=status('Checking the retained municipal signals…');agenda.append(pending);
  const jobs=[['facilities','Facility assessment history',d=>({value:num(d.bundle.groups.find(g=>g.id==='never-assessed').count),sub:'historical cohort',text:'Reported buildings never assessed. Current status and exact observation date unknown.'})],['transit','Transit reliability',d=>{const t=d.bundle.reliabilityContext.currentYearTarget;return {value:t.actualPercent+'% / '+t.percent+'%',sub:'2024/25 result / target',text:'Annual conventional-bus timepoint performance, not current service.'};}],['hrm-audits','Audit implementation',d=>({value:d.bundle.reportedSummary.completed+' / '+d.bundle.reportedSummary.recommendations,sub:'reported completed',text:'Three named audits, limited assurance and no exact current status.'})],['capital-sample','Capital workplan evidence',d=>({value:num(d.bundle.reportedTotal.projectsTested),sub:'tested projects',text:'Sample aggregate, not an identified inventory or current capital plan.'})]];
  const results=await Promise.allSettled(jobs.map(([id])=>loadEvidence(id,context(ctx))));if(!active(ctx))return;pending.remove();
  for(const [i,[id,title,read]] of jobs.entries()){const r=results[i];let item={value:'Unknown',sub:'unavailable',text:'Withheld at selected cutoff or evidence integrity check failed.'};if(r.status==='fulfilled'){try{item=read(r.value);}catch{}}const left=el('div');append(left,el('strong',title),el('p',item.text),link('Inspect evidence',docPath(id)));const val=el('div',item.value,'fact-value');val.append(el('small',item.sub));list.append(append(el('li'),left,val));}
- for(const [title,msg,path] of [['Current finances','No current audited balance, debt or reserve position admitted.','money'],['District geography','16 district design slots; official polygons and effective interval unqualified.','territory'],['Model decisions','Autonomous synthetic portfolio selection and simulated outcomes; no actual adoption or empirical forecast.','policy'],['Collection operations','Bounded population acquisition has qualified evidence; other source restrictions and incomplete prior attempt/hold history remain.','assurance']]){
+ for(const [title,msg,path] of [['Current finances','No current audited balance, debt or reserve position admitted.','money'],['District geography','16 district design slots; official polygons and effective interval unqualified.','territory'],['Model decisions','Autonomous synthetic portfolio selection and simulated outcomes; no actual adoption or empirical forecast.','policy'],['Collection operations','Qualified population and national monetary history are available only after their acquisition dates. See the current-cutoff operating agenda and source status.','assurance']]){
   const d=el('div','','entry');d.append(append(el('div'),el('strong',title),el('p',msg)),link('Review',path));side.append(d);
  }
  side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));

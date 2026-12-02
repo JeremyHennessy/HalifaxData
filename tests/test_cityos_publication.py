@@ -62,6 +62,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["housingCompletions"],30)
         self.assertEqual(f["worlds"]["realistic"]["balancedOptimum"]["minimumPositiveNeedAttainmentBp"],1600)
         self.assertFalse(f["geographicFairnessMeasured"])
+        agenda=c["operatingAgenda"]
+        self.assertFalse(agenda["privateHistoryPublished"]);self.assertFalse(agenda["persisted"])
+        self.assertEqual(agenda["checkpoints"][-1]["evidenceCoverage"]["populationEstimateCount"],len(p["observations"]))
+        self.assertEqual(agenda["checkpoints"][-1]["evidenceCoverage"]["nationalRateObservationCount"],258)
+        self.assertTrue(any(x["id"]=="housing-baseline" for x in agenda["checkpoints"][-1]["entries"]))
         operations=c["sourceOperations"]
         self.assertEqual(operations["inventory"]["originalReferences"],139)
         self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])
