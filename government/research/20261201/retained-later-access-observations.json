@@ -122,6 +122,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-2024-election-report-page-render",
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/elections/2024_municipalelections_projectreviewandnextelectiondocument_8.5x11-web.pdf",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Official report text rendered; physical page 27 image unavailable; no original bytes.",
+      "observedOn": "2026-12-02",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

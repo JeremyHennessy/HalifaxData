@@ -25,7 +25,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertNotIn("facts",c)
         self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
-        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],11)
+        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],12)
 
     def test_housing_programme_changes_checkpoint_not_source_or_policy(self):
         old=state.snapshot(state.ROOT,"2026-12-01")
