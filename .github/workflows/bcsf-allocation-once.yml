@@ -1,0 +1,23 @@
+name: One bounded independent provincial infrastructure allocation
+on:
+  push:
+    branches: [data/bcsf-allocation-2026-27-20261202]
+    paths: ['.github/workflows/bcsf-allocation-once.yml','government/bcsf_allocation_capture.py','government/bcsf-allocation-policy.json','tests/test_bcsf_allocation_capture.py']
+permissions:
+  contents: write
+concurrency:
+  group: halifaxdata-bcsf-2026-27-one-attempt
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline policy and parser tests
+        run: python3 -m unittest discover -s tests -p test_bcsf_allocation_capture.py
+      - name: One source-specific reservation and bounded acquisition
+        run: python3 -m government.bcsf_allocation_capture --capture
