@@ -160,6 +160,91 @@
       "reviewRequiredBeforeRetry": true,
       "scopeBeyondExactURL": "unknown",
       "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-building-permit-service",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer",
+      "originalReferenceIds": [
+        "SI059",
+        "SI125"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "rendered_public_metadata_available",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": false,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-building-permit-layer",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer/0",
+      "originalReferenceIds": [
+        "SI059",
+        "SI125"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "rendered_public_metadata_available",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": false,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-building-permit-licence",
+      "url": "https://data-hrm.hub.arcgis.com/pages/open-data-licence",
+      "originalReferenceIds": [
+        "SI059",
+        "SI125"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "research_renderer_unavailable",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-building-permit-item-metadata",
+      "url": "https://www.arcgis.com/sharing/rest/content/items/6cef25e4172e4466a1eb8d3fd794f571?f=pjson",
+      "originalReferenceIds": [
+        "SI059",
+        "SI125"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "research_renderer_unavailable",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-building-permit-layer-json",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer/0?f=pjson",
+      "originalReferenceIds": [
+        "SI059",
+        "SI125"
+      ],
+      "observedOn": "2026-12-01",
+      "observationMethod": "ordinary_public_research_web_open",
+      "result": "research_renderer_unavailable",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "rawBodySha256": null,
+      "reviewRequiredBeforeRetry": true,
+      "scopeBeyondExactURL": "unknown",
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

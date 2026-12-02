@@ -1,0 +1,13 @@
+# Building permits: aggregate-only candidate research
+
+Observed 2026-12-01 (Halifax local date). Original references SI059 and SI125 resolve to the same service; do not count them as two independent datasets.
+
+- Official public service description: https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer
+- Layer description: https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer/0
+- Rendered descriptions identify service item `6cef25e4172e4466a1eb8d3fd794f571` and table layer 0. The listed fields include `Permit_Number` (string, nullable), `Date_of_Permit_Issuance` (date), `Existing_Residential_Units`, `Total_End_Residential_Units`, and `Net_New_Units` (integer, nullable). Address, parcel and other detail fields also appear. This is rendered metadata research, not a retained authenticated schema or records capture.
+- Primary licence, item JSON and layer JSON did not yield usable rendered content; no reliable publisher HTTP status or original response bytes were retained. Exact observations appended to the access overlay. No publisher-wide denial is inferred, and no route was retried or substituted.
+- Candidate first observation: count distinct nonblank permit numbers within a single explicit, nonoverlapping issuance-date window. Never retrieve record rows or addresses, parcel identifiers or permit identifiers. Verify the actual service's support for count-only distinct queries, date/time zone semantics, counting unit, issue-date null exclusions, duplicate and revision semantics, and error/truncation behavior first. See [ArcGIS REST Query (feature service layer)](https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/). Only a scalar count response may be admitted after exact qualified capture; no request was made.
+- A permit count is not a dwelling count, completed housing, unique parcels, planning approvals or actual housing production. Do not sum the residential unit columns across unqualified permit rows. No join to the Halifax CMA series or district geography.
+- Release prerequisites: reconcile retained source restrictions and legacy history; establish primary licence and exact item/layer JSON, schema and valid counting semantics; validate privacy-minimized query and count-only response contract; preserve attempt and original aggregate response bytes; independently qualify; verify refresh and fail-closed behavior.
+
+Status: research only. Zero newly acquired observations. Collection, publication and model admission remain unauthorized. No collector or scheduler activated.

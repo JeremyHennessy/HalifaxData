@@ -67,6 +67,8 @@ class PrivateIntake(unittest.TestCase):
             self.assertEqual(r["checks"]["districtFeatureCount"],16)
             self.assertTrue(r["checks"]["simpleRingChecksPassed"])
             self.assertEqual(r["checks"]["ringsReviewed"],16)
+            self.assertTrue(r["checks"]["strictInteriorOverlapScreenPassed"])
+            self.assertEqual(r["checks"]["polygonPairsReviewed"],120)
             self.assertNotIn("Fixture 1",json.dumps(r))
             self.assertFalse(r["checks"]["legalEffectiveDatesVerified"])
             self.assertFalse(r["checks"]["topologyValidated"]);self.assertFalse(r["publicationAllowed"])
@@ -112,6 +114,20 @@ class PrivateIntake(unittest.TestCase):
             self.assertTrue(district_ring_review.review(blob(n),id_field="id",name_field="name",
                 expected_sha256=m["normalizedCandidate"]["sha256"])["simpleRingChecksPassed"])
             with self.assertRaisesRegex(ValueError,"Hole outside shell"):e.inspect(root)
+
+    def test_cross_district_overlap_rejected_after_hash_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"district")
+            n["features"][1]["geometry"]["coordinates"][0]=[[1.25,40.25],[1.75,40.25],[1.75,40.75],[1.25,40.75],[1.25,40.25]]
+            m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+            metadata=json.loads((root/"metadata.json").read_bytes())
+            metadata["geometrySha256"]=m["normalizedCandidate"]["sha256"]
+            m["metadata"]=put(root,"metadata.json",blob(metadata))
+            put(root,"intake.json",blob(m))
+            from government import district_hole_screen
+            self.assertTrue(district_hole_screen.review(blob(n),id_field="id",name_field="name",
+                expected_sha256=m["normalizedCandidate"]["sha256"])["strictHoleScreenPassed"])
+            with self.assertRaisesRegex(ValueError,"Positive-area polygon interior overlap"):e.inspect(root)
 
     def test_path_escape_and_repository_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

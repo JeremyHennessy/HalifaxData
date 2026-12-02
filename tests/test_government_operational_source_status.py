@@ -11,7 +11,7 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertEqual(r["reportId"],state.identity({k:v for k,v in r.items() if k!="reportId"}))
         self.assertEqual(r["inventory"]["originalReferences"],139)
         self.assertEqual(r["inventory"]["originalDistinctURLs"],121)
-        self.assertEqual(r["inventory"]["retainedRestrictionURLCount"],16)
+        self.assertEqual(r["inventory"]["retainedRestrictionURLCount"],19)
         self.assertFalse(r["inventory"]["canonicalHistoryComplete"])
         p=r["qualifiedSources"][0];self.assertEqual(p["projectionId"],pop.public_projection()["projectionId"])
         self.assertEqual(p["observationsAdmitted"],5);self.assertTrue(p["originalBytesVerified"])
