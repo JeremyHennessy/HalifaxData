@@ -544,6 +544,7 @@ function askHalifax(ctx){
   ['homelessness','What historical homelessness counts are available?'],
   ['finance','What do we know about municipal finances?'],
   ['capital','What historical capital asset and project-budget evidence is available?'],
+  ['oversight','What has the municipal Auditor General reported about implementation?'],
   ['housing','What housing outcomes has the experimental government modeled?'],
   ['decisions','What did the experimental government implement?'],
   ['operations','Have evidence operations actually run?']];
@@ -574,6 +575,8 @@ function askHalifax(ctx){
    }else if(topic==='capital'){
     title='Historical municipal capital intelligence';const [assets,audit]=await Promise.allSettled([loadEvidence('capital-assets',context(ctx)),loadEvidence('capital-sample',context(ctx))]);
     nodes.push(el('h3','Historical municipal capital assets'),...(assets.status==='fulfilled'?capitalAssetNodes(assets.value):[note('Historical capital asset evidence unavailable at selected cutoff.')]),el('h3','Historical capital-budget audit'),...(audit.status==='fulfilled'?capitalAuditNodes(audit.value):[note('Historical capital-budget audit unavailable at selected cutoff.')]),link('Inspect Treasury','money'),el('span',' · '),link('Inspect project delivery','delivery'));
+   }else if(topic==='oversight'){
+    title='Historical municipal audit implementation';nodes.push(...await municipalOversightNodes(ctx),link('Inspect Assurance','assurance'));
    }else if(topic==='finance'){
     const r=await loadEvidence('municipal-finance',context(ctx)),rows=r.bundle.records.filter(x=>x.municipalityLabel==='HRM'&&x.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel));
     if(!rows.length)throw Error('No retained HRM rows');const latest=rows[0];
@@ -780,8 +783,32 @@ async function policy(ctx,params){
  form.addEventListener('submit',ev=>{ev.preventDefault();out.replaceChildren();try{if(n===null||!/^\d+$/.test(cap.value))throw Error('Explicit integer capacity required');const v=compareAssessmentAlternatives({historicalCount:n,budgetCents:cents(budget.value),unitCostCents:cents(cost.value),staffCapacity:Number(cap.value)});out.append(tag('Conditional scenario','simulation'),table(['Alternative','Assumed envelope','Completed','Historical cohort remaining','Conditional allocation'],v.map(x=>[x.label,money(x.assumptions.budgetCents),x.result.completed,x.result.remaining,money(x.result.spendCents)])),note('No-additional-work is an exercise comparator, not a forecast of Real Halifax. Actual budgets, staff, demand and legal authority are unverified. No action or adoption.'),disclose('Explicit assumptions and result records',v));}catch(e){out.append(note(e.message));}});
  const review=section('Decision review boundary');review.append(table(['Review function','Status'],[['Finance','Independent review not completed'],['Legal','Action authority not established'],['Science','Predictive validation not established'],['Audit','Independent review not completed']]),el('p','The full persistent council, mobility, housing and prospective evaluation engines remain available through the existing offline government package. This browser calculation is not a stored or adopted decision.'));root.append(scopePanel(review,'ai'),scopePanel(cyclePanel(ctx,context(ctx)),'ai'));
 }
+function municipalAuditFollowupNodes(r){
+ const b=r.bundle,s=b.reportedSummary;
+ if(b.schemaVersion!=='hrm-audit-followup-status-v1'||b.reportMonth!=='2026-10'||b.statusObservationAsOf!==null||b.assurance.level!=='limited assurance'||b.audits.length!==3||b.records.length!==32||new Set(b.records.map(x=>x.id)).size!==32||b.records.some(x=>!['Completed','Incomplete'].includes(x.statusAsReported)||x.currentStatusVerified!==false||!b.audits.some(a=>a.id===x.auditId)))throw Error('Historical audit scope mismatch');
+ const rows=b.audits.map(a=>{
+  const cohort=b.records.filter(x=>x.auditId===a.id),completed=cohort.filter(x=>x.statusAsReported==='Completed').map(x=>x.recommendationNumber).sort((x,y)=>x-y);
+  if(cohort.length!==a.reportedTotal||new Set(cohort.map(x=>x.recommendationNumber)).size!==cohort.length||completed.length!==a.reportedCompleted||JSON.stringify(completed)!==JSON.stringify(a.completedRecommendationNumbers)||Math.round(100*completed.length/cohort.length)!==a.reportedCompletionPercent)throw Error('Audit cohort mismatch');
+  return [a.auditTitle,num(cohort.length),num(completed.length),num(cohort.length-completed.length),num(a.reportedCompletionPercent)+'%'];
+ });
+ const count=b.records.filter(x=>x.statusAsReported==='Completed').length;
+ if(s.recommendations!==b.records.length||s.completed!==count||Math.round(100*count/b.records.length)!==s.completionPercent)throw Error('Audit summary mismatch');
+ return [tag('Historical municipal oversight','historical'),el('p','October 2026 follow-up of three 2024 HRM audits: '+num(count)+' of '+num(s.recommendations)+' recommendations reported completed ('+num(s.completionPercent)+'%).'),
+ table(['Audit','Recommendations','Reported completed','Reported incomplete','Completion share'],rows),note('The report provides limited assurance and no exact status observation date. These are three selected audits, not all municipal recommendations. No current completion, financial loss or wrongdoing is inferred.'),link('Inspect retained recommendation statuses',docPath('hrm-audits','records')),disclose('Exact municipal follow-up provenance',{sourceURL:b.sourceURL,sourceSha256:b.sourceSha256,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limits:b.limits})];
+}
+function municipalAnnualAuditNodes(r){
+ const b=r.bundle,m=b.measure;
+ if(b.schemaVersion!=='hrm-annual-audit-context-v1'||m.periodAsReported!=='2025-26'||m.recommendationDenominator!==null||m.statusObservationAsOf!==null||m.currentStatusVerified!==false||![m.resultPercent,m.targetPercent].every(x=>Number.isInteger(x)&&x>=0&&x<=100))throw Error('Annual audit measure scope mismatch');
+ return [el('h3','Separate annual implementation measure'),el('p',m.periodAsReported+': '+num(m.resultPercent)+'% implemented after 18 months; reported target '+num(m.targetPercent)+'%.'),note('The denominator and exact status observation date were not reported. This is a different cohort from the October follow-up: no trend or combined completion rate is calculated.'),link('Inspect annual-report context',docPath('hrm-audit-context')),disclose('Exact annual measure provenance',{source:b.source,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limits:b.limits})];
+}
+async function municipalOversightNodes(ctx){
+ const [followup,annual]=await Promise.allSettled([loadEvidence('hrm-audits',context(ctx)),loadEvidence('hrm-audit-context',context(ctx))]);
+ const safe=(r,fn,fallback)=>{try{return r.status==='fulfilled'?fn(r.value):[note(fallback)];}catch{return [note(fallback)];}};
+ return [...safe(followup,municipalAuditFollowupNodes,'Historical municipal audit follow-up unavailable at selected cutoff. No completion inferred.'),...safe(annual,municipalAnnualAuditNodes,'Annual implementation measure unavailable at selected cutoff.')];
+}
 async function assurance(ctx){
  root.append(head('Assurance / evidence governance','Evidence and operational readiness','Trace what has been reviewed, what is unavailable, and why real operations remain blocked.'));
+ const municipal=section('Municipal audit follow-up','Actual historical oversight, separate from experimental government audits');municipal.id='municipal-audit-followup';root.append(municipal);const oversight=await municipalOversightNodes(ctx);if(!active(ctx))return;municipal.append(...oversight);
  const s=section('Retained evidence register'),out=el('div'),st=status(CATALOG.length+' projection/receipt pairs in the exact baseline registry. Verification is available on demand.'),b=button('Verify all projection receipts',async()=>{b.disabled=true;out.replaceChildren();const rows=[];for(const e of CATALOG){if(!active(ctx))return;let v='Withheld at cutoff';if(available(e,ctx.cutoff)){try{await loadEvidence(e.id,context(ctx));v='Exact bytes and receipt binding checked';}catch{v='Unavailable or mismatch';}}rows.push([e.title,e.reviewedOn,v]);st.textContent='Checked '+rows.length+' of '+CATALOG.length+' projection entries';}if(active(ctx)){out.append(table(['Projection','Reviewed','Result'],rows));st.textContent=rows.filter(r=>r[2].startsWith('Exact')).length+' exact projection/receipt pairs checked. Tender shard coverage requires a separate archive scan.';b.disabled=false;}});s.append(b,st,out);root.append(s);
  const src=section('Source inventory and operations');root.append(src);
  try{const d=await loadEvidence('sources',context(ctx));if(!active(ctx))return;src.append(el('p',num(d.bundle.references.length)+' frozen original references; '+num(d.bundle.references.filter(r=>r.availabilityNote).length)+' original reference pause notes. This is not the complete operational history.'),link('Inspect source records and retained restrictions',docPath('sources','references')));}catch{if(active(ctx))src.append(note('Source inventory unavailable at cutoff.'));}
