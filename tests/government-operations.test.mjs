@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {exactResidual,operatingChecks,auditQueue,waterCloseouts} from '../government/operations-model.js';
+import {exactResidual,operatingChecks,operatingHistory,auditQueue,waterCloseouts} from '../government/operations-model.js';
 import {historicalOperations} from '../government/operations.js';
 const read=p=>JSON.parse(fs.readFileSync(p));
 const fetcher=async url=>new Response(fs.readFileSync(url));
@@ -21,6 +21,21 @@ test('historical HRM operating equations reconcile only where reported inputs ex
  assert.equal(v.rows.find(r=>r.year==='2022-23').annualResidual,'0');
  assert.equal(v.currentBalance,null);assert.deepEqual(v.actualLedgerPostings,[]);
  const mutated=structuredClone(rows);mutated[0].currency='CAD';assert.throws(()=>operatingChecks(mutated));
+});
+test('all-year operating bridge preserves source-stage numbers and absent values',()=>{
+ const b=read('data/municipal/records.json'),rows=b.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality');
+ const v=operatingHistory(rows);
+ assert.equal(v.series.length,11);assert.equal(v.matched,15);assert.equal(v.untestable,7);
+ const recent=v.series.at(-1),prior=v.series.at(-2);
+ assert.equal(recent.year,'2023-24');assert.equal(recent.sourceValues.total_revenues,'1003070000');
+ assert.equal(recent.displayedRevenueLessExpense,'125467000');assert.equal(recent.sourceValues.total_financing_and_transfers,'-125467000');
+ assert.equal(recent.sourceValues.annual_surplus_deficit_,'0');assert.equal(recent.annualIdentity,'matches');
+ assert.equal(prior.sourceValues.annual_surplus_deficit_,'296');assert.equal(prior.annualIdentity,'matches');
+ assert.equal(v.series.find(r=>r.year==='2019-20').sourceValues.annual_surplus_deficit_,null);
+ assert.equal(v.series.find(r=>r.year==='2019-20').annualIdentity,'not_testable');
+ assert.equal(v.availableFunds,null);assert.equal(v.currentBalance,null);assert.equal(v.currency,null);assert.deepEqual(v.actualLedgerPostings,[]);
+ const changed=structuredClone(rows);changed[0].fiscalYearLabel='2024-25';assert.throws(()=>operatingHistory(changed));
+ const wrong=structuredClone(rows);wrong[0].stage='cash_payment';assert.throws(()=>operatingHistory(wrong));
 });
 test('audit queue preserves historical status and exact IDs without claiming current backlog',()=>{
  const b=read('data/hrm-audits/records.json'),v=auditQueue(b);

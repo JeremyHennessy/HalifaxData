@@ -1,7 +1,7 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
 import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
-import {operatingChecks} from '../government/operations-model.js';
+import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
 import {loadFunding} from '../government/funding-model.js';
 import {cyclePanel} from './policy-cycle.js';
@@ -126,7 +126,17 @@ async function treasury(ctx){
  const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(hrm);
  try{
   const d=await loadEvidence('municipal-finance',context(ctx));if(!active(ctx))return;const rows=d.bundle.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality').sort((a,b)=>b.fiscalYearLabel.localeCompare(a.fiscalYearLabel)),checks=operatingChecks(rows);
+  const history=operatingHistory(rows);
   const year=select('finance-year',rows.map(r=>[r.fiscalYearLabel,r.fiscalYearLabel])),output=el('div');const update=()=>{const r=rows.find(x=>x.fiscalYearLabel===year.value);output.replaceChildren(table(['Source measure','Raw displayed value','Presence'],Object.entries(r.measures).map(([k,v])=>[k.replace(/_/g,' '),v.rawValue,v.presence])),button('Inspect exact row',e=>inspect(ctx,{entryId:'municipal-finance',section:'records',index:d.bundle.records.indexOf(r),id:r.id,row:r},e.currentTarget)));};year.addEventListener('change',update);hrm.append(el('p',checks.matched+' zero residuals / '+checks.testable+' testable within-row identities; '+checks.untestable+' untestable because source values are missing.'),field('Fiscal label',year),output,note('Source currency and monetary multiplier remain unknown. Arithmetic consistency is not an audit opinion.'),link('All municipal operating records',docPath('municipal-finance')));update();
+  const bridge=section('Historical operating-fund bridge','All eleven reported HRM fiscal-year rows');
+  const label=v=>v==='matches'?'Matches exactly':v==='not_testable'?'Missing input':'Difference';
+  const raw=v=>v===null?'Not reported':v;
+  bridge.append(note('Source monetary numbers, not verified CAD amounts. Revenue less expenditure is arithmetic, not available cash. No cross-year category sums, budget forecast or transfer purpose inferred.'),
+   table(['Fiscal year','Reported revenue','Reported expenditure','Revenue less expenditure','Reported before financing','Reported financing / transfers','Reported annual surplus or deficit','Before-financing check','Annual check'],
+    history.series.map(x=>{const v=x.sourceValues;return [x.year,raw(v.total_revenues),raw(v.total_expenditures),raw(x.displayedRevenueLessExpense),raw(v.operating_surplus_deficit_before_financing_and_transfers),raw(v.total_financing_and_transfers),raw(v.annual_surplus_deficit_),label(x.operatingIdentity),label(x.annualIdentity)];})),
+   el('p',history.matched+' of '+history.testable+' testable identities match exactly; '+history.untestable+' are untestable. A missing annual surplus is not zero.'),
+   disclose('Exact source rows, accounting checks and limitations',{artifactSha256:d.artifactSha256,receiptSha256:d.receiptSha256,reviewId:d.receipt.evidenceId,history}));
+  root.append(bridge);
  }catch{if(active(ctx))hrm.append(note('Historical municipal finance evidence unavailable.'));}
  if(!active(ctx))return;
  const f=section('Intergovernmental funding','Separate program-year and accounting stages'),out=el('div'),st=status('Load retained federal/provincial context when needed.'),b=button('Verify funding evidence',async()=>{b.disabled=true;out.replaceChildren();st.textContent='Checking six exact retained files…';try{if(!available(entry('federal-transfers'),ctx.cutoff))throw Error('withheld');const r=await loadFunding({signal:ctx.signal,fetcher});if(!active(ctx))return;st.textContent=r.coverage.valueSlots+' source slots: '+r.coverage.numericSlots+' numeric; '+r.coverage.blankSourceSlots+' blank.';out.append(table(['Fiscal year','Program','Reported primary-column sum','Date coverage'],r.primary.map(x=>[x.fiscalYear,x.programCode,x.sourceReportedSum,x.fullFiscalYearDatesPresent?'Full-year dates present':'Partial-year dates'])),el('h3','Program mapping: federal disclosure vs provincial forecast'),table(['Program','Federal number','Provincial forecast','Accounting bridge'],r.links.map(x=>[x.programCode,x.federal.reportedNumber,x.provincial.reportedScaledForecast,'Not reconciled'])),note('No net transfer or HRM funding allocation inferred. Other adjustment columns remain separate.'),link('Inspect original adjustment records',docPath('federal-transfers')));}catch{if(active(ctx))st.textContent='Unavailable or withheld. No partial funding totals substituted.';}finally{b.disabled=false;}});f.append(b,st,out);root.append(f,matchedTransferPanel(ctx,context(ctx)),appropriationPanel(ctx,context(ctx)),directory(ctx,'money'));

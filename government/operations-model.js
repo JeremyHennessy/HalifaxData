@@ -26,6 +26,29 @@ export function operatingChecks(rows){
  }).sort((a,b)=>a.year.localeCompare(b.year));
  return {classification:'historical_within_row_arithmetic_only',rows:checks,identityCount:checks.length*2,testable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v!==null).length,matched:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v==='0').length,untestable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v===null).length,currency:null,multiplier:null,currentBalance:null,actualLedgerPostings:[],predictionAllowed:false};
 }
+export function operatingHistory(rows){
+ const audit=operatingChecks(rows);
+ const expected=Array.from({length:11},(_,i)=>String(2013+i)+'-'+String(14+i).padStart(2,'0'));
+ need(audit.rows.map(x=>x.year).join(',')===expected.join(','),'Historical fiscal year coverage changed');
+ const keys=['total_revenues','total_expenditures','operating_surplus_deficit_before_financing_and_transfers','total_financing_and_transfers','annual_surplus_deficit_'];
+ const byId=new Map(rows.map(r=>[r.id,r]));
+ need(byId.size===rows.length,'Duplicate operating record identity');
+ const series=audit.rows.map(x=>{
+  const source=byId.get(x.id);
+  need(source.stage==='reported_fir_observation'&&source.unit==='source_reported_monetary_unit'&&source.currencyDisplayMetadata==='CAD','Unexpected operating fund measure semantics');
+  const values=Object.fromEntries(keys.map(k=>{
+   const v=source.measures[k];need(v&&(v.presence==='missing'&&v.rawValue===null||v.presence==='present'&&typeof v.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(v.rawValue)),'Invalid operating measure');
+   return [k,v.rawValue];
+  }));
+  const difference=exactResidual([[source.measures.total_revenues,1],[source.measures.total_expenditures,-1]]);
+  return {...x,sourceValues:values,displayedRevenueLessExpense:difference,
+   operatingIdentity:x.operatingResidual===null?'not_testable':x.operatingResidual==='0'?'matches':'does_not_match',
+   annualIdentity:x.annualResidual===null?'not_testable':x.annualResidual==='0'?'matches':'does_not_match'};
+ });
+ return {classification:'historical_source_number_comparison_not_audited_current_funds',series,identityCount:audit.identityCount,
+  testable:audit.testable,matched:audit.matched,untestable:audit.untestable,currency:null,multiplier:null,currentBalance:null,
+  availableFunds:null,actualLedgerPostings:[],predictionAllowed:false};
+}
 export function auditQueue(bundle){
  need(bundle.statusObservationAsOf===null&&bundle.assurance.level==='limited assurance','Historical scope mismatch');
  const ids=new Set(),groups=[],questions=[];
