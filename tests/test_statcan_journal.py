@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import urllib.error
 from government import statcan_journal as j, statcan_population as s
 from test_statcan_population import fixtures,response
@@ -63,3 +64,25 @@ class StatcanJournalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"scope missing or changed"):
             j.run(self.local,bad,"a"*40,fetch=self.fetch,clock=lambda:self.when)
         self.assertEqual(self.calls,[])
+
+class SharedEndpointHoldTests(unittest.TestCase):
+    def test_exact_retained_labour_hold_blocks_operational_population_transport(self):
+        from government import city_state as state
+        with mock.patch.object(j,"tip",return_value="a"*40) as tip, mock.patch.object(j,"run") as run:
+            result=j.apply_with_retained_hold(state.ROOT,s.policy(),"b"*40)
+        self.assertEqual(result["status"],"blocked_shared_endpoint_hold")
+        self.assertEqual(result["sourceRequests"],0)
+        self.assertEqual(result["sharedURLs"],[s.BASE+"getCubeMetadata"])
+        self.assertEqual(result["journalHead"],"a"*40)
+        self.assertFalse(result["actualPublisherDenialEstablished"])
+        self.assertFalse(result["publicationAllowed"])
+        tip.assert_called_once_with(state.ROOT)
+        run.assert_not_called()
+
+    def test_unavailable_hold_archive_fails_closed_before_transport(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(j,"run") as run, mock.patch.object(j,"tip") as tip:
+                with self.assertRaises((ValueError,OSError)):
+                    j.apply_with_retained_hold(Path(tmp),s.policy(),"b"*40)
+                run.assert_not_called()
+                tip.assert_not_called()
