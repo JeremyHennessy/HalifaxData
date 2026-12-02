@@ -299,6 +299,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
         from government import operating_agenda
         return operating_agenda.extension(wrapper,population_attempt_id=a["populationAttemptId"],include_boc=a["includeBoc"],
             include_labour=a["includeLabour"],include_climate=a["includeClimate"],root=root)
+    if version=="incremental-government-period-v1":
+        from government import operating_world
+        return operating_world.rebuild(wrapper,p,root=root)
     if version=="shared-resource-diagnostic-v1":
         from government import shared_resources
         return shared_resources.rebuild(wrapper,p,root=root)
@@ -338,6 +341,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="autonomous-simulation-decision-v1":
                 from government import autonomous_simulation
                 autonomous_simulation.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="incremental-government-period-v1":
+                from government import operating_world
+                operating_world.require_prior_records(p,proposals)
             proposals[rid]=obj
         prior=event;known.append({"seq":seq,"kind":kind,"id":rid})
     return {"recordCount":len(known),"head":prior,"records":known,"classification":"local_tamper_evident_not_externally_anchored"}
@@ -358,7 +364,7 @@ def append(db,kind,obj,*,root=ROOT):
             require(row is not None,"Snapshot must already exist")
             rebuilt=rebuild_proposal(json.loads(row[0]),p,root=root)
             require(rebuilt==obj,"Proposal integrity mismatch")
-            if p["schemaVersion"] in ("council-portfolio-v1", "simulated-council-review-v1", "simulated-council-ballot-v1", "prospective-protocol-v1", "shared-resource-diagnostic-v1", "autonomous-simulation-decision-v1"):
+            if p["schemaVersion"] in ("council-portfolio-v1", "simulated-council-review-v1", "simulated-council-ballot-v1", "prospective-protocol-v1", "shared-resource-diagnostic-v1", "autonomous-simulation-decision-v1", "incremental-government-period-v1"):
                 from government import council, deliberation, prospective, shared_resources
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
                 council.require_prior_members(p,prior_proposals)
@@ -368,6 +374,9 @@ def append(db,kind,obj,*,root=ROOT):
                 if p["schemaVersion"]=="autonomous-simulation-decision-v1":
                     from government import autonomous_simulation
                     autonomous_simulation.require_prior_records(p,prior_proposals)
+                if p["schemaVersion"]=="incremental-government-period-v1":
+                    from government import operating_world
+                    operating_world.require_prior_records(p,prior_proposals)
         existing=db.execute("SELECT kind,body FROM records WHERE record_id=?",(obj["id"],)).fetchone()
         body=canonical(obj).decode()
         if existing:
