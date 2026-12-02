@@ -15,6 +15,9 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertFalse(r["inventory"]["canonicalHistoryComplete"])
         p=r["qualifiedSources"][0];self.assertEqual(p["projectionId"],pop.public_projection()["projectionId"])
         self.assertEqual(p["observationsAdmitted"],5);self.assertTrue(p["originalBytesVerified"])
+        m=r["qualifiedSources"][1];self.assertEqual(m["sourceId"],"boc-overnight-2025")
+        self.assertEqual(m["observationsAdmitted"],258);self.assertTrue(m["checks"]["independentExtractionMatched"])
+        self.assertIsNone(m["municipalBorrowingRate"]);self.assertEqual(len(r["qualifiedSources"]),2)
         h=r["heldSources"][0]
         self.assertEqual(h["journalHead"],"8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b")
         self.assertEqual(h["requestMethods"],["getCubeMetadata"])

@@ -292,6 +292,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="qualified-population-context-v1":
         from government import population_context
         return population_context.extension(wrapper,attempt_id=a["attemptId"],root=root)
+    if version=="qualified-boc-overnight-context-v1":
+        from government import boc_overnight_evidence
+        return boc_overnight_evidence.extension(wrapper,root=root)
     if version=="shared-resource-diagnostic-v1":
         from government import shared_resources
         return shared_resources.rebuild(wrapper,p,root=root)

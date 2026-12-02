@@ -8,7 +8,7 @@ def fixture():
         "observations":[{"d":"2025-01-03","V39079":{"v":"3.25"}},{"d":"2025-01-02","V39079":{"v":"3.25"}}]}
 class TestValet(unittest.TestCase):
     def test_scope_and_valid_fixture(self):
-        b.admit()
+        b.admit(today=b.dt.date(2026,12,2))
         x=b.normalize(b.encode(fixture()))
         self.assertEqual(x["reportedDays"],2)
         self.assertEqual([v["observationDate"] for v in x["observations"]],["2025-01-02","2025-01-03"])
