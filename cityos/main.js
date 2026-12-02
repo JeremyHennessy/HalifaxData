@@ -238,6 +238,22 @@ function homelessnessEvidenceNodes(r){
   note('Minimum single-night counts, not a complete measure of homelessness. Hidden homelessness is incompletely measured, and enumeration coverage and methods may differ. Missing years are not zero; no total or change in prevalence, current housing need, district allocation or policy effect is inferred.'),
   disclose('Exact homelessness count evidence and scope',{recordId:r.record.id,projectionId:r.projectionId,snapshotId:p.snapshotId,source:p.source,limitations:p.limitations})];
 }
+function waterCloseoutNodes(r){
+ const b=r.bundle,rows=b.records,groups=b.reconciliations;
+ if(rows.length!==6||groups.length!==2||new Set(rows.map(x=>x.id)).size!==6||new Set(groups.flatMap(x=>x.projectRecordIds)).size!==6)throw Error('Unexpected closeout population');
+ for(const g of groups){
+  const cohort=rows.filter(x=>g.projectRecordIds.includes(x.id)&&x.serviceGroup===g.serviceGroup);
+  const budget=cohort.reduce((s,x)=>s+x.projectBudget.value,0),spent=cohort.reduce((s,x)=>s+x.cumulativeAmountSpent.value,0);
+  if(cohort.length!==g.projectRecordIds.length||!cohort.every(x=>Number.isSafeInteger(x.projectBudget.value)&&Number.isSafeInteger(x.cumulativeAmountSpent.value))||!Number.isSafeInteger(budget)||!Number.isSafeInteger(spent)||budget!==g.calculatedProjectBudgets||spent!==g.calculatedCumulativeSpent||spent!==g.narrativeCumulativeSpent||budget-spent!==g.calculatedBudgetLessSpent||budget-spent!==g.narrativeNetSurplus||g.equal!==true||g.isAdditionalMoney!==false)throw Error('Closeout reconciliation failed');
+ }
+ const sourceMoney=v=>'$'+num(v);
+ return [tag('Historical utility reporting','historical'),el('p','Halifax Water · six selected regulatory-referenced project closeouts · cumulative expenditure through March 31, 2024'),
+ table(['Service group','Projects','Reported project budget','Reported cumulative expenditure','Arithmetic budget less expenditure'],groups.map(g=>[g.serviceGroup==='water'?'Water':'Wastewater',g.projectRecordIds.length,sourceMoney(g.calculatedProjectBudgets),sourceMoney(g.calculatedCumulativeSpent),sourceMoney(g.calculatedBudgetLessSpent)])),
+ el('p','Both service-group reconciliations match the retained staff report.'),
+ table(['Reported project','Source project number','Reported project budget','Reported cumulative expenditure'],rows.map(x=>[x.projectNameAsReported,x.projectNumberAsReported,x.projectBudget.rawValue,x.cumulativeAmountSpent.rawValue])),
+ note('Halifax Water is a separate accounting perimeter. These are selected historical staff-reported project costs, not annual cash payments, all utility spending, current utility balances, independently verified savings or service outcomes. Currency code, tax treatment and original versus revised budget basis are not verified. The report contains a staff filing recommendation; a board decision and regulatory orders are not established. Subtotals overlap the project rows.'),
+ link('Inspect exact project records',docPath('water-projects')),disclose('Exact project scope and qualification',{artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,evidenceId:r.receipt.evidenceId,source:b.source,scope:b.scope,decisionContext:b.decisionContext,limitations:b.limitations})];
+}
 function budgetApprovalNodes(r){
  const p=r.record.proposal;
  const value=f=>['billion','million'].includes(f.unit)?p.sourceCurrencySymbol+f.displayedValue+' '+f.unit:f.unit==='percent'?f.displayedValue+'%':f.displayedValue+' '+f.unit;
@@ -331,6 +347,10 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    const finance=el('div');finance.id='transit-department-finance';real.append(finance);finance.append(el('h3','Historical transit financial context'));
    try{if(!actualServices.transitFinance)throw Error('withheld');finance.append(...transitFinancialNodes(actualServices.transitFinance));}catch{finance.append(note('Historical transit financial context unavailable at selected cutoff. No amount inferred.'));}
   }
+  if(id==='water'){
+   const panel=el('div');panel.id='water-department-closeouts';real.append(panel);panel.append(el('h3','Historical Halifax Water project closeouts'));
+   try{if(!actualServices.waterCloseouts)throw Error('withheld');panel.append(...waterCloseoutNodes(actualServices.waterCloseouts));}catch{panel.append(note('Historical utility closeouts unavailable at selected cutoff. No amount inferred.'));}
+  }
   if(id==='works'){
    real.append(el('h3','Historical winter operations'));
    if(actualServices.winter)real.append(...winterEvidenceNodes(actualServices.winter));else real.append(note('Historical winter operations evidence unavailable at selected cutoff.'));
@@ -370,12 +390,12 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
 async function services(ctx,params){
  root.append(head('Services / community conditions','Service intelligence','Historical service evidence, departmental responsibilities and explicit gaps.'));
  const split=el('div','','split'),t=section('Transit reliability','Reported annual timepoint percentages'),a=section('Facility assessment cohorts','No combined population inferred');split.append(t,a);root.append(scopePanel(split,'real'));
- const [tr,fa,lib,entities,housingSpa,winter,community,homelessness,transitFinance]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('winter',context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx)),loadEvidence('transit-finance',context(ctx))]);if(!active(ctx))return;
+ const [tr,fa,lib,entities,housingSpa,winter,community,homelessness,transitFinance,waterCloseouts]=await Promise.allSettled([loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadLibraryEvidence(context(ctx)),loadReportedEntities(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('winter',context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx)),loadEvidence('transit-finance',context(ctx)),loadEvidence('water-projects',context(ctx))]);if(!active(ctx))return;
  if(tr.status==='fulfilled'){const b=tr.value.bundle;t.append(bars(b.records.filter(r=>r.groupId==='reliability')),el('p','Annual reported percentages; exact denominators, current results and historical method comparability unestablished.','muted'),link('Explore transit records',docPath('transit')));}else t.append(note('Historical transit evidence unavailable at cutoff.'));
  if(fa.status==='fulfilled'){for(const g of fa.value.bundle.groups)a.append(append(el('div','','entry'),append(el('div'),el('strong',g.label),el('p','Historical source group; current status unknown.')),el('strong',num(g.count))));a.append(link('Explore facility records',docPath('facilities')),el('p','Never assessed and not reassessed for over ten years remain distinct source groups.','muted'));}else a.append(note('Historical facility evidence unavailable at cutoff.'));
  const operations=section('Department operations','Ten program domains and four oversight functions · retained government history');root.append(operations);
  const d=section('Responsibility boundaries');d.append(el('p','Municipal services, Halifax Water, health and provincial programs have distinct authorities. No operational control is implied. Department-specific current performance and capacity remain unqualified.'),link('Evidence and authority review','assurance'));root.append(d);const dirs=section('Departmental responsibility index','14 research workspaces, not a certified current organizational chart');dirs.id='department-responsibility-index';root.append(dirs);
- try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,transitFinance:transitFinance.status==='fulfilled'?transitFinance.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null,winter:winter.status==='fulfilled'?winter.value:null,community:community.status==='fulfilled'?community.value:null,homelessness:homelessness.status==='fulfilled'?homelessness.value:null},params.get('department'));if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
+ try{const {map}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;await departmentOperations(ctx,map,operations,{transit:tr.status==='fulfilled'?tr.value:null,transitFinance:transitFinance.status==='fulfilled'?transitFinance.value:null,waterCloseouts:waterCloseouts.status==='fulfilled'?waterCloseouts.value:null,facilities:fa.status==='fulfilled'?fa.value:null,libraries:lib.status==='fulfilled'?lib.value:null,entities:entities.status==='fulfilled'?entities.value:null,housingSpa:housingSpa.status==='fulfilled'?housingSpa.value:null,winter:winter.status==='fulfilled'?winter.value:null,community:community.status==='fulfilled'?community.value:null,homelessness:homelessness.status==='fulfilled'?homelessness.value:null},params.get('department'));if(!active(ctx))return;for(const [id,dept] of Object.entries(map.departments)){const detail=el('details');detail.append(el('summary',dept.name+' · '+map.mapping.filter(r=>r.departments.includes(id)).length+' routed references'));const relevant=map.collections.filter(c=>c.departments.includes(id));for(const c of relevant){const match=CATALOG.find(e=>e.path===c.sourcePath);if(match)detail.append(append(el('p'),link(match.title,docPath(match.id))));}detail.append(el('h3','Outstanding evidence'));const ul=el('ul');for(const gap of dept.gaps)ul.append(el('li',gap));detail.append(ul);dirs.append(detail);}}catch{if(active(ctx))dirs.append(note('Exact responsibility map unavailable at cutoff.'));}if(active(ctx))root.append(directory(ctx,'services'));
 }
 async function experimentalTreasury(ctx,initialPeriod=null){
  const host=section('Executed experimental budgets','Three retained simulated periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(scopePanel(host,'ai'));
@@ -492,6 +512,8 @@ async function treasury(ctx,params){
  if(!active(ctx))return;
  root.append(historicalCapitalPanel(ctx,'historical-capital-assets','Historical municipal capital assets','2021/22 consolidated accounting figures; currency and scale unknown',capitalAssetNodes),historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','Separate tested project aggregates; not actual expenditures',capitalAuditNodes));
  const transitFinance=section('Historical transit financial context','2024/25 staff report; not audited accounts');transitFinance.id='transit-treasury-finance';root.append(scopePanel(transitFinance,'real'));await transitFinancialPanel(ctx,transitFinance);if(!active(ctx))return;
+ const water=section('Historical Halifax Water project closeouts','Separate utility accounting perimeter');water.id='water-treasury-closeouts';root.append(scopePanel(water,'real'));
+ try{const r=await loadEvidence('water-projects',context(ctx));if(!active(ctx))return;water.append(...waterCloseoutNodes(r));}catch{if(active(ctx))water.append(note('Historical utility closeouts unavailable at selected cutoff. No amount inferred.'));}if(!active(ctx))return;
  const macro=section('National monetary context','Qualified Bank of Canada policy-rate history · Canada, 2025');macro.id='boc-context';root.append(scopePanel(macro,'real'));
  try{const operations=await loadSourceOperations(context(ctx));if(!active(ctx))return;const m=operations.visibleQualifiedSources.find(x=>x.sourceId==='boc-overnight-2025');if(!m)throw Error('withheld');
   const month=select('boc-month',Array.from({length:12},(_,i)=>{const k=String(i+1).padStart(2,'0');return ['2025-'+k,'2025-'+k];}));month.value='2025-12';
@@ -568,6 +590,7 @@ function askHalifax(ctx){
   ['homelessness','What historical homelessness counts are available?'],
   ['finance','What do we know about municipal finances?'],
   ['transit-finance','What historical revenue and costs did Halifax Transit report?'],
+  ['water-closeouts','What historical project costs did Halifax Water report?'],
   ['capital','What historical capital asset and project-budget evidence is available?'],
   ['oversight','What has the municipal Auditor General reported about implementation?'],
   ['housing','What housing outcomes has the experimental government modeled?'],
@@ -599,6 +622,8 @@ function askHalifax(ctx){
     const r=await loadEvidence('winter',context(ctx));title='Historical winter operations';nodes.push(...winterEvidenceNodes(r),link('Inspect Public Works department','services?department=works'));
    }else if(topic==='transit-finance'){
     const r=await loadEvidence('transit-finance',context(ctx));title='Historical transit financial context';nodes.push(...transitFinancialNodes(r),link('Inspect Mobility department','services?department=mobility'),el('span',' · '),link('Inspect Treasury','money'));
+   }else if(topic==='water-closeouts'){
+    const r=await loadEvidence('water-projects',context(ctx));title='Historical Halifax Water project closeouts';nodes.push(...waterCloseoutNodes(r),link('Inspect Utility coordination department','services?department=water'),el('span',' · '),link('Inspect project delivery','delivery'));
    }else if(topic==='capital'){
     title='Historical municipal capital intelligence';const [assets,audit]=await Promise.allSettled([loadEvidence('capital-assets',context(ctx)),loadEvidence('capital-sample',context(ctx))]);
     nodes.push(el('h3','Historical municipal capital assets'),...(assets.status==='fulfilled'?capitalAssetNodes(assets.value):[note('Historical capital asset evidence unavailable at selected cutoff.')]),el('h3','Historical capital-budget audit'),...(audit.status==='fulfilled'?capitalAuditNodes(audit.value):[note('Historical capital-budget audit unavailable at selected cutoff.')]),link('Inspect Treasury','money'),el('span',' · '),link('Inspect project delivery','delivery'));
