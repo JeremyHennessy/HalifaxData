@@ -11,12 +11,13 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status
+from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context
 from government.simulation_receipts import git
 from government.statcan_journal import timestamp
 
 REF="refs/heads/operations/evidence-checkpoints-v1"
 VERSION="retained-evidence-checkpoint-execution-v1"
+VERSION_V2="retained-evidence-checkpoint-execution-v2"
 SCOPE={"schemaVersion":"retained-evidence-checkpoint-journal-v1",
        "classification":"offline_evidence_operations_no_policy_or_acquisition",
        "repository":"JeremyHennessy/HalifaxData","ref":REF,
@@ -41,6 +42,14 @@ def checkpoint(root, observed_at):
     c=evidence_cycle.components(wrapper,a,root=root)
     facts={k:v for k,v in c.items() if not k.startswith("agenda:")}
     agenda={k:v for k,v in c.items() if k.startswith("agenda:")}
+    # Add the explicit historical entity context without changing any v1
+    # snapshot, frozen agenda, or local evidence-cycle replay contract.
+    reported=reported_entity_context.stable_components(root,cutoff)
+    for key,rows in reported.items():
+        for row in rows:
+            identity="reported:"+key+":"+row["id"]
+            need(identity not in facts,"Duplicate reported context component")
+            facts[identity]=digest(row)
     report=operational_source_status.report(root)
     need(report["sourceRequestsDuringReport"]==0 and report["unrestrictedCollectionAuthorized"] is False
          and report["realWorldActionAllowed"] is False and report["actualLedgerPostings"]==[],
@@ -51,8 +60,12 @@ def checkpoint(root, observed_at):
         need(timestamp(q["finishedAt"])<=observed,"Same-day future source receipt")
         scopes.append({k:q[k] for k in ("sourceId","journalHead","attemptId","status","observationsAdmitted","availableByDate")})
     scopes.sort(key=lambda q:q["sourceId"])
-    source_status={"scopes":scopes,"legacyRestrictionURLCount":report["inventory"]["retainedRestrictionURLCount"]}
+    later=[x for x in report["laterResearchRestrictions"] if x["observedOn"]<=cutoff]
+    source_status={"scopes":scopes,"legacyRestrictionURLCount":report["inventory"]["retainedRestrictionURLCount"],
+                   "laterResearchRestrictionCount":len(later),"laterResearchRestrictionsIdentity":digest(later)}
     return {"snapshotId":wrapper["id"],"agendaId":a["id"],
+            "reportedContextIdentity":digest(reported),"reportedEntityCount":len(reported["entities"]),
+            "reportedFactCount":len(reported["facts"]),
             "evidenceIdentity":digest(facts),"evidenceComponentCount":len(facts),
             "agendaIdentity":digest(agenda),"agendaComponentCount":len(agenda),
             "sourceStatusIdentity":digest(source_status),"sourceStatus":source_status,
@@ -70,7 +83,8 @@ def compare(current,previous):
 
 def make(current,commit,run_id,event,observed_at,previous=None):
     status,changes=compare(current,previous)
-    body={"schemaVersion":VERSION,"classification":SCOPE["classification"],
+    version=VERSION_V2 if "reportedContextIdentity" in current else VERSION
+    body={"schemaVersion":version,"classification":SCOPE["classification"],
           "sequence":1 if previous is None else previous["body"]["sequence"]+1,
           "previousReceiptId":None if previous is None else previous["receiptId"],
           "sourceCommit":commit,"workflowRunId":run_id,"workflowEvent":event,
@@ -91,7 +105,7 @@ def validate(record,previous):
          "workflowRunId","workflowEvent","observedAt","cutoff","checkpoint","status","changes",
          "sourceRequestsDuringCheck","observationsAdmittedDuringCheck","actualDecisionAdopted",
          "simulatedDecisionAdopted","actualLedgerPostings","privateHistoryPublished","realWorldActionAllowed"}
-         and b["schemaVersion"]==VERSION and b["classification"]==SCOPE["classification"]
+         and b["schemaVersion"] in (VERSION,VERSION_V2) and b["classification"]==SCOPE["classification"]
          and record["receiptId"]==digest(b),"Execution receipt identity mismatch")
     need(type(b["sequence"]) is int and b["sequence"]==(1 if previous is None else previous["body"]["sequence"]+1)
          and b["previousReceiptId"]==(None if previous is None else previous["receiptId"]),"Broken receipt chain")
@@ -105,16 +119,26 @@ def validate(record,previous):
          and b["actualLedgerPostings"]==[] and all(b[k] is False for k in
           ("actualDecisionAdopted","simulatedDecisionAdopted","privateHistoryPublished","realWorldActionAllowed")),
          "Evidence check-in cannot acquire evidence or adopt policy")
-    c=b["checkpoint"]
-    need(set(c)=={"snapshotId","agendaId","evidenceIdentity","evidenceComponentCount","agendaIdentity",
-                  "agendaComponentCount","sourceStatusIdentity","sourceStatus","qualifiedSourceCount","heldSourceCount"},
-         "Unexpected checkpoint fields")
+    c=b["checkpoint"];v2=b["schemaVersion"]==VERSION_V2
+    need(previous is None or previous["body"]["schemaVersion"]!=VERSION_V2 or v2,"Checkpoint schema cannot downgrade")
+    expected={"snapshotId","agendaId","evidenceIdentity","evidenceComponentCount","agendaIdentity",
+              "agendaComponentCount","sourceStatusIdentity","sourceStatus","qualifiedSourceCount","heldSourceCount"}
+    if v2:expected|={"reportedContextIdentity","reportedEntityCount","reportedFactCount"}
+    need(set(c)==expected,"Unexpected checkpoint fields")
+    if v2:
+        need(HEX.fullmatch(c["reportedContextIdentity"]) and all(type(c[k]) is int and 0<=c[k]<=1000000 for k in ("reportedEntityCount","reportedFactCount"))
+             and c["reportedFactCount"]<=c["evidenceComponentCount"] and c["reportedEntityCount"]<=c["reportedFactCount"],"Reported context checkpoint mismatch")
     need(all(HEX.fullmatch(c[k]) for k in ("snapshotId","agendaId","evidenceIdentity","agendaIdentity","sourceStatusIdentity"))
          and all(type(c[k]) is int and 0<=c[k]<=1000000 for k in
                  ("evidenceComponentCount","agendaComponentCount","qualifiedSourceCount","heldSourceCount")),
          "Invalid checkpoint identities or counts")
     s=c["sourceStatus"]
-    need(set(s)=={"scopes","legacyRestrictionURLCount"} and type(s["legacyRestrictionURLCount"]) is int
+    source_fields={"scopes","legacyRestrictionURLCount"}
+    if v2:
+        source_fields|={"laterResearchRestrictionCount","laterResearchRestrictionsIdentity"}
+        need(type(s.get("laterResearchRestrictionCount")) is int and 0<=s["laterResearchRestrictionCount"]<=256 and
+             type(s.get("laterResearchRestrictionsIdentity")) is str and HEX.fullmatch(s["laterResearchRestrictionsIdentity"]),"Later research checkpoint mismatch")
+    need(set(s)==source_fields and type(s["legacyRestrictionURLCount"]) is int
          and s["legacyRestrictionURLCount"]>=0 and type(s["scopes"]) is list
          and len(s["scopes"])<=256 and c["sourceStatusIdentity"]==digest(s),"Invalid source status")
     ids=[]

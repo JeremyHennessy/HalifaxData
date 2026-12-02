@@ -89,6 +89,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.screenshot({path:out+'/published-cityos-assurance-'+width+'.png',fullPage:true});
    await page.locator('#evidence-checkin').waitFor();
+   await page.locator('#evidence-checkin').selectOption('2');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/No change in retained evidence or source status/i);
    await page.locator('#evidence-checkin').selectOption('1');
    assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Initial retained evidence checkpoint/);
    assert.match(await page.locator('#evidence-checkin-detail').innerText(),/673/);

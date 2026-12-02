@@ -22,6 +22,9 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertGreater(c["evidenceComponentCount"],0)
         self.assertGreater(c["agendaComponentCount"],0)
         self.assertNotIn("facts",c)
+        self.assertEqual((c["reportedEntityCount"],c["reportedFactCount"]),(2,17))
+        self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
+        self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],7)
 
     def test_next_day_cutoff_does_not_create_evidence(self):
         tomorrow=journal.checkpoint(state.ROOT,"2026-12-03T00:00:00+00:00")
@@ -43,6 +46,22 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         c["evidenceIdentity"]="b"*64
         d=self.receipt(run="123456791",previous=b,checkpoint=c)
         self.assertEqual(d["body"]["status"],"retained_evidence_changed")
+
+    def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
+        from government import evidence_checkpoint_public as public
+        rows=journal.inspect(public.archive())
+        self.assertEqual(len(rows),2)
+        self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION for x in rows))
+        self.assertEqual(rows[-1]["body"]["workflowEvent"],"push")
+        v2=self.receipt(run="123456790",previous=rows[-1])
+        self.assertEqual(v2["body"]["schemaVersion"],journal.VERSION_V2)
+        self.assertTrue(v2["body"]["changes"]["retainedEvidence"])
+        self.assertTrue(v2["body"]["changes"]["sourceStatus"])
+        self.assertFalse(v2["body"]["changes"]["agenda"])
+        self.assertFalse(v2["body"]["simulatedDecisionAdopted"])
+        self.assertEqual(v2["body"]["observationsAdmittedDuringCheck"],0)
+        with self.assertRaisesRegex(ValueError,"cannot downgrade"):
+            journal.make(copy.deepcopy(rows[-1]["body"]["checkpoint"]),"a"*40,"123456791","push",self.now,v2)
 
     def test_replay_and_duplicate_run_rejected(self):
         a=self.receipt();b=self.receipt(run="123456790",previous=a)
