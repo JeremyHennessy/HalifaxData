@@ -420,3 +420,17 @@ export async function loadReportedEntities(opts){
  check(p.entities.length===p.entityCount&&p.facts.length===p.factCount&&p.sources.length===p.sourceCount&&new Set(p.entities.map(x=>x.id)).size===p.entityCount&&new Set(p.facts.map(x=>x.id)).size===p.factCount&&new Set(p.sources.map(x=>x.id)).size===p.sourceCount&&p.entities.every(x=>x.districtId===null&&x.geometry===null&&x.currentStatusVerified===false&&p.sources.some(s=>s.id===x.sourceId&&s.entityId===x.id))&&p.sources.every(s=>s.originalSourceBytesRetained===false&&s.modelAdmissionAllowed===false&&s.knownOn<=p.cutoff&&s.knownOn<=opts.cutoff)&&p.facts.every(f=>p.entities.some(x=>x.id===f.entityId&&x.sourceId===f.sourceId)&&p.sources.some(s=>s.id===f.sourceId&&s.knownOn===f.knownOn)&&Number.isSafeInteger(f.value)&&f.value>0&&dateString(f.validFrom)&&dateString(f.validThrough)&&dateString(f.knownOn)&&f.validFrom<=f.validThrough&&f.validThrough<f.knownOn&&f.knownOn<=opts.cutoff&&typeof f.isReportedTotal==='boolean'&&f.currentStatusVerified===false),'Reported entity fact bindings invalid');
  return r;
 }
+
+export async function loadHousingSpaContext(opts){
+ const r=isStatic()?(await publishedContext()).housingSpaContext:
+   await fetch(new URL('api/housing-spa-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Housing programme evidence unavailable');return x.json();});
+ check(r?.schemaVersion==='public-housing-spa-context-v1'&&dateString(r.availableByDate)&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Housing programme evidence unavailable at selected cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-housing-spa-context-v1'&&p.cutoff===r.availableByDate&&p.authorityPerimeter==='nova-scotia'&&p.currentHousingStock===null&&p.currentHousingNeed===null&&p.completedUnitsAlone===null&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.independentMeasurementCorroboration===false,'Housing programme context boundary mismatch');
+ check(p.factCount===6&&p.facts.length===6&&new Set(p.facts.map(f=>f.id)).size===6&&p.facts.every(f=>Number.isSafeInteger(f.value)&&f.value>0&&f.referenceDate==='2026-06-30'&&f.knownOn===r.availableByDate&&['exact_as_reported','strict_lower_bound','conservative_lower_bound'].includes(f.qualifier))&&p.combinedStageReporting.resolved===false,'Housing programme factual boundary mismatch');
+ const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canon(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Housing programme context identity mismatch');
+ return r;
+}

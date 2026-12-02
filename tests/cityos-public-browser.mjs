@@ -60,6 +60,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
    await page.locator('#department-operation').waitFor();assert.equal(await page.locator('#department-operation option').count(),14);
    await page.locator('#department-operation').selectOption('planning');await page.locator('#department-period').selectOption('2');
+   assert.match(await page.locator('#content').innerText(),/10,716/);assert.match(await page.locator('#content').innerText(),/At least 2,630/);assert.match(await page.locator('#content').innerText(),/More than 60,000/);
    assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());
    assert.match(await page.locator('#content').innerText(),/Conditional housing support, not actual housing construction/);
    await page.locator('#department-operation').selectOption('mobility');
