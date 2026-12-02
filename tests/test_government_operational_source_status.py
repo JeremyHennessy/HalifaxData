@@ -38,4 +38,27 @@ class OperationalSourceStatus(unittest.TestCase):
             outcome.write_bytes(outcome.read_bytes()+b" ")
             with self.assertRaisesRegex(ValueError,"byte identity mismatch"):o.hold(root)
 
+    def test_self_consistent_checkpoint_rewrite_rejected(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);target=root/o.HOLD_FOLDER
+            shutil.copytree(state.ROOT/o.HOLD_FOLDER,target)
+            shutil.copyfile(state.ROOT/"government/statcan-labour-policy.json",
+                            root/"government/statcan-labour-policy.json")
+            checkpoint=target/"checkpoint.json"
+            original=checkpoint.read_bytes()
+            altered=json.loads(original)
+            altered["journalHead"]="0"*40
+            checkpoint.write_text(json.dumps(altered),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"checkpoint identity mismatch"):o.hold(root)
+            checkpoint.write_bytes(original)
+            self.assertEqual(o.hold(root),o.hold())
+            outcome=target/"journal/attempts/000001/outcome.json"
+            body=outcome.read_bytes()+b" "
+            outcome.write_bytes(body)
+            altered=json.loads(original)
+            altered["files"]["attempts/000001/outcome.json"]={"gitBlob":state.git_blob_hash(body),"bytes":len(body)}
+            checkpoint.write_text(json.dumps(altered),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"checkpoint identity mismatch"):o.hold(root)
+
 if __name__=="__main__":unittest.main()
