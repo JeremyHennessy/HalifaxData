@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from government import operational_source_status as o, city_state as state, population_evidence as pop
+from government import operational_source_status as o, city_state as state, population_evidence as pop, eccc_climate_hold as climate
 
 class OperationalSourceStatus(unittest.TestCase):
     def test_actual_held_and_qualified_checkpoint_identity(self):
@@ -25,6 +25,28 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertEqual(r["sourceRequestsDuringReport"],0);self.assertFalse(r["unrestrictedCollectionAuthorized"])
         self.assertIsNone(r["currentFinancialPosition"]);self.assertIsNone(r["currentDistrictGeometry"])
         self.assertTrue(all(not row["sourceRequestsAuthorized"] for group in r["dependencyBacklog"] for row in group["references"]))
+
+    def test_exact_eccc_hold_and_cutoff_metadata(self):
+        r=o.report();self.assertEqual(len(r["heldSources"]),2)
+        h=r["heldSources"][1];self.assertEqual(h,climate.hold())
+        self.assertEqual(h["journalHead"],"558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4")
+        self.assertEqual(h["httpStatus"],200);self.assertEqual(h["rawResponseBytesAsRecorded"],351878)
+        self.assertEqual(h["observationsAdmitted"],0);self.assertTrue(h["journalBytesVerified"])
+        self.assertFalse(h["rawResponseRetained"]);self.assertFalse(h["rawResponseDigestIndependentlyVerified"])
+        self.assertFalse(h["retryAllowed"]);self.assertFalse(h["preciseCauseEstablished"])
+        self.assertEqual(h["availableByDate"],"2026-12-02")
+        self.assertEqual(r["latestCheckpointAvailableByDate"],max(x["availableByDate"] for x in r["heldSources"]+r["qualifiedSources"]))
+        self.assertEqual(r["availableByDate"],max(r["heldSources"][0]["availableByDate"],r["qualifiedSources"][0]["availableByDate"]))
+
+    def test_eccc_hold_archive_tamper_refused(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);target=root/climate.FOLDER
+            shutil.copytree(state.ROOT/climate.FOLDER,target)
+            shutil.copyfile(state.ROOT/"government/eccc-climate-policy.json",root/"government/eccc-climate-policy.json")
+            self.assertEqual(climate.hold(root),climate.hold())
+            p=target/"attempts/000001/outcome.json";p.write_bytes(p.read_bytes()+b" ")
+            with self.assertRaisesRegex(ValueError,"byte identity mismatch"):climate.hold(root)
 
     def test_held_bytes_cannot_be_rewritten(self):
         import shutil

@@ -35,12 +35,16 @@ export async function publishedCityosJourneys(browser,out,report,root){
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-'+width+'.png',fullPage:true});
    const nav=async p=>{await page.goto(base+'cityos/#/'+p);await page.waitForFunction(k=>document.querySelector('main')?.dataset.route===k,p.split('?')[0].split('/')[0]);};
    await nav('services');assert.equal(await page.locator('#content details').count(),14);
-   await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada capture: 5 annual estimates/);assert.match(await page.locator('#content').innerText(),/legacy holds preserved/);assert.match(await page.locator('#content').innerText(),/Held after 1 request; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Exact cause unknown. No automatic retry/);
+   await nav('assurance');assert.match(await page.locator('#content').innerText(),/action_specific_review_required/);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada capture: 5 annual estimates/);assert.match(await page.locator('#content').innerText(),/legacy holds preserved/);assert.match(await page.locator('#content').innerText(),/Held after 1 request; 0 admitted observations/);assert.match(await page.locator('#content').innerText(),/Exact cause unknown. No automatic retry/);assert.match(await page.locator('#content').innerText(),/Held after HTTP 200; 351,878 response bytes; 0 admitted observations/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.screenshot({path:out+'/published-cityos-assurance-'+width+'.png',fullPage:true});
    report.assertions.push('Published Assurance '+width+': qualified population, retained labour hold and responsive layout');
    if(width===1440){
     const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
+    await cutoff.fill('2026-12-01');
+    await page.getByText('Retained ECCC station source status unavailable at selected cutoff.',{exact:true}).waitFor();
+    assert.equal(await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).count(),0);
+    assert.equal(await page.getByText('Exact held labour attempt and provenance',{exact:true}).count(),1);
     await cutoff.fill('2026-11-30');
     await page.getByText('Retained labour source status unavailable at selected cutoff.',{exact:true}).waitFor();
     assert.match(await page.locator('#content').innerText(),/Qualified population evidence unavailable at selected cutoff/);
@@ -50,6 +54,7 @@ export async function publishedCityosJourneys(browser,out,report,root){
     await cutoff.fill(original);
     await page.getByText('Held after 1 request; 0 admitted observations. Exact cause unknown. No automatic retry.',{exact:true}).waitFor();
     await page.getByText('Exact held labour attempt and provenance',{exact:true}).waitFor();
+    await page.getByText('Exact held ECCC station attempt and provenance',{exact:true}).waitFor();
     report.assertions.push('Published Assurance withholds later source-operation evidence at historical cutoff and restores exact hold after return; no clearance inferred');
    }
    await nav('territory');assert.equal(await page.locator('.districts button').count(),16);assert.match(await page.locator('#content').innerText(),/Qualified Statistics Canada annual estimates/);assert.match(await page.locator('#content').innerText(),/Unadmitted district source research is not published/);await page.getByText('Qualified historical evidence',{exact:true}).waitFor();assert.match(await page.locator('#content').innerText(),/Estimated persons/);assert.match(await page.locator('#content').innerText(),/Population model benchmark/);assert.match(await page.locator('#content').innerText(),/Historical benchmark only/i);assert.match(await page.locator('#content').innerText(),/No defensible 30-day population estimate/);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-territory-'+width+'.png',fullPage:true});

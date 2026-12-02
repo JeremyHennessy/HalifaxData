@@ -65,6 +65,10 @@ class WorkbenchPublication(unittest.TestCase):
         operations=c["sourceOperations"]
         self.assertEqual(operations["inventory"]["originalReferences"],139)
         self.assertEqual(operations["qualifiedSources"][0]["projectionId"],p["projectionId"])
+        self.assertEqual(len(operations["heldSources"]),2)
+        climate=operations["heldSources"][1]
+        self.assertEqual(climate["status"],"held");self.assertEqual(climate["observationsAdmitted"],0)
+        self.assertEqual(climate["httpStatus"],200);self.assertFalse(climate["rawResponseRetained"])
         held=operations["heldSources"][0]
         self.assertEqual(held["status"],"held")
         self.assertEqual(held["observationsAdmitted"],0)
