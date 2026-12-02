@@ -1,0 +1,26 @@
+name: One bounded HRM federal grant capture
+on:
+  push:
+    branches: [data/hrm-rental-grant-20261202]
+permissions:
+  contents: write
+concurrency:
+  group: hrm-rental-grant-one-capture
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify bounded field extraction offline
+        run: python3 -m unittest discover -s tests -p 'test_hrm_rental_grant_capture.py'
+      - name: Execute one reserved request
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m government.hrm_rental_grant_capture --capture
