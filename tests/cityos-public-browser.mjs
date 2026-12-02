@@ -54,6 +54,15 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await page.locator('#department-operation').selectOption('planning');await page.locator('#department-period').selectOption('2');
    assert.ok(await page.getByText('15 supported housing completions',{exact:true}).isVisible());
    assert.match(await page.locator('#content').innerText(),/Conditional housing support, not actual housing construction/);
+   await page.locator('#department-operation').selectOption('mobility');
+   assert.ok(await page.getByRole('heading',{name:'Actual evidence versus experimental service state',exact:true}).isVisible());
+   assert.match(await page.locator('#content').innerText(),/71% · 2024\/25 annual reported on-time performance/);
+   assert.match(await page.locator('#content').innerText(),/of 10,000 assumed observations/);
+   assert.match(await page.locator('#content').innerText(),/No actual-versus-simulated improvement is calculated/);
+   await page.locator('#department-operation').selectOption('works');
+   assert.match(await page.locator('#content').innerText(),/96 buildings · historical never-assessed group/);
+   assert.match(await page.locator('#content').innerText(),/modeled buildings remaining/);
+   report.assertions.push('Actual and simulated service states separately identified with historical source and no unqualified improvement');
    await page.locator('#department-operation').selectOption('treasury');assert.ok(await page.getByText('Annual assumed envelope',{exact:true}).isVisible());
    await page.locator('#department-operation').selectOption('audit');assert.ok(await page.getByText('Budget and resources conserved',{exact:true}).isVisible());
    await page.locator('#department-operation').selectOption('planning');
