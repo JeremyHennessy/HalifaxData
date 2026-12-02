@@ -31,6 +31,18 @@ export async function publishedCityosJourneys(browser,out,report,root){
   await page.route('**/*',route=>{const url=new URL(route.request().url());requested.push(url.pathname);return url.origin===origin?route.continue():route.abort();});
   try{
    await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');assert.ok(page.url().startsWith(base+'cityos/'));
+   await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   assert.match(await page.locator('#content').innerText(),/Reassess housing and service evidence against demographic history/);
+   await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);
+   assert.equal(await page.getByText('Review financing sensitivity using historical national context',{exact:true}).count(),0);
+   await page.locator('#agenda-tier').selectOption('all');
+   if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
+    await cutoff.fill('2026-11-30');await page.locator('#agenda-tier').waitFor();
+    await page.getByText('Establish housing supply, need and affordability',{exact:true}).waitFor();
+    assert.equal(await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).count(),0);
+    await cutoff.fill(original);await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).waitFor();
+   }
+   report.assertions.push('Published evidence agenda '+width+': historical availability, filter, actual/synthetic boundary');
    assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);assert.equal(await page.locator('.status').isVisible(),true);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-'+width+'.png',fullPage:true});
    const nav=async p=>{await page.goto(base+'cityos/#/'+p);await page.waitForFunction(k=>document.querySelector('main')?.dataset.route===k,p.split('?')[0].split('/')[0]);};
