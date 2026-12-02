@@ -228,3 +228,51 @@ class PrivateIntake(unittest.TestCase):
             reject(lambda d:d["observations"][1].update(count=-1),"integer housing count")
             reject(lambda d:d["observations"][1].update(address="fixture private address"),"fields")
             reject(lambda d:d.update(observations=[]),"Bounded nonempty")
+
+    def test_finance_actual_period_must_be_complete_at_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"finance")
+            m["receivedOn"]="2026-03-31"
+            put(root,"intake.json",blob(m))
+            with self.assertRaisesRegex(ValueError,"actual period not complete"):
+                e.inspect(root)
+            m["receivedOn"]="2026-04-01"
+            put(root,"intake.json",blob(m))
+            self.assertEqual(e.inspect(root)["checks"]["arithmeticStatus"],"balances_exactly")
+            m["receivedOn"]="2025-03-01"
+            n["stage"]="approved_budget_candidate"
+            m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+            put(root,"intake.json",blob(m))
+            self.assertFalse(e.inspect(root)["modelAdmissionAllowed"])
+            n["stage"]="forecast_candidate"
+            m["normalizedCandidate"]=put(root,"candidate.json",blob(n))
+            put(root,"intake.json",blob(m))
+            self.assertFalse(e.inspect(root)["publicationAllowed"])
+
+    def test_vendor_payment_cannot_follow_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"vendor_disbursements")
+            m["receivedOn"]="2025-12-31"
+            put(root,"intake.json",blob(m))
+            with self.assertRaisesRegex(ValueError,"payment date after private receipt"):
+                e.inspect(root)
+            m["receivedOn"]="2026-01-01"
+            put(root,"intake.json",blob(m))
+            self.assertEqual(e.inspect(root)["checks"]["candidateRows"],2)
+            self.assertFalse(e.inspect(root)["collectionAuthorized"])
+
+    def test_district_known_at_cannot_follow_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);m,n=self.package(root,"district")
+            meta=json.loads((root/"metadata.json").read_bytes())
+            for known in ("2026-12-02","2026-12-01",None):
+                meta["knownAt"]=known
+                m["metadata"]=put(root,"metadata.json",blob(meta))
+                put(root,"intake.json",blob(m))
+                if known=="2026-12-02":
+                    with self.assertRaisesRegex(ValueError,"District known-at after private receipt"):
+                        e.inspect(root)
+                else:
+                    report=e.inspect(root)
+                    self.assertFalse(report["checks"]["legalEffectiveDatesVerified"])
+                    self.assertFalse(report["modelAdmissionAllowed"])

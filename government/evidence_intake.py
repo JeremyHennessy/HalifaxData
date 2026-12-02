@@ -77,7 +77,7 @@ def load_descriptor(root,desc,limit):
     need(hashlib.sha256(raw).hexdigest()==digest,"Supplied artifact hash mismatch")
     return raw
 
-def vendor_projection(raw,source_hash):
+def vendor_projection(raw,source_hash,received_on):
     doc=parse(raw)
     keys(doc,("schemaVersion","perimeter","sourceArtifactSha256","currency","unit","stage","periodStart","periodEndExclusive","records"))
     need(doc["schemaVersion"]=="org-disbursement-candidate-v1" and doc["perimeter"]=="hrm" and
@@ -85,6 +85,7 @@ def vendor_projection(raw,source_hash):
          doc["stage"]=="source_reported_disbursement_candidate","Explicit source, financial stage, perimeter and units required")
     first,last=district_time.day(doc["periodStart"]),district_time.day(doc["periodEndExclusive"])
     need(1<=(last-first).days<=366,"Explicit bounded reporting period required")
+    received=district_time.day(received_on)
     rows=doc["records"]
     need(type(rows) is list and 0<len(rows)<=20000,"Bounded nonempty normalized payment candidate required")
     seen=set();known=0;missing=0;org=0;contract=0;project=0;invoice=0;negative=0;zero=0
@@ -94,6 +95,7 @@ def vendor_projection(raw,source_hash):
         need(pid not in seen,"Duplicate candidate payment identity");seen.add(pid)
         text(r["organizationLabel"],250)
         d=district_time.day(r["paymentDate"]);need(first<=d<last,"Candidate date outside declared period")
+        need(d<=received,"Candidate payment date after private receipt")
         text(r["sourceLocator"],250)
         for field in ("organizationId","sourceOwnedContractId","sourceOwnedProjectId","sourceOwnedInvoiceId"):text(r[field],nullable=True)
         amount=r["amountCents"]
@@ -188,10 +190,13 @@ def inspect(path,repo=ROOT):
     if m["kind"]=="finance":
         report=fiscal_reconciliation.reconcile(normalized,expected_sha256=candidate_hash)
         need(report["claimedSourceArtifactSha256"]==source_hash,"Fiscal transcription not bound to supplied source bytes")
+        if report["stage"]=="audited_actual_candidate":
+            need(district_time.day(report["periodEndExclusive"])<=district_time.day(m["receivedOn"]),
+                 "Claimed audited actual period not complete at private receipt")
         checks={"classification":report["classification"],"perimeter":report["perimeter"],"statement":report["statement"],"arithmeticStatus":report["status"],
                 "sourceScopeVerified":False,"accountingStageVerified":False,"monetaryScaleVerified":False}
     elif m["kind"]=="vendor_disbursements":
-        checks=vendor_projection(normalized,source_hash)
+        checks=vendor_projection(normalized,source_hash,m["receivedOn"])
     elif m["kind"]=="housing_aggregate":
         checks=housing_projection(normalized,source_hash,m["receivedOn"])
     else:
@@ -203,6 +208,9 @@ def inspect(path,repo=ROOT):
              metadata["legalOrderSha256"]==hashlib.sha256(order).hexdigest(),"District metadata does not bind supplied artifacts")
         need(metadata["declaredCoordinateFormat"]=="RFC7946","Explicit coordinate format required")
         district_time.version({"geometrySha256":candidate_hash,"metadataSha256":hashlib.sha256(meta_raw).hexdigest(),"effectiveFrom":metadata["effectiveFrom"],"effectiveUntil":metadata["effectiveUntil"],"knownAt":metadata["knownAt"]})
+        known=district_time.day(metadata["knownAt"],True)
+        need(known is None or known<=district_time.day(m["receivedOn"]),
+             "District known-at after private receipt")
         structural=district_overlap_screen.review(normalized,id_field=text(metadata["idField"],80),name_field=text(metadata["nameField"],80),expected_sha256=candidate_hash)
         checks={"classification":structural["classification"],"districtFeatureCount":structural["districtFeatureCount"],"totalVertices":structural["totalVertices"],
                 "simpleRingChecksPassed":structural["simpleRingChecksPassed"],"ringsReviewed":structural["ringsReviewed"],"segmentPairChecks":structural["segmentPairChecks"],
