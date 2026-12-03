@@ -548,3 +548,19 @@ export async function loadLinkedGovernment(opts,matched){
  }
  return p;
 }
+
+export async function loadPlanningRequirementsContext(opts){
+ const r=isStatic()?(await publishedContext()).planningRequirementsContext:
+   await fetch(new URL('api/planning-requirements-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Reported planning requirements unavailable');return x.json();});
+ check(r?.schemaVersion==='public-planning-requirements-context-v1'&&r.availableByDate==='2026-12-03'&&r.availableByDate<=opts.cutoff&&r.privateHistoryPublished===false&&r.persisted===false&&r.modelAdmissionAllowed===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false,'Reported planning requirements unavailable at cutoff');
+ const p=r.record.proposal;
+ check(p.schemaVersion==='reported-planning-requirements-context-v1'&&p.classification==='reported_planning_requirements_and_implementation_milestones'&&p.cutoff===r.availableByDate&&p.amendmentReference==='N.S. Reg. 256/2026'&&p.amendmentEffectiveAsReported==='2026-10-28'&&p.currentCompliance===null&&p.currentHousingStock===null&&p.currentHousingNeed===null&&p.currentMunicipalExpenditure===null&&p.officialGeographicBoundaryVerified===false&&p.modelAdmissionAllowed===false&&p.collectionAuthorized===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.source.originalSourceBytesRetained===false&&p.source.broadReuseLicenceEstablished===false&&p.source.officialInstrumentBytesVerified===false,'Planning scope mismatch');
+ const expected=[['residential-permissions','reported_requirement_deadline','2027-01-15'],['mass-timber','reported_requirement_deadline','2027-01-15'],['conservation-design','reported_requirement_deadline','2027-06-30'],['subdivision-connectivity','reported_requirement_deadline','2027-06-30'],['consultation','reported_consultation_closed','2026-11-30'],['council-approach','reported_implementation_initiated','2026-12-01'],['prior-requirements','reported_prior_amendments_in_effect','2026-02-02']];
+ check(p.factCount===7&&p.facts.length===7&&new Set(p.facts.map(f=>f.id)).size===7&&p.source.sources.length===3&&p.facts.every((f,i)=>[f.key,f.stage,f.date].join('|')===expected[i].join('|')&&f.knownOn===r.availableByDate&&f.sourceIds.length>0&&f.sourceIds.every(id=>p.source.sources.some(s=>s.id===id))),'Planning facts mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
+ const {projectionId,...body}=r;
+ check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Planning context identity mismatch');
+ return r;
+}
