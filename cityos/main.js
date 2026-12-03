@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -897,16 +897,18 @@ function actualDecisionPanel(ctx){
  return s;
 }
 function matchedAuthorityPanel(ctx){
- const s=section('Alternative government authority','Matched three-period synthetic experiment'),st=status('Checking retained matched execution…'),out=el('div');s.id='matched-authority';s.append(st,out);
+ const s=section('Alternative government authority','Matched synthetic government histories'),st=status('Checking retained matched execution…'),out=el('div');s.id='matched-authority';s.append(st,out);
  (async()=>{const real=await loadOperatingWorld(context(ctx)),p=await loadMatchedAuthority(context(ctx),real);if(!active(ctx))return;
-  const r=p.result,picker=select('matched-authority-period',r.periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value='3';
+  const r=p.result,periods=[...r.periods];let linked=null;
+  try{linked=await loadLinkedGovernment(context(ctx),p);if(!active(ctx))return;for(const x of linked.result.periods)periods.push({period:x.period,window:x.realistic.window,realisticPeriodId:x.realistic.recordId,integratedPeriodId:x.integrated.recordId,realisticClosingState:x.realistic.closingState,integratedClosingState:x.integrated.closingState,realisticSimulatedBudget:x.realistic.budget,integratedSimulatedBudget:x.integrated.budget});}catch{if(!active(ctx))return;}
+  const picker=select('matched-authority-period',periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value='3';
   const detail=el('div');detail.id='matched-authority-detail';
-  const show=()=>{const x=r.periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState;
+  const show=()=>{const x=periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState,proof=x.period>3?linked:p;
    detail.replaceChildren(el('h3','Matched simulated period '+x.period),table(['Simulated allocation (CAD)','Realistic AI','Integrated AI'],[['Annual envelope',money(x.realisticSimulatedBudget.annualEnvelopeCents),money(x.integratedSimulatedBudget.annualEnvelopeCents)],['Allocated',money(x.realisticSimulatedBudget.allocatedCents),money(x.integratedSimulatedBudget.allocatedCents)]]),
     table(['Modeled closing state','Realistic AI','Integrated AI'],[['Facility workload remaining',num(a.core.facilityRemaining),num(b.core.facilityRemaining)],['Eligible housing workload',num(a.core.housingEligible),num(b.core.housingEligible)],['On-time observation equivalents',num(a.core.transitOnTime),num(b.core.transitOnTime)],...Object.keys(a.supplemental).map(k=>[k+' workload remaining',num(a.supplemental[k]),num(b.supplemental[k])])]),
     note('Both columns are simulated, not Real Halifax. Program workloads have different units and must not be summed. No empirical benefit or actual policy effect is established.'),
-    disclose('Exact matched execution provenance',{resultId:p.resultId,projectionId:p.projectionId,receiptSha256:p.receiptSha256,execution:p.execution,realisticPeriodId:x.realisticPeriodId,integratedPeriodId:x.integratedPeriodId}));
-  };picker.addEventListener('change',show);st.textContent='Three matched simulated periods verified; same starting evidence and assumptions, different hypothetical authority only.';out.append(field('Matched simulated period',picker),detail);show();
+    disclose('Exact matched execution provenance',{resultId:proof.resultId,projectionId:proof.projectionId,receiptSha256:proof.receiptSha256,execution:proof.execution,realisticPeriodId:x.realisticPeriodId,integratedPeriodId:x.integratedPeriodId}));
+  };picker.addEventListener('change',show);st.textContent=linked?'Five matched simulated periods verified; periods four and five continue the exact earlier closing states. No empirical outcomes or elapsed real time.':'Three matched simulated periods verified; later linked execution unavailable at selected cutoff. No later outcome inferred.';out.append(field('Matched simulated period',picker),detail);show();
  })().catch(()=>{if(active(ctx)){st.textContent='Matched authority execution unavailable at selected cutoff.';out.replaceChildren(note('No alternative outcome inferred.'));}});
  return s;
 }

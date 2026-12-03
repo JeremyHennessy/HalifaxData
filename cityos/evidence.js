@@ -511,3 +511,15 @@ export async function loadMatchedAuthority(opts,real){
  check(r.periods.every((x,i)=>x.period===i+1&&x.realisticPeriodId===real.periods[i].periodId&&canonical(x.window)===canonical(real.periods[i].window)&&canonical(x.realisticClosingState)===canonical(real.periods[i].closingState)&&canonical(x.realisticSimulatedBudget)===canonical(real.periods[i].simulatedBudget)),'Matched realistic history mismatch');
  return p;
 }
+
+export async function loadLinkedGovernment(opts,matched){
+ const p=isStatic()?(await publishedContext()).linkedGovernment:await fetch(new URL('api/linked-government',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Linked government unavailable');return x.json();});
+ const r=p?.result,canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))));
+ check(p?.schemaVersion==='public-linked-government-v1'&&dateString(p.availableByDate)&&p.availableByDate<=opts.cutoff&&p.periodSemanticReplayPassed===true&&r?.matchedResultId===matched.resultId&&r.evidenceCutoff===p.availableByDate,'Linked scope or cutoff mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.scheduledCycleExecutionEstablished===false&&r.collectionAuthorized===false&&r.privateDatabaseExported===false&&r.privateRecordCount===14&&r.periods.length===2,'Linked boundary mismatch');
+ const {projectionId,...body}=p;check(await hash(body)===projectionId&&await hash(r)===p.resultId,'Linked receipt hash mismatch');
+ const terminal=matched.result.periods[2];let prior={realistic:{recordId:terminal.realisticPeriodId,closingState:terminal.realisticClosingState,window:terminal.window},integrated:{recordId:terminal.integratedPeriodId,closingState:terminal.integratedClosingState,window:terminal.window}};
+ for(const [i,row] of r.periods.entries()){check(row.period===i+4&&canonical(row.realistic.window)===canonical(row.integrated.window),'Linked period mismatch');for(const mode of ['realistic','integrated']){const x=row[mode],q=prior[mode];check(x.priorPeriodId===q.recordId&&canonical(x.openingState)===canonical(q.closingState)&&x.window.startInclusive===q.window.endExclusive,'Linked continuity mismatch');prior[mode]=x;}}
+ return p;
+}
