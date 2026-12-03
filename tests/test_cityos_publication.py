@@ -86,6 +86,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(checkins["pages"][0]["records"][0]["body"]["workflowRunId"],"46909061350")
         self.assertFalse(checkins["recurringSourceAcquisitionEstablished"])
         self.assertFalse(checkins["recurringGovernmentCycleEstablished"])
+        development=c["developmentPipelineContext"]
+        self.assertEqual(development["record"]["proposal"]["factCount"],10)
+        self.assertIsNone(development["record"]["proposal"]["completedUnits"])
+        self.assertFalse(development["modelAdmissionAllowed"])
         planning=c["planningRequirementsContext"]
         self.assertEqual(planning["record"]["proposal"]["factCount"],7)
         self.assertIsNone(planning["record"]["proposal"]["currentCompliance"])

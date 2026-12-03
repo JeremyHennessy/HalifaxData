@@ -177,7 +177,18 @@
         "sourceBytesRetained": false,
         "retryAllowed": false,
         "collectionAuthorized": false
-      }
+      },
+    {
+      "id": "hrm-municipal-service-review-landing",
+      "url": "https://www.halifax.ca/service-review",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Public research renderer unavailable Dec 3; no HTTP status or original bytes.",
+      "observedOn": "2026-12-03",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    }
   ],
   "priorRestrictionsPreserved": true,
   "canonicalHistoryComplete": false,
