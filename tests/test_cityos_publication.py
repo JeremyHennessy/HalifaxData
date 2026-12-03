@@ -17,6 +17,7 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(len(release["files"]),len(CODE_FILES)+1)
         self.assertTrue(all(digest(assets["workbench/"+release["id"]+"/"+p])==h for p,h in release["files"].items()))
         self.assertIn(b'content="static"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-03"',assets["cityos/index.html"])
         self.assertIn(b'../watchdog.html#/',assets["cityos/index.html"])
         self.assertTrue(all(p.startswith("workbench/") or p=="cityos/index.html" for p in assets))
         self.assertFalse(any(p.endswith(".py") or "research/" in p for p in assets))

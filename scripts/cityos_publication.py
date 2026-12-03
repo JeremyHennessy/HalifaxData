@@ -122,9 +122,10 @@ def workbench_assets(root,validated):
     identity=bundle_id(hashes)
     assets={f"workbench/{identity}/{p}":b for p,b in bodies.items()}
     html=read(root,"cityos/index.html").decode()
-    cutoff='id="cutoff" value="2026-12-02"'
+    cutoff='id="cutoff" value="2026-12-03"'
     need(html.count(cutoff)==1,"Default evidence date anchor")
-    html=html.replace(cutoff,'id="cutoff" value="'+context["sourceOperations"]["latestCheckpointAvailableByDate"]+'"')
+    latest=max(context["sourceOperations"]["latestCheckpointAvailableByDate"],context["evidenceCheckins"]["latestArchivedObservedAt"][:10])
+    html=html.replace(cutoff,'id="cutoff" value="'+latest+'"')
     old='<link rel="stylesheet" href="shell.css"><script type="module" src="main.js"></script>'
     need(html.count(old)==1 and "</footer>" in html,"Workbench entry shape")
     entry=f"../workbench/{identity}/cityos/"
