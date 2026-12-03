@@ -298,6 +298,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="planning-decision-readiness-v1":
         from government import planning_decision_review
         return planning_decision_review.extension(wrapper,root=root)
+    if version=="reported-utility-rate-context-v1":
+        from government import utility_rate_context
+        return utility_rate_context.extension(wrapper,root=root)
     if version=="reported-labour-market-context-v1":
         from government import labour_market_context
         return labour_market_context.extension(wrapper,root=root)

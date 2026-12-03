@@ -119,6 +119,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        rates=c["utilityRateContext"]["record"]["proposal"]
+        self.assertEqual([x["displayedValue"] for x in rates["facts"]],[1596,2425,1722,2591,4274,4603])
+        self.assertEqual(rates["accountingPerimeter"],"halifax_water")
+        self.assertIsNone(rates["actualHouseholdBill"])
+        self.assertFalse(rates["modelAdmissionAllowed"])
         labour=c["labourMarketContext"]["record"]["proposal"]
         self.assertEqual([x["displayedValue"] for x in labour["facts"]],[317600,299300,18300,58,320600,303200,17400,54])
         self.assertEqual([x["displayedDifference"] for x in labour["descriptiveChanges"]],[3000,3900,-900,-4])

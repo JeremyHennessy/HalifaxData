@@ -197,6 +197,10 @@ W01: repeated 30-second Services timeout confirmed. Remove duplicated original/i
 
 W01: consolidated 5c9bca2c live 127 assertions; f2d9fd2b promoted and production 47180385139 pending at intake. Four later candidates failed Services timeout; isolated same-call deduplication confirmed unchanged five projection identities and 35.550→24.681s median diagnostic total, full app qualification still outstanding. W03/W05/W09: exact seventh-period native integration candidate extends shared history and public context, one loopback continuation bundle, prior periods and cutoff retained; receipt and projection identity enforced, seven-period Treasury totals and decisions verified by new candidate tests only after actual gate. No new execution or recurring claim. Keep prior rollback and no overlapping promotions. See master register; overall incomplete.
 
+### December 3 UTC — reported utility charges
+
+W02/W06/W09: selected dated metered utility charges from Halifax Water publisher HTML; six numeric facts, exact decimal units, separate utility accounting perimeter, native Treasury/utility department/Ask Halifax candidate. No complete legal tariff or actual bill/account/revenue/model admission; source transport and existing holds unchanged. W01: f2d9fd2b verified live 131 assertions in 47180385139; retain exact rollback. Verify exact successor candidates. Audited HRM baseline remains outstanding; do not count utility rates as actual municipal finances.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.
