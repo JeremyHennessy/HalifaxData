@@ -33,7 +33,7 @@ def registered_config(root=state.ROOT):
             "experimentName":"December 2 persistent government experiment","mode":"realistic","rule":"balanced",
             "coreProfile":p,"citywideProfile":city.profile(root),"transitionProfile":t}
 
-def configuration(raw,root=state.ROOT):
+def configuration(raw,root=state.ROOT,*,max_periods=MAX_PERIODS):
     p=cycle.exact_keys(raw,("schemaVersion","classification","experimentName","mode","rule","coreProfile","citywideProfile","transitionProfile"),"operating-world configuration")
     need(p["schemaVersion"]==CONFIG_VERSION and p["classification"]=="explicit_synthetic_experiment_parameters"
          and p["experimentName"]=="December 2 persistent government experiment" and p["mode"] in city.MODES
@@ -45,7 +45,7 @@ def configuration(raw,root=state.ROOT):
     city.validated_core(cp,opened)
     base={"profile":c,"coreProfile":cp,"initialCoreState":opened}
     t=trajectory.validate_settings(p["transitionProfile"],base)
-    state.integer(t["periods"],1,MAX_PERIODS)
+    state.integer(t["periods"],1,max_periods)
     cfg=json.loads(canonical({**p,"coreProfile":cp,"citywideProfile":c,"transitionProfile":t}))
     return cfg,base,t
 
@@ -69,10 +69,10 @@ def stock(previous,base):
         state.integer(n,0,1_000_000)
     return json.loads(canonical(previous))
 
-def evaluate(wrapper,*,config,agenda_assumptions,include_census_hold,period,previous_id,previous_closing,root=state.ROOT):
+def evaluate(wrapper,*,config,agenda_assumptions,include_census_hold,period,previous_id,previous_closing,root=state.ROOT,max_periods=MAX_PERIODS):
     s=state.verify_snapshot(wrapper)
     need(wrapper==state.snapshot(root,s["cutoff"]),"Exact snapshot required")
-    cfg,base,t=configuration(config,root)
+    cfg,base,t=configuration(config,root,max_periods=max_periods)
     period=state.integer(period,1,t["periods"])
     start,end=window(cfg,period)
     need(state.date(cfg["coreProfile"]["cutoff"])<=state.date(s["cutoff"])<start,"Evidence must precede simulated period")

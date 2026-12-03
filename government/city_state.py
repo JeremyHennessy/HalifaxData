@@ -335,6 +335,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="incremental-government-period-v1":
         from government import operating_world
         return operating_world.rebuild(wrapper,p,root=root)
+    if version=="matched-government-period-v2":
+        from government import operating_world_paired_successor
+        return operating_world_paired_successor.rebuild(wrapper,p,root=root)
     if version=="linked-government-period-v1":
         from government import operating_world_successor
         return operating_world_successor.rebuild(wrapper,p,root=root)
@@ -383,6 +386,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="linked-government-period-v1":
                 from government import operating_world_successor
                 operating_world_successor.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="matched-government-period-v2":
+                from government import operating_world_paired_successor
+                operating_world_paired_successor.require_prior_records(p,proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 evidence_cycle.require_prior_records(p,proposals)
@@ -423,6 +429,10 @@ def append(db,kind,obj,*,root=ROOT):
                 from government import operating_world_successor
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
                 operating_world_successor.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="matched-government-period-v2":
+                from government import operating_world_paired_successor
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
+                operating_world_paired_successor.require_prior_records(p,prior_proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
