@@ -189,6 +189,10 @@ Extend the existing reusable progression tests without changing the evaluator, c
 
 W03/W05/W10: registered experiment 47177859583 passed, independently authenticated artifact 15762715476 and exact tested tree; one actual isolated synthetic seventh-period pair appended after exact 15-record recovery. Result a69e9a3e4691b882a4c718d58743be2648a4785223f7b6fc17f9912e729e2261, pair 2b8de7bd3439ca682638e251701e887b43ac7728b552f571522c13b1279eb424. Retain original receipt, explicit 16-record recovery scope and concurrent PR165 fault-injection test without rewriting older histories. No recurring or actual policy claim; native publication still outstanding. PR161/162 full gates passed; PR163 repeated local Services timeout at 30s after unit/build. Diagnose duplicated replay without weakening gates. Prior consolidated main production pending at intake; preserve verified rollback. Separate utility tariff discovery in master register, no new fiscal admission. Overall W01–W10 incomplete.
 
+### December 3 UTC — targeted latency experiment
+
+W01: repeated 30-second Services timeout confirmed. Remove duplicated original/integrated semantic replay inside linked canonical construction by reusing only the same-call exact verified matched records. No persistent cache, output change, UI change or relaxed gate. Measure baseline versus candidate and compare exact projection identities; full release qualification still required. If experiment fails, revert isolated performance commit. See master register.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.

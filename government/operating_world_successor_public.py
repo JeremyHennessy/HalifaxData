@@ -48,21 +48,23 @@ def canonical_records(root=state.ROOT):
          and all(r[k] is False for k in ("collectionAuthorized", "empiricalModelValidated", "privateDatabaseExported", "realWorldActionAllowed", "scheduledCycleExecutionEstablished"))
          and all(r[k] is True for k in ("canonicalReplayPassed", "databaseReopenedBetweenPeriods", "duplicateNoOpVerified")),
          "Linked synthetic boundary mismatch")
-    m = matched.public_projection(root)
+    # Matched replay already verifies every original and integrated record
+    # against the immutable receipts. Reuse those exact objects within this
+    # call; do not retain a cache or accept caller-supplied projections.
+    expected, projection, m = matched.canonical_records(root)
     need(r["matchedResultId"] == m["resultId"] and r["originalRecordIds"] == m["result"]["originalRealisticRecordIds"] + [x["integratedPeriodId"] for x in m["result"]["periods"]], "Linked original prefix mismatch")
-    expected, projection = recovery.canonical_records(root)
-    originals = [obj for kind, obj in expected if kind == "proposal" and obj["proposal"]["schemaVersion"] == world.VERSION]
-    cfg = json.loads(state.canonical(projection["registeredAssumptions"]))
-    cfg["mode"] = cfg["coreProfile"]["mode"] = "integrated"
-    cfg, _, _ = world.configuration(cfg, root)
-    wrapper = state.snapshot(root, projection["evidenceCutoff"])
-    previous = None
-    for i, real in enumerate(originals, 1):
-        p = real["proposal"]
-        previous = world.evaluate(wrapper, config=cfg, agenda_assumptions=p["assumptions"]["agenda"], include_census_hold=p["assumptions"]["includeCensusHold"], period=i, previous_id=previous["id"] if previous else None, previous_closing=previous["proposal"]["closingState"] if previous else None, root=root)
-        need(previous["id"] == m["result"]["periods"][i-1]["integratedPeriodId"], "Integrated record replay mismatch")
-        expected.append(("proposal", previous))
     need([obj["id"] for _, obj in expected] == r["originalRecordIds"], "Exact original matched prefix mismatch")
+    originals = [obj for kind, obj in expected if kind == "proposal"
+                 and obj["proposal"]["schemaVersion"] == world.VERSION
+                 and obj["proposal"]["mode"] == "realistic"]
+    integrated = [obj for kind, obj in expected if kind == "proposal"
+                  and obj["proposal"]["schemaVersion"] == world.VERSION
+                  and obj["proposal"]["mode"] == "integrated"]
+    need(len(originals) == len(integrated) == 3
+         and [o["id"] for o in originals] == [x["realisticPeriodId"] for x in m["result"]["periods"]]
+         and [o["id"] for o in integrated] == [x["integratedPeriodId"] for x in m["result"]["periods"]],
+         "Exact matched mode sequence mismatch")
+    previous = integrated[-1]
     parents = {"realistic": originals[-1], "integrated": previous}
     prior = {obj["id"]: obj for kind, obj in expected if kind == "proposal"}
     prior[previous["id"]] = previous

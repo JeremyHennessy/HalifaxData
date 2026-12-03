@@ -9,7 +9,12 @@ from government import operating_world_progression_public as progressed
 
 class LinkedPrivateRecovery(unittest.TestCase):
     def test_full_exact_history_recovery_resume_and_idempotence(self):
-        expected, projection = public.canonical_records()
+        # The linked verifier must reuse the exact matched replay, not
+        # reconstruct the original/integrated records a second time.
+        from government import operating_world_recovery as original
+        with patch.object(original, "canonical_records", wraps=original.canonical_records) as replay:
+            expected, projection = public.canonical_records()
+            self.assertEqual(replay.call_count, 1)
         self.assertEqual(len(expected), 14)
         self.assertEqual([o["id"] for _, o in expected[:8]], projection["result"]["originalRecordIds"])
         self.assertEqual([k for k, _ in expected[8:]], ["snapshot","proposal","proposal","proposal","proposal","proposal"])

@@ -11,7 +11,8 @@ COMMIT = "70410a4859b0fd806bcbec9b2bca2131edb30917"
 RUN = "47030495350"
 
 
-def public_projection(root=state.ROOT):
+def canonical_records(root=state.ROOT):
+    """Return exact matched records and both verified projections from one replay."""
     raw = population_evidence.read(root, PATH, 32000)
     need = state.require
     need(len(raw) == 5103 and state.git_blob_hash(raw) == BLOB and state.digest(raw) == SHA256,
@@ -69,8 +70,16 @@ def public_projection(root=state.ROOT):
                          "realisticSimulatedBudget": p["simulatedBudget"], "integratedSimulatedBudget": a["simulatedBudget"]},
              "Matched receipt semantic replay mismatch")
         previous = alt
+        expected.append(("proposal", alt))
+    need(len(expected) == result["privateRecordCount"] == 8
+         and len({obj["id"] for _, obj in expected}) == 8,
+         "Exact matched private record coverage mismatch")
     body = {"schemaVersion": "public-matched-authority-v1", "availableByDate": "2026-12-03",
             "result": result, "resultId": RESULT, "receiptSha256": SHA256,
             "execution": {k: report[k] for k in ("sourceCommit", "workflowRunId", "event", "startedAt", "finishedAt")},
             "periodSemanticReplayPassed": True}
-    return {**body, "projectionId": state.identity(body)}
+    return expected, projection, {**body, "projectionId": state.identity(body)}
+
+
+def public_projection(root=state.ROOT):
+    return canonical_records(root)[2]
