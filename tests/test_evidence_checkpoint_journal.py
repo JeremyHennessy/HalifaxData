@@ -97,12 +97,13 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),14)
+        self.assertEqual(len(rows),17)
         self.assertEqual([x["receiptId"] for x in rows[8:10]],[
             "49f82acc4b25f3b2c39abac914f541935c00606f962cdbbe02c63b412c83aa0e",
             "cc35d924b04fe44276be6b381ae2da9978b25e31322dde34250f3c7676b44752"])
         self.assertEqual([x["body"]["checkpoint"]["evidenceComponentCount"] for x in rows[7:10]],[707,724,727])
-        self.assertTrue(all(x["body"]["workflowEvent"]=="push" for x in rows[8:]))
+        self.assertTrue(all(x["body"]["workflowEvent"]=="push" for x in rows[8:16]))
+        self.assertEqual(rows[16]["body"]["workflowEvent"],"schedule")
         self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION_V2 for x in rows[3:]))
         self.assertTrue(all(x["body"]["schemaVersion"]==journal.VERSION for x in rows[:3]))
         self.assertEqual(rows[3]["body"]["schemaVersion"],journal.VERSION_V2)
