@@ -169,6 +169,10 @@ W02/W03/W05/W09: added a separate dated housing-transit context candidate from e
 
 W03/W05/W10: explicit six-period canonical recovery extends the existing five-period recovery routine; exact paired receipt before private writes, preserved prefix, no new period or policy, reopen/no-op and tamper tests. Full candidate verification pending, no durable hosted state or recurring advancement claimed. W06 fiscal metadata discovery and W04 district service identity do not clear current financial/geometry or licence/hold gates; precise access observations in master register. Continue production and stacked release reconciliation first.
 
+### December 3 UTC — reusable synthetic progression
+
+W03/W05/W08/W10: new versioned exact-parent progression supports one explicit matched synthetic period at a time, bounded 7–25, same registered model assumptions, frozen evidence cutoff, compact prior-state references, exact prefix and atomic two-world append. Tests cover 7→8, reopen/no-op and conflicts; candidate only until gates pass. No canonical new period, actual observations, policy calibration or recurring hosted execution established. W01 repaired PR158 full checks passed, housing deploy gate passed with hosted interactive gate still pending; reconcile PR160–162 before promoting further. Keep main/hosted identity distinct and record verified rollback.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.
