@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -202,9 +202,29 @@ function planningReviewPanel(ctx){
  }).catch(()=>{if(active(ctx))s.append(note('Planning decision readiness unavailable at selected cutoff.'));});
  return s;
 }
+function councilIntelligencePanel(ctx){
+ const s=section('Council and community research leads','Source discovery only · no live monitoring or admitted decisions');s.id='council-intelligence-leads';
+ const st=status('Checking dated research leads…'),out=el('div');s.append(st,out);
+ loadCouncilIntelligenceLeads(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  if(!r){st.textContent='Research leads unavailable at selected cutoff.';return;}
+  st.textContent='Discovery checkpoint '+r.availableByDate+' · no currentness guarantee'+(ctx.cutoff>r.availableByDate?' · not refreshed for selected date':'')+'.';
+  out.append(note('Research navigation only. No official resolution, consultation outcome, allocation, model input or recurring source collection has been established.'));
+  const labels={secondary_agenda_index:'Secondary agenda index',publisher_public_notice:'Publisher notice',publisher_project_catalogue:'Publisher project catalogue'};
+  for(const item of r.entries){
+   const row=el('div','','entry'),left=el('div'),source=el('a','Open source lead');
+   source.href=item.url;source.rel='noopener noreferrer';source.target='_blank';
+   append(left,el('strong',item.topic),el('p',labels[item.sourceRole]+' · Event date: '+(item.eventOn??'Unknown')+' · '+item.locator),el('p',item.question),source);
+   row.append(left,link('Open related workspace',item.route));out.append(row);
+  }
+  out.append(disclose('Discovery identity and limitations',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,collectionAuthorized:r.collectionAuthorized,modelAdmissionAllowed:r.modelAdmissionAllowed,monitoringEstablished:r.monitoringEstablished}));
+ }).catch(()=>{if(active(ctx))st.textContent='Research leads unavailable or verification failed. No decisions inferred.';});
+ return s;
+}
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
+ root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
  await commandGovernmentExecution(ctx);if(!active(ctx))return;
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
@@ -1134,6 +1154,7 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
+ root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
  root.append(scopePanel(operatingReassessmentPanel(ctx),'ai'));
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));

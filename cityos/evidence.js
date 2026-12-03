@@ -778,3 +778,16 @@ export async function loadOperatingReassessment(opts){
  check(r.receipt.workflowEvent==='pull_request'&&r.receipt.workflowRunId==='47195719934'&&p.parent.period===7&&p.nextExplicitPeriod===8&&p.retainedCheckpoint.sequence===28&&p.retainedCheckpoint.evidenceComponentCount===772&&p.currentCheckpoint.evidenceComponentCount===794&&p.currentModelFacingComponentCount===684&&p.frozenModelFacingIdentity===p.currentModelFacingIdentity&&p.reviewDisposition==='retained_context_changed_without_model_parameter_admission'&&p.newSimulatedPeriods===0&&p.sourceRequestsDuringReview===0&&p.observationsAdmittedDuringReview===0&&p.simulatedDecisionAdopted===false&&p.actualDecisionAdopted===false&&p.modelRecalibrated===false&&p.newModelParameterAdmissionEstablished===false&&p.realWorldActionAllowed===false,'Unsafe reassessment scope');
  return r;
 }
+
+export async function loadCouncilIntelligenceLeads(opts){
+ const r=isStatic()?(await publishedContext()).councilIntelligenceLeads:
+ await fetch(new URL('api/council-intelligence-leads',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Council discovery unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed','originalSourceBytesRetained','primaryCouncilResolutionVerified','representativeEngagementEstablished','monitoringEstablished'];
+ check(r?.schemaVersion==='public-council-intelligence-leads-v1'&&r.classification==='research_navigation_only_not_admitted_evidence'&&r.availableByDate==='2026-12-03'&&dateString(opts.cutoff)&&flags.every(k=>r[k]===false),'Council discovery boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='f354ca80ab0e081b2f692be051cfc0876e21e183'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Council discovery identity mismatch');
+ const ids=['council-2026-12-01-15-2-1','council-2026-12-01-15-2-2','engagement-peninsula-south-2026-10-11','engagement-young-district-2026-11-13','finance-2026-09-29-actuals'];
+ check(Array.isArray(r.entries)&&r.entries.length===ids.length&&r.entries.every((e,i)=>e.id===ids[i]&&e.outcome===null&&['secondary_agenda_index','publisher_public_notice','publisher_project_catalogue'].includes(e.sourceRole)&&['money','delivery','services?department=mobility','services?department=planning'].includes(e.route)&&(e.eventOn===null||(dateString(e.eventOn)&&e.eventOn<=r.availableByDate))&&/^https:\/\/(civic-lens\.ca|engagehalifax\.ca)\//.test(e.url)),'Council discovery entry mismatch');
+ return opts.cutoff<r.availableByDate?null:r;
+}
