@@ -167,6 +167,17 @@
         "retryAllowed": false,
         "collectionAuthorized": false
       }
+    ,{
+        "id": "hrm-2025-housing-needs-supplement-render",
+        "url": "https://cdn.halifax.ca/sites/default/files/documents/about-the-city/regional-community-planning/2025-hrm-housing-needs-assessment-supplement.pdf",
+        "result": "research_renderer_unavailable",
+        "recordedEvidence": "PR146 comment 7375713171; renderer Internal Error, no document body, page image or status.",
+        "observedOn": "2026-12-03",
+        "httpStatus": null,
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "collectionAuthorized": false
+      }
   ],
   "priorRestrictionsPreserved": true,
   "canonicalHistoryComplete": false,

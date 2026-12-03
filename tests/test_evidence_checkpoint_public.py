@@ -8,9 +8,18 @@ class CheckpointPublication(unittest.TestCase):
     def test_exact_observed_prefix(self):
         p=public.public_projection()
         rows=journal.inspect(public.archive())
-        self.assertEqual(p["records"],rows)
+        self.assertEqual(p["schemaVersion"],"public-evidence-checkpoint-history-v2")
+        self.assertEqual([row for page in p["pages"] for row in page["records"]],rows)
+        self.assertEqual([(x["firstSequence"],x["lastSequence"]) for x in p["pages"]],[(1,10),(11,14)])
+        self.assertTrue(all(len(journal.encode(x["records"]))<=32000 for x in p["pages"]))
+        self.assertNotIn("records",p)
         self.assertEqual(p["recordCount"],len(rows))
-        self.assertEqual(len(rows),10)
+        self.assertEqual(len(rows),14)
+        self.assertEqual(rows[10]["receiptId"],"5fc5688d1870ab2990f34c8e1a2e0d1dd83d5e8a5a472be272e1933a1484705b")
+        self.assertEqual(rows[13]["receiptId"],"e97a24a970dc93e1a25f5e0eaf63afb40db9d380075908f2f096af9037e9e64b")
+        self.assertEqual([x["body"]["status"] for x in rows[10:]],["source_or_agenda_changed","no_change_in_retained_evidence_or_source_status","no_change_in_retained_evidence_or_source_status","source_or_agenda_changed"])
+        self.assertEqual([x["body"]["checkpoint"]["sourceStatus"]["laterResearchRestrictionCount"] for x in rows[10:]],[14,14,14,15])
+        self.assertTrue(all(x["body"]["checkpoint"]["evidenceComponentCount"]==727 for x in rows[10:]))
         self.assertEqual(rows[8]["receiptId"],"49f82acc4b25f3b2c39abac914f541935c00606f962cdbbe02c63b412c83aa0e")
         self.assertEqual(rows[9]["receiptId"],"cc35d924b04fe44276be6b381ae2da9978b25e31322dde34250f3c7676b44752")
         self.assertEqual(rows[8]["body"]["checkpoint"]["evidenceComponentCount"],724)
@@ -77,3 +86,11 @@ class CheckpointPublication(unittest.TestCase):
             target.write_bytes(files["receipts/000001.json"])
             (root/public.FOLDER/"extra.json").write_text("{}")
             with self.assertRaises(ValueError):public.public_projection(root)
+
+    def test_page_bound_rejects_bad_sequence_and_oversized_record(self):
+        rows=journal.inspect(public.archive())
+        bad=copy.deepcopy(rows);bad[10]["body"]["sequence"]=10
+        with self.assertRaisesRegex(ValueError,"sequence"):public.bounded_pages(bad)
+        bad=copy.deepcopy(rows);bad[10]["extra"]="x"*32000
+        with self.assertRaisesRegex(ValueError,"byte bound"):public.bounded_pages(bad)
+        with self.assertRaisesRegex(ValueError,"coverage"):public.bounded_pages(rows*6)

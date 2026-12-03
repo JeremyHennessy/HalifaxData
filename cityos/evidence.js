@@ -174,12 +174,21 @@ export async function loadEvidenceCheckins(opts){
  const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
  const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
  const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
- check(r?.schemaVersion==='public-evidence-checkpoint-history-v1'&&r.classification==='archived_evidence_checkins_not_live_monitor_or_policy'&&r.chainReplayPassed===true&&r.originalBytesVerified===true&&gitId(r.archivedJournalHead)&&r.recurringSourceAcquisitionEstablished===false&&r.recurringGovernmentCycleEstablished===false&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.collectionAuthorized===false&&r.privateHistoryPublished===false,'Evidence check-in boundary mismatch');
+ check(['public-evidence-checkpoint-history-v1','public-evidence-checkpoint-history-v2'].includes(r?.schemaVersion)&&r.classification==='archived_evidence_checkins_not_live_monitor_or_policy'&&r.chainReplayPassed===true&&r.originalBytesVerified===true&&gitId(r.archivedJournalHead)&&r.recurringSourceAcquisitionEstablished===false&&r.recurringGovernmentCycleEstablished===false&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.collectionAuthorized===false&&r.privateHistoryPublished===false,'Evidence check-in boundary mismatch');
  const {projectionId,...body}=r;check(await hash(body)===projectionId,'Evidence check-in projection identity mismatch');
- check(Array.isArray(r.records)&&r.records.length===r.recordCount&&r.recordCount>0&&r.records.length<=4096&&encoded(r.records).length<=32000&&Object.keys(r.archivePins).length===r.recordCount+1,'Evidence check-in coverage mismatch');
+ let rows;
+ if(r.schemaVersion==='public-evidence-checkpoint-history-v1'){
+  check(Array.isArray(r.records)&&r.records.length<=4096&&encoded(r.records).length<=32000,'Evidence check-in v1 bound mismatch');rows=r.records;
+ }else{
+  check(!Object.hasOwn(r,'records')&&r.pageRecordLimit===10&&r.pageByteLimit===32000&&r.maximumPages===8&&Array.isArray(r.pages)&&r.pages.length>0&&r.pages.length<=8,'Evidence check-in v2 paging mismatch');
+  rows=[];for(const [index,page] of r.pages.entries()){
+   check(Object.keys(page).length===3&&Array.isArray(page.records)&&page.records.length>0&&page.records.length<=10&&(index===r.pages.length-1||page.records.length===10)&&encoded(page.records).length+1<=32000&&page.firstSequence===rows.length+1&&page.lastSequence===rows.length+page.records.length,'Evidence check-in page coverage mismatch');rows.push(...page.records);
+  }
+ }
+ check(rows.length===r.recordCount&&r.recordCount>0&&Object.keys(r.archivePins).length===r.recordCount+1,'Evidence check-in coverage mismatch');
  const scope=r.archivePins['scope.json'];check(scope?.gitBlob===r.scopeGitBlob&&gitId(scope.gitBlob)&&nn(scope.bytes),'Journal scope mismatch');
  const seen=new Set();let previous=null;
- for(const [i,row] of r.records.entries()){
+ for(const [i,row] of rows.entries()){
   const b=row.body,c=b.checkpoint,s=c.sourceStatus;
   const pin=r.archivePins['receipts/'+String(i+1).padStart(6,'0')+'.json'];
   check(pin&&gitId(pin.gitBlob)&&pin.bytes===encoded(row).length+1&&ids(row.receiptId)&&await hash(b)===row.receiptId&&['retained-evidence-checkpoint-execution-v1','retained-evidence-checkpoint-execution-v2'].includes(b.schemaVersion)&&b.classification==='offline_evidence_operations_no_policy_or_acquisition'&&b.sequence===i+1&&b.previousReceiptId===(previous?.receiptId??null)&&gitId(b.sourceCommit)&&/^[1-9]\d{0,19}$/.test(b.workflowRunId)&&!seen.has(b.workflowRunId)&&['push','schedule','workflow_dispatch'].includes(b.workflowEvent)&&dateString(b.cutoff)&&b.observedAt.slice(0,10)===b.cutoff&&Number.isFinite(Date.parse(b.observedAt))&&(!previous||Date.parse(b.observedAt)>=Date.parse(previous.body.observedAt)),'Execution receipt identity mismatch');
@@ -196,8 +205,8 @@ export async function loadEvidenceCheckins(opts){
   check(b.status===status&&canonical(b.changes)===canonical(changes),'Checkpoint change classification mismatch');
   previous=row;
  }
- check(r.records[0].receiptId==='f94c8b818162794212f22e580d824f98a573b81f02cb4d5ab5e8351d417a82db'&&r.latestArchivedObservedAt===previous.body.observedAt&&r.scheduledEvidenceCheckinCount===r.records.filter(x=>x.body.workflowEvent==='schedule').length,'Archived receipt summary mismatch');
- const visible=r.records.filter(x=>x.body.cutoff<=opts.cutoff);
+ check(rows[0].receiptId==='f94c8b818162794212f22e580d824f98a573b81f02cb4d5ab5e8351d417a82db'&&r.latestArchivedObservedAt===previous.body.observedAt&&r.scheduledEvidenceCheckinCount===rows.filter(x=>x.body.workflowEvent==='schedule').length,'Archived receipt summary mismatch');
+ const visible=rows.filter(x=>x.body.cutoff<=opts.cutoff);
  return {records:visible,visibleCount:visible.length,scheduledCount:visible.filter(x=>x.body.workflowEvent==='schedule').length,archiveHead:visible.length===r.recordCount?r.archivedJournalHead:null,projectionId:visible.length===r.recordCount?r.projectionId:null};
 }
 export async function loadSourceOperations(opts){

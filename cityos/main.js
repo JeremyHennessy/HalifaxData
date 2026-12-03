@@ -144,6 +144,8 @@ async function recentEvidenceDevelopments(ctx){
    host.append(el('h3','Latest recorded material change · #'+num(c.sequence)),el('p',c.observedAt),
     table(['Evidence dimension','Change'],[['Retained evidence',c.changes.retainedEvidence?'Changed':'Unchanged'],['Source status',c.changes.sourceStatus?'Changed':'Unchanged'],['Evidence agenda',c.changes.agenda?'Changed':'Unchanged']]));
    if(prior&&c.changes.retainedEvidence)host.append(el('p','Retained evidence components: '+num(prior.body.checkpoint.evidenceComponentCount)+' → '+num(c.checkpoint.evidenceComponentCount)+'.'));
+   if(prior&&c.changes.sourceStatus&&!c.changes.retainedEvidence)host.append(el('p','Retained evidence components unchanged: '+num(c.checkpoint.evidenceComponentCount)+'.'));
+   const evidenceChange=h.records.slice().reverse().find(r=>r.body.changes?.retainedEvidence);if(evidenceChange&&evidenceChange.receiptId!==changed.receiptId){const before=h.records.find(r=>r.receiptId===evidenceChange.body.previousReceiptId);if(before)host.append(el('p','Most recent retained evidence increase · #'+num(evidenceChange.body.sequence)+': '+num(before.body.checkpoint.evidenceComponentCount)+' → '+num(evidenceChange.body.checkpoint.evidenceComponentCount)+'.'));}
   }else host.append(el('p','No change after the initial checkpoint is recorded at this cutoff.'));
   host.append(note('This is archived evidence processing, not newly collected city observations, actual municipal developments or government policy implementation. '+num(h.scheduledCount)+' archived schedule-triggered check-in(s).'),link('Inspect operating receipt history','assurance'));
  }catch{if(active(ctx))host.append(note('Archived evidence developments unavailable or verification failed.'));}

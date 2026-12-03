@@ -7,10 +7,13 @@ import json
 from pathlib import Path
 from government import city_state as state, population_evidence, evidence_checkpoint_journal as journal
 
-VERSION="public-evidence-checkpoint-history-v1"
+VERSION="public-evidence-checkpoint-history-v2"
+PAGE_RECORD_LIMIT=10
+PAGE_BYTE_LIMIT=32000
+MAX_PAGES=8
 CLASSIFICATION="archived_evidence_checkins_not_live_monitor_or_policy"
 FOLDER="government/evidence/evidence-checkpoints-v1"
-HEAD="2410c134935e64a36103a4c07cf715ee65c79bd4"
+HEAD="27527afe74e358085fcbc0dcb2e07eb1905628ad"
 PINS={
     "scope.json":("9d1be00bd0cc0e66c2fb163a88881a38e0678da0",346),
     "receipts/000001.json":("91ca32fec008a7a873c6296b2c4d20b95d4e137c",2521),
@@ -23,6 +26,10 @@ PINS={
     "receipts/000008.json":("39b045c37466a5e02173cd76f0e5dd36e9beee5e",2906),
     "receipts/000009.json":("ab093cbce18ca4aba677765d871e7c098e1e76b2",2907),
     "receipts/000010.json":("e17b7aa3e8187443eacef46015be1cd268c21e29",2907),
+    "receipts/000011.json":("7642416a6a69ec19a818ec58eda48dc24096cdc4",2907),
+    "receipts/000012.json":("d1d93ae1750f182d7a0e8af354995b3514134ff7",2931),
+    "receipts/000013.json":("8a533b9e0518c64c2a8c96c544b98ea227d32cf8",2931),
+    "receipts/000014.json":("8a33144c6189bc41f74e2e5e0b121091d5a6fe50",2907),
 }
 def need(ok,msg):state.require(ok,msg)
 
@@ -40,6 +47,18 @@ def archive(root=state.ROOT):
     need(found==set(PINS),"Unlisted evidence checkpoint archive entry")
     return files
 
+def bounded_pages(rows):
+    """Version 2: contiguous pages retain the original v1 byte bound per page."""
+    need(bool(rows) and len(rows)<=PAGE_RECORD_LIMIT*MAX_PAGES,"Checkpoint history v2 coverage exceeds bound")
+    pages=[]
+    for start in range(0,len(rows),PAGE_RECORD_LIMIT):
+        chunk=rows[start:start+PAGE_RECORD_LIMIT]
+        need(len(journal.encode(chunk))<=PAGE_BYTE_LIMIT,"Checkpoint history page exceeds byte bound")
+        need([x["body"]["sequence"] for x in chunk]==list(range(start+1,start+1+len(chunk))),"Checkpoint history page sequence mismatch")
+        pages.append({"firstSequence":start+1,"lastSequence":start+len(chunk),"records":chunk})
+    need(len(pages)<=MAX_PAGES,"Checkpoint history exceeds page bound")
+    return pages
+
 def public_projection(root=state.ROOT):
     files=archive(root)
     rows=journal.inspect(files)
@@ -51,13 +70,12 @@ def public_projection(root=state.ROOT):
          first["body"]["sourceCommit"]=="3a1300ee0c506f428a8fc6e4679cd6fcca557765" and
          first["body"]["workflowRunId"]=="46909061350" and first["body"]["workflowEvent"]=="push",
          "Initial observed check-in identity mismatch")
-    # Keep the existing generated context within its bounded retention budget.
-    # A future paginated/versioned projection is required before exceeding it.
-    need(len(journal.encode(rows))<=32000,"Checkpoint history projection exceeds v1 bound")
+    pages=bounded_pages(rows)
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,
           "archivedJournalHead":HEAD,"scopeGitBlob":PINS["scope.json"][0],
           "archivePins":{path:{"gitBlob":blob,"bytes":size} for path,(blob,size) in PINS.items()},
-          "records":rows,"recordCount":len(rows),
+          "pages":pages,"pageRecordLimit":PAGE_RECORD_LIMIT,"pageByteLimit":PAGE_BYTE_LIMIT,
+          "maximumPages":MAX_PAGES,"recordCount":len(rows),
           "chainReplayPassed":True,"originalBytesVerified":True,
           "latestArchivedObservedAt":rows[-1]["body"]["observedAt"],
           "scheduledEvidenceCheckinCount":sum(x["body"]["workflowEvent"]=="schedule" for x in rows),
