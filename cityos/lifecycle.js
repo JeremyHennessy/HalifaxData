@@ -26,15 +26,16 @@ function runPanel(title,intro,label,load,render,ctx){
  const run=button(label,async()=>{run.disabled=true;exportButton.disabled=true;report=null;out.replaceChildren();status.textContent='Checking retained evidence…';try{const r=await load(status);if(ctx.signal.aborted)return;render(out,r);report=r;exportButton.disabled=false;status.textContent='Historical evidence dossier checked. No actual payment or action established.';}catch{if(!ctx.signal.aborted){out.replaceChildren();status.textContent='Unavailable or withheld at the selected evidence cutoff. No zero or partial chain substituted.';}}finally{if(!ctx.signal.aborted)run.disabled=false;}});
  const toolbar=el('div','','toolbar');toolbar.append(run,exportButton);s.append(el('p',intro),toolbar,status,out);return {s,status,out,run};
 }
-export function utilityPanel(ctx,opts){
- const p=runPanel('Utility capital lifecycle','Trace exact retained staff project rows to independently reviewed regulatory decision contexts. Other project stages remain unknown.','Verify utility approval trace',()=>utilityDossier(opts),(out,d)=>{
+export function renderUtilityTrace(out,d){
   const r=d.report;out.append(el('p',r.verifiedContextProjectCount+' of '+r.selectedProjectCount+' selected projects have verified retained decision context covering '+r.verifiedContextMatterLowerBound+' of '+r.reportedMatterReferenceCount+' reported matter references.'));
   out.append(table(['Project','Staff budget (source dollars)','Cumulative cost (source dollars)','Original decision context'],r.rows.map(x=>[x.label,x.staffBudget,x.cumulativeSpent,x.approval.status.replaceAll('_',' ')])));
   for(const row of r.rows){const d=el('details');d.append(el('summary',row.label+' · '+row.projectNumber),el('p',row.approval.note));
    if(row.approval.facts)d.append(table(['Fact ID','Financial stage','Displayed amount','Source','PDF pages'],row.approval.facts.map(f=>[f.id,f.stage,f.displayedAmount,f.sourceId,f.pdfPages.join(', ')])));
    d.append(link('Inspect staff project records','water-projects','records'));out.append(d);}
   out.append(notice('Do not sum overlapping approvals or infer an overrun, savings, verified funding, procurement link, payment or final delivery. Missing context is not absence of approval.'));
- },ctx);return p.s;
+}
+export function utilityPanel(ctx,opts){
+ return runPanel('Utility capital lifecycle','Trace exact retained staff project rows to independently reviewed regulatory decision contexts. Other project stages remain unknown.','Verify utility approval trace',()=>utilityDossier(opts),renderUtilityTrace,ctx).s;
 }
 export function supplierPanel(ctx,opts,inspect){
  const p=section('Supplier investigation'),label=el('select');label.id='lifecycle-supplier';label.disabled=true;const l=el('label','Exact publisher-supplied supplier label');l.htmlFor=label.id;

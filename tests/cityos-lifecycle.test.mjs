@@ -33,5 +33,7 @@ test('separate appropriation, governance and fiscal context links remain nonpaym
 });
 test('utility trace uses exact contexts and retains all unknown financial stages',async()=>{
  const d=await utilityDossier(opts);assert.deepEqual([d.report.selectedProjectCount,d.report.reportedMatterReferenceCount,d.report.verifiedContextProjectCount,d.report.verifiedContextMatterLowerBound],[6,10,3,4]);assert.equal(d.report.actualUtilityBalance,null);assert.equal(d.paymentVerified,false);assert.deepEqual(d.actualLedgerPostings,[]);
+ await assert.rejects(utilityDossier({...opts,cutoff:'2026-10-28',fetcher:async()=>{throw Error('cutoff should prevent fetch');}}),/Evidence unavailable at selected cutoff/);
+ const first=await utilityDossier({...opts,cutoff:'2026-10-29'});assert.equal(first.report.verifiedContextProjectCount,3);assert.equal(first.report.actualUtilityBalance,null);
  const partial=await utilityDossier({...opts,fetcher:async p=>p.endsWith('cowie-review.json')?new Response('',{status:404}):read(p)});assert.equal(partial.report.verifiedContextProjectCount,2);assert.equal(partial.report.rows.length,6);
 });

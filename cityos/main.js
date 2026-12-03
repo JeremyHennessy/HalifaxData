@@ -5,8 +5,8 @@ import {operatingChecks,operatingHistory} from '../government/operations-model.j
 import {loadProcurement} from '../government/procurement-model.js';
 import {loadFunding} from '../government/funding-model.js';
 import {cyclePanel} from './policy-cycle.js';
-import {recordDossier} from './lifecycle-model.js';
-import {utilityPanel,supplierPanel,appropriationPanel,matchedTransferPanel,downloadDossier} from './lifecycle.js';
+import {recordDossier,utilityDossier} from './lifecycle-model.js';
+import {utilityPanel,renderUtilityTrace,supplierPanel,appropriationPanel,matchedTransferPanel,downloadDossier} from './lifecycle.js';
 
 const $=id=>document.getElementById(id);
 const root=$('content');
@@ -403,6 +403,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
   if(id==='water'){
    const panel=el('div');panel.id='water-department-closeouts';real.append(panel);panel.append(el('h3','Historical Halifax Water project closeouts'));
    try{if(!actualServices.waterCloseouts)throw Error('withheld');panel.append(...waterCloseoutNodes(actualServices.waterCloseouts));}catch{panel.append(note('Historical utility closeouts unavailable at selected cutoff. No amount inferred.'));}
+   const approvals=utilityPanel(ctx,context(ctx));approvals.id='water-department-approvals';real.append(approvals);
   }
   if(id==='works'){
    real.append(el('h3','Historical winter operations'));
@@ -575,6 +576,7 @@ async function treasury(ctx,params){
  const transitFinance=section('Historical transit financial context','2024/25 staff report; not audited accounts');transitFinance.id='transit-treasury-finance';root.append(scopePanel(transitFinance,'real'));await transitFinancialPanel(ctx,transitFinance);if(!active(ctx))return;
  const water=section('Historical Halifax Water project closeouts','Separate utility accounting perimeter');water.id='water-treasury-closeouts';root.append(scopePanel(water,'real'));
  try{const r=await loadEvidence('water-projects',context(ctx));if(!active(ctx))return;water.append(...waterCloseoutNodes(r));}catch{if(active(ctx))water.append(note('Historical utility closeouts unavailable at selected cutoff. No amount inferred.'));}if(!active(ctx))return;
+ const approvals=utilityPanel(ctx,context(ctx));approvals.id='water-treasury-approvals';root.append(scopePanel(approvals,'real'));
  const macro=section('National monetary context','Qualified Bank of Canada policy-rate history · Canada, 2025');macro.id='boc-context';root.append(scopePanel(macro,'real'));
  try{const operations=await loadSourceOperations(context(ctx));if(!active(ctx))return;const m=operations.visibleQualifiedSources.find(x=>x.sourceId==='boc-overnight-2025');if(!m)throw Error('withheld');
   const month=select('boc-month',Array.from({length:12},(_,i)=>{const k=String(i+1).padStart(2,'0');return ['2025-'+k,'2025-'+k];}));month.value='2025-12';
@@ -654,6 +656,7 @@ function askHalifax(ctx){
   ['finance','What do we know about municipal finances?'],
   ['transit-finance','What historical revenue and costs did Halifax Transit report?'],
   ['water-closeouts','What historical project costs did Halifax Water report?'],
+  ['water-approvals','What regulatory approval evidence exists for Halifax Water projects?'],
   ['capital','What historical capital asset and project-budget evidence is available?'],
   ['oversight','What has the municipal Auditor General reported about implementation?'],
   ['housing-procurement','What did the provincial auditor report about housing service contracts?'],
@@ -692,6 +695,8 @@ function askHalifax(ctx){
     const r=await loadEvidence('transit-finance',context(ctx));title='Historical transit financial context';nodes.push(...transitFinancialNodes(r),link('Inspect Mobility department','services?department=mobility'),el('span',' · '),link('Inspect Treasury','money'));
    }else if(topic==='water-closeouts'){
     const r=await loadEvidence('water-projects',context(ctx));title='Historical Halifax Water project closeouts';nodes.push(...waterCloseoutNodes(r),link('Inspect Utility coordination department','services?department=water'),el('span',' · '),link('Inspect project delivery','delivery'));
+   }else if(topic==='water-approvals'){
+    const d=await utilityDossier(context(ctx)),trace=el('div');renderUtilityTrace(trace,d);title='Historical Halifax Water regulatory approvals';nodes.push(tag('Historical utility decision context','historical'),trace,link('Inspect Utility coordination department','services?department=water'),el('span',' · '),link('Inspect Treasury','money'),el('span',' · '),link('Inspect project delivery','delivery'));
    }else if(topic==='capital'){
     title='Historical municipal capital intelligence';const [assets,audit]=await Promise.allSettled([loadEvidence('capital-assets',context(ctx)),loadEvidence('capital-sample',context(ctx))]);
     nodes.push(el('h3','Historical municipal capital assets'),...(assets.status==='fulfilled'?capitalAssetNodes(assets.value):[note('Historical capital asset evidence unavailable at selected cutoff.')]),el('h3','Historical capital-budget audit'),...(audit.status==='fulfilled'?capitalAuditNodes(audit.value):[note('Historical capital-budget audit unavailable at selected cutoff.')]),link('Inspect Treasury','money'),el('span',' · '),link('Inspect project delivery','delivery'));
