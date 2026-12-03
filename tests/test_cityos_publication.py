@@ -75,6 +75,21 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(executed["periodSemanticReplayPassed"])
         self.assertFalse(executed["scheduledCycleExecutionEstablished"])
         self.assertFalse(executed["privateHistoryPublished"])
+        paired=c["pairedGovernment"]
+        self.assertEqual(paired["schemaVersion"],"public-paired-government-v1")
+        self.assertEqual(paired["resultId"],"14ee1ce969163ac6936e4d895f79e50e0402e4957637a8fd42fc4b0f73eb8022")
+        self.assertEqual(paired["receiptSha256"],"f9681ae312ea6225a4e46080f033fe60e55602242d7e21b7aa9fe36357b43a4e")
+        self.assertEqual(paired["result"]["pairId"],"5b0e4dd69d22ce8821d7a6460bb3ce84267935139a234f121503a3645ded87df")
+        self.assertEqual(paired["result"]["privateRecordCount"],15)
+        self.assertEqual(c["linkedGovernment"]["result"]["periods"][-1]["period"],5)
+        self.assertFalse(paired["privateHistoryPublished"])
+        for mode in ("realistic","integrated"):
+            detail=paired["periodDetails"][mode]
+            self.assertEqual(detail["period"],6)
+            self.assertEqual(detail["simulatedBudget"]["allocatedCents"],66500000)
+            self.assertEqual(detail["closingState"]["core"]["housingEligible"],5)
+            self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8560)
+            self.assertEqual(detail["pairedRecordId"],paired["result"]["pairId"])
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
         self.assertEqual(checkins["recordCount"],20)

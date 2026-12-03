@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -76,21 +76,23 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked};
+  if(linked)try{paired=await loadPairedGovernment(context(ctx),linked);}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired};
  })());
  return commandHistories.get(ctx);
 }
 async function nativeHistory(ctx){
- const {world,linked}=await commandHistory(ctx);
- return {...world,periods:[...world.periods,...(linked?.periodDetails.map(x=>x.realistic)??[])],originalPeriodCount:world.periods.length,linkedProof:linked??null};
+ const {world,linked,paired}=await commandHistory(ctx);
+ return {...world,periods:[...world.periods,...(linked?.periodDetails.map(x=>x.realistic)??[]),...(paired?[paired.periodDetails.realistic]:[])],originalPeriodCount:world.periods.length,linkedProof:linked??null,pairedProof:paired??null};
 }
 function periodProof(history,p){
+ if(p.period===6&&history.pairedProof){const q=history.pairedProof;return {classification:'Atomically executed paired synthetic successor',projectionId:q.projectionId,resultId:q.resultId,receiptSha256:q.receiptSha256,execution:q.execution,pairedRecordId:p.pairedRecordId};}
  return p.period>history.originalPeriodCount?{classification:'Semantically replayed linked successor detail',projectionId:history.linkedProof.projectionId,resultId:history.linkedProof.resultId,receiptSha256:history.linkedProof.receiptSha256,execution:history.linkedProof.execution}:{classification:'Original exact retained period archive',projectionId:history.projectionId,archiveCommit:history.archiveCommit,manifestSha256:history.manifestSha256,execution:history.execution};
 }
 function historyProof(history){
- return {original:{projectionId:history.projectionId,archiveCommit:history.archiveCommit,manifestSha256:history.manifestSha256,execution:history.execution},linked:history.linkedProof?{projectionId:history.linkedProof.projectionId,resultId:history.linkedProof.resultId,receiptSha256:history.linkedProof.receiptSha256,execution:history.linkedProof.execution}:null};
+ return {paired:history.pairedProof?periodProof(history,history.periods.at(-1)):null,original:{projectionId:history.projectionId,archiveCommit:history.archiveCommit,manifestSha256:history.manifestSha256,execution:history.execution},linked:history.linkedProof?{projectionId:history.linkedProof.projectionId,resultId:history.linkedProof.resultId,receiptSha256:history.linkedProof.receiptSha256,execution:history.linkedProof.execution}:null};
 }
 async function commandOverview(ctx){
  const host=section('City conditions and government activity','Use the shared city perspective above');host.id='command-overview';root.append(host);
@@ -102,7 +104,7 @@ async function commandOverview(ctx){
  const h=housing.status==='fulfilled'?housing.value.record.proposal.facts.find(f=>f.measure==='units_approved_to_advance'):null;
  const t=transit.status==='fulfilled'?transit.value.bundle.reliabilityContext.currentYearTarget:null;
  const f=facilities.status==='fulfilled'?facilities.value.bundle.groups.find(g=>g.id==='never-assessed'):null;
- const history=world.status==='fulfilled'?world.value:null,w=history?.world,linked=history?.linked,latest=linked?.result.periods.at(-1);
+ const history=world.status==='fulfilled'?world.value:null,w=history?.world,linked=history?.linked,paired=history?.paired,latest=paired?{period:paired.result.period,...paired.result.worlds}:linked?.result.periods.at(-1);
  const p=latest?{period:latest.period,closingState:latest.realistic.closingState,simulatedBudget:latest.realistic.budget}:w?.periods.at(-1),c=p?.closingState.core,periodCount=latest?latest.period:w?.periods.length;
  const linkedPath=latest?'policy?matchedPeriod='+latest.period:null;
  const b=budget.status==='fulfilled'?budget.value.record.proposal:null,operating=b?.facts.find(f=>f.measure==='operating-budget');
@@ -210,16 +212,16 @@ async function briefing(ctx){
  root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
  const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(scopePanel(execution,'ai'));
  try{
-  const {world:w,linked}=await commandHistory(ctx);if(!active(ctx))return;
+  const {world:w,linked,paired}=await commandHistory(ctx);if(!active(ctx))return;
   const p=w.periods.at(-1),c=p.closingState.core,denominator=w.registeredAssumptions.coreProfile.mobility.observations;
   if(linked){
-   const latest=linked.result.periods.at(-1),q=latest.realistic,d=q.closingState.core;
+   const latest=paired?{period:paired.result.period,...paired.result.worlds}:linked.result.periods.at(-1),proof=paired??linked,q=latest.realistic,d=q.closingState.core;
    const summary=append(el('div'),el('h3','Latest verified linked government period '+latest.period),tag('Realistic authority · simulated','synthetic'),
     el('p',q.window.startInclusive+' to '+q.window.endExclusive+' (simulated dates)'),
     table(['Government measure','Latest linked simulated period'],[['Modeled allocations',money(q.budget.allocatedCents)],['Assumed annual funding envelope',money(q.budget.annualEnvelopeCents)],['Facility assessment cohort remaining',num(d.facilityRemaining)],['Modeled on-time equivalents',num(d.transitOnTime)+' of '+num(denominator)+' assumed observations'],['Modeled eligible housing units remaining',num(d.housingEligible)]]),
-    note('Linked summary only; no new detailed decision or program ledger inferred. Not actual spending or elapsed real time.'),
+    note(paired?'Atomic matched sixth-period receipt; inspect detailed replay in Government. Not actual spending or elapsed real time.':'Linked summary only; no new detailed decision or program ledger inferred. Not actual spending or elapsed real time.'),
     link('Inspect latest matched government period','policy?matchedPeriod='+latest.period),
-    disclose('Exact linked execution identity',{periodId:q.recordId,priorPeriodId:q.priorPeriodId,projectionId:linked.projectionId,resultId:linked.resultId,execution:linked.execution}));
+    disclose('Exact linked execution identity',{periodId:q.recordId,priorPeriodId:q.priorPeriodId,projectionId:proof.projectionId,resultId:proof.resultId,execution:proof.execution}));
    summary.id='command-linked-execution';execution.append(summary);
   }else execution.append(note('Linked continuation unavailable at selected cutoff or verification failed; showing original retained history only.'));
   execution.append(el('h3','Original three-period decision archive'));
@@ -984,7 +986,7 @@ function executedWorldPanel(ctx,initialPeriod=null){
     disclose('Assumptions, alternative evidence and simulated ledger',{configuration:p.registeredAssumptions??r.registeredAssumptions,proof:periodProof(r,p),exogenousChanges:p.exogenousChanges,alternatives:p.alternatives,ledger:p.simulatedLedger,limitations:p.limitations}));
   };
   picker.addEventListener('change',renderPeriod);
-  out.append(note('The original three periods were executed on '+r.availableByDate+' using temporary private SQLite history. '+(r.linkedProof?'Periods four and five were executed on '+r.linkedProof.availableByDate+' and exactly semantically replayed. ':'Later linked execution unavailable at this cutoff. ')+'Annual periods are simulated dates, not elapsed years. No recurring scheduler or hosted private database is established.'),
+  out.append(note('The original three periods were executed on '+r.availableByDate+' using temporary private SQLite history. '+(r.linkedProof?'Periods four and five were executed on '+r.linkedProof.availableByDate+' and exactly semantically replayed. ':'Later linked execution unavailable at this cutoff. ')+(r.pairedProof?'Period six was atomically executed for both authority modes and exactly replayed. ':'')+'Annual periods are simulated dates, not elapsed years. No recurring scheduler or hosted private database is established.'),
    table(['Period','Allocated CAD','Housing support completions','Remaining housing workload'],r.periods.map(p=>[num(p.period),money(p.simulatedBudget.allocatedCents),num(p.programs.planning.completed),num(p.closingState.core.housingEligible)])),
    field('Inspect executed period',picker),detail,disclose('Execution receipt and verification boundary',{proofs:historyProof(r),limitations:r.limitations}));
   renderPeriod();
@@ -1006,17 +1008,17 @@ function actualDecisionPanel(ctx){
 }
 function matchedAuthorityPanel(ctx,initialPeriod=null){
  const s=section('Alternative government authority','Matched synthetic government histories'),st=status('Checking retained matched execution…'),out=el('div');s.id='matched-authority';s.append(st,out);
- (async()=>{const {matched:p,linked}=await commandHistory(ctx);if(!active(ctx))return;if(!p)throw Error('Matched authority unavailable');
+ (async()=>{const {matched:p,linked,paired}=await commandHistory(ctx);if(!active(ctx))return;if(!p)throw Error('Matched authority unavailable');
   const r=p.result,periods=[...r.periods];
-  if(linked)for(const x of linked.result.periods)periods.push({period:x.period,window:x.realistic.window,realisticPeriodId:x.realistic.recordId,integratedPeriodId:x.integrated.recordId,realisticClosingState:x.realistic.closingState,integratedClosingState:x.integrated.closingState,realisticSimulatedBudget:x.realistic.budget,integratedSimulatedBudget:x.integrated.budget});
+  if(linked)for(const x of [...linked.result.periods,...(paired?[{period:paired.result.period,...paired.result.worlds}]:[])])periods.push({period:x.period,window:x.realistic.window,realisticPeriodId:x.realistic.recordId,integratedPeriodId:x.integrated.recordId,realisticClosingState:x.realistic.closingState,integratedClosingState:x.integrated.closingState,realisticSimulatedBudget:x.realistic.budget,integratedSimulatedBudget:x.integrated.budget});
   const picker=select('matched-authority-period',periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value=periods.some(x=>String(x.period)===initialPeriod)?initialPeriod:String(periods.at(-1).period);
   const detail=el('div');detail.id='matched-authority-detail';
-  const show=()=>{const x=periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState,proof=x.period>3?linked:p;
+  const show=()=>{const x=periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState,proof=x.period===6?paired:x.period>3?linked:p;
    detail.replaceChildren(el('h3','Matched simulated period '+x.period),table(['Simulated allocation (CAD)','Realistic AI','Integrated AI'],[['Annual envelope',money(x.realisticSimulatedBudget.annualEnvelopeCents),money(x.integratedSimulatedBudget.annualEnvelopeCents)],['Allocated',money(x.realisticSimulatedBudget.allocatedCents),money(x.integratedSimulatedBudget.allocatedCents)]]),
     table(['Modeled closing state','Realistic AI','Integrated AI'],[['Facility workload remaining',num(a.core.facilityRemaining),num(b.core.facilityRemaining)],['Eligible housing workload',num(a.core.housingEligible),num(b.core.housingEligible)],['On-time observation equivalents',num(a.core.transitOnTime),num(b.core.transitOnTime)],...Object.keys(a.supplemental).map(k=>[k+' workload remaining',num(a.supplemental[k]),num(b.supplemental[k])])]),
     note('Both columns are simulated, not Real Halifax. Program workloads have different units and must not be summed. No empirical benefit or actual policy effect is established.'),
     disclose('Exact matched execution provenance',{resultId:proof.resultId,projectionId:proof.projectionId,receiptSha256:proof.receiptSha256,execution:proof.execution,realisticPeriodId:x.realisticPeriodId,integratedPeriodId:x.integratedPeriodId}));
-  };picker.addEventListener('change',show);st.textContent=linked?'Five matched simulated periods verified; periods four and five continue the exact earlier closing states. No empirical outcomes or elapsed real time.':'Three matched simulated periods verified; later linked execution unavailable at selected cutoff. No later outcome inferred.';out.append(field('Matched simulated period',picker),detail);show();
+  };picker.addEventListener('change',show);st.textContent=paired?'Six matched simulated periods verified; period six is an atomic continuation of both exact period-five records. No empirical outcomes or elapsed real time.':linked?'Five matched simulated periods verified; periods four and five continue the exact earlier closing states. No empirical outcomes or elapsed real time.':'Three matched simulated periods verified; later linked execution unavailable at selected cutoff. No later outcome inferred.';out.append(field('Matched simulated period',picker),detail);show();
  })().catch(()=>{if(active(ctx)){st.textContent='Matched authority execution unavailable at selected cutoff.';out.replaceChildren(note('No alternative outcome inferred.'));}});
  return s;
 }
