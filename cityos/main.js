@@ -131,6 +131,7 @@ async function commandOverview(ctx){
  const card=([label,value,description,path,classification])=>{
   const metric=el('strong',value,'command-value');
   if(/^\$[\d,]+(?:\.\d+)?$/.test(value))metric.classList.add('command-money');
+  if(/^[\d,]+%? \/ [\d,]+%?$/.test(value))metric.classList.add('command-ratio');
   return append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),metric,el('p',description),link('Explore workspace',path));
  };
  const group=(title,items)=>append(el('div','','command-group'),el('h3',title),append(el('div','','command-grid'),...items.map(card)));
