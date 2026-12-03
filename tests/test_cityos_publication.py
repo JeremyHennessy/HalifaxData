@@ -105,6 +105,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        proximity=c["housingTransitAccessContext"]["record"]["proposal"]
+        self.assertEqual([x["displayedTenthsPercent"] for x in proximity["facts"]],[835,201,812,169])
+        self.assertTrue(all(x["denominatorCount"] is None for x in proximity["facts"]))
+        self.assertEqual([x["displayedTenthsPercentagePoints"] for x in proximity["descriptiveGaps"]],[634,643])
+        self.assertFalse(proximity["modelAdmissionAllowed"])
         construction=c["housingConstructionContext"]["record"]["proposal"]
         self.assertEqual([x["units"] for x in construction["facts"]],[388,205,14573,12930])
         self.assertIsNone(construction["currentHousingStock"])

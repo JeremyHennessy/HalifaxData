@@ -74,7 +74,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertNotEqual(a["body"]["checkpoint"]["snapshotId"],b["body"]["checkpoint"]["snapshotId"])
         self.assertEqual(tomorrow["sourceStatus"]["laterResearchRestrictionCount"],18)
         self.assertEqual(b["body"]["status"],"retained_evidence_changed")
-        self.assertEqual(tomorrow["evidenceComponentCount"],self.checkpoint["evidenceComponentCount"]+8+11+7+5)
+        self.assertEqual(tomorrow["evidenceComponentCount"],self.checkpoint["evidenceComponentCount"]+8+11+7+5+5)
         self.assertEqual(b["body"]["changes"],{"retainedEvidence":True,"agenda":True,"sourceStatus":True})
         self.assertFalse(b["body"]["simulatedDecisionAdopted"])
         self.assertEqual(b["body"]["observationsAdmittedDuringCheck"],0)
