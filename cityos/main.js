@@ -1006,7 +1006,7 @@ const sharedPerspective=select('command-perspective',[['real','Real Halifax'],['
 try{const stored=sessionStorage.getItem('cityos-perspective-v1');if(['real','ai','compare'].includes(stored))sharedPerspective.value=stored;}catch{}
 const scopeNote=el('span','','context-note');scopeNote.id='perspective-scope';scopeNote.setAttribute('role','status');
 const perspectiveLabel=el('label','City perspective');perspectiveLabel.htmlFor=sharedPerspective.id;
-$('cutoff').previousElementSibling.before(perspectiveLabel,sharedPerspective,scopeNote);
+$('cutoff').closest('.context-date').before(perspectiveLabel,sharedPerspective,scopeNote);
 function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
  scopeNote.textContent=['briefing','territory','services','money','delivery','policy'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
