@@ -193,6 +193,10 @@ W03/W05/W10: registered experiment 47177859583 passed, independently authenticat
 
 W01: repeated 30-second Services timeout confirmed. Remove duplicated original/integrated semantic replay inside linked canonical construction by reusing only the same-call exact verified matched records. No persistent cache, output change, UI change or relaxed gate. Measure baseline versus candidate and compare exact projection identities; full release qualification still required. If experiment fails, revert isolated performance commit. See master register.
 
+### December 3 UTC — measured replay improvement and native period-seven integration
+
+W01: consolidated 5c9bca2c live 127 assertions; f2d9fd2b promoted and production 47180385139 pending at intake. Four later candidates failed Services timeout; isolated same-call deduplication confirmed unchanged five projection identities and 35.550→24.681s median diagnostic total, full app qualification still outstanding. W03/W05/W09: exact seventh-period native integration candidate extends shared history and public context, one loopback continuation bundle, prior periods and cutoff retained; receipt and projection identity enforced, seven-period Treasury totals and decisions verified by new candidate tests only after actual gate. No new execution or recurring claim. Keep prior rollback and no overlapping promotions. See master register; overall incomplete.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.

@@ -619,8 +619,8 @@ export async function loadBuildingPermitContext(opts){
 }
 
 
-export async function loadPairedGovernment(opts,linked){
- const p=isStatic()?(await publishedContext()).pairedGovernment:await fetch(new URL('api/paired-government',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Paired government unavailable');return x.json();});
+export async function loadPairedGovernment(opts,linked,retained){
+ const p=retained??(isStatic()?(await publishedContext()).pairedGovernment:await fetch(new URL('api/paired-government',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Paired government unavailable');return x.json();}));
  const r=p?.result,canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
  const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')))));
  check(p?.schemaVersion==='public-paired-government-v1'&&p.availableByDate==='2026-12-03'&&p.availableByDate<=opts.cutoff&&p.periodSemanticReplayPassed===true&&p.privateHistoryPublished===false&&p.resultId==='14ee1ce969163ac6936e4d895f79e50e0402e4957637a8fd42fc4b0f73eb8022'&&p.receiptSha256==='f9681ae312ea6225a4e46080f033fe60e55602242d7e21b7aa9fe36357b43a4e'&&r?.pairId==='5b0e4dd69d22ce8821d7a6460bb3ce84267935139a234f121503a3645ded87df'&&r.schemaVersion==='atomic-paired-government-execution-v1'&&r.classification==='executed_bounded_atomic_synthetic_continuation'&&r.sourceResultId===linked.resultId&&r.period===6&&r.evidenceCutoff===p.availableByDate&&r.privateRecordCount===15,'Paired scope or cutoff mismatch');
@@ -692,4 +692,34 @@ export async function loadLabourMarketContext(opts){
  const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
  const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
  const {projectionId,...body}=r;check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Labour market context hash mismatch');return r;
+}
+
+async function verifyProgressionGovernment(opts,paired,p){
+ const r=p?.result,canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')),hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v)))),same=(a,b)=>canonical(a)===canonical(b);
+ check(p?.schemaVersion==='public-matched-progression-v1'&&p.availableByDate==='2026-12-03'&&p.availableByDate<=opts.cutoff&&p.periodSemanticReplayPassed===true&&p.privateHistoryPublished===false&&p.previousResultId===paired.resultId&&p.resultId==='a69e9a3e4691b882a4c718d58743be2648a4785223f7b6fc17f9912e729e2261'&&p.receiptSha256==='c20873426e182c6bff858d932125d239ee030c87e5b41efacb65508e51a4b090'&&p.projectionId==='d351ddc390aac3672326bacc12a12b62c8b1fc136be23b0b22c56e80f58bf196'&&r?.schemaVersion==='matched-progression-execution-v1'&&r.classification==='executed_explicit_bounded_synthetic_progression'&&r.period===7&&r.pairId==='2b8de7bd3439ca682638e251701e887b43ac7728b552f571522c13b1279eb424'&&r.privateRecordCount===16,'Progression scope, exact identity or cutoff mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&['realWorldActionAllowed','empiricalModelValidated','scheduledCycleExecutionEstablished','collectionAuthorized','privateDatabaseExported','originalPrivateEventChainReproduced'].every(k=>r[k]===false)&&['canonicalReplayPassed','atomicPairAppendVerified','databaseReopenedBeforeAndAfterExecution','duplicateNoOpVerified'].every(k=>r[k]===true),'Progression authority or execution mismatch');
+ const {projectionId,...body}=p;check(await hash(body)===projectionId&&await hash(r)===p.resultId&&await hash(r.request)===r.requestId,'Progression hash mismatch');
+ const receiptText=encoded({result:r,resultId:p.resultId,...p.execution})+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(receiptText)))===p.receiptSha256&&p.execution.sourceCommit==='75234ddf2d512b29724831505355c9462e13768e'&&p.execution.workflowRunId==='47177859583'&&p.execution.event==='pull_request','Progression original receipt bytes mismatch');
+ const prior=paired.result,prefix=[...prior.originalRecordIds,prior.pairId];
+ check(prefix.length===15&&new Set(prefix).size===15&&same(r.originalRecordIds,prefix)&&same(r.addedRecordIds,[r.pairId])&&r.request.schemaVersion==='matched-progression-request-v1'&&r.request.classification==='explicit_bounded_synthetic_continuation'&&r.request.expectedParent===prior.pairId&&r.request.period===7&&r.request.cutoff===p.availableByDate&&r.snapshotId===prior.snapshotId&&r.agendaId===prior.agendaId&&same(r.worlds.realistic.window,r.worlds.integrated.window)&&same(Object.keys(r.worlds).sort(),['integrated','realistic'])&&same(Object.keys(p.periodDetails).sort(),['integrated','realistic']),'Progression prefix or frozen request mismatch');
+ for(const mode of ['realistic','integrated']){
+  const x=p.periodDetails[mode],q=paired.periodDetails[mode],s=r.worlds[mode],cfg=x.registeredAssumptions,b=x.simulatedBudget,k=x.programs;
+  check(x.period===7&&x.mode===mode&&x.periodId===s.recordId&&x.pairedRecordId===r.pairId&&x.priorPeriodId===s.priorPeriodId&&s.priorPeriodId===q.periodId&&x.snapshotId===r.snapshotId&&x.agendaId===r.agendaId&&x.cutoff===r.request.cutoff&&same(x.window,s.window)&&x.window.startInclusive===q.window.endExclusive&&x.reassessAtSimulatedDate===x.window.endExclusive&&same(x.priorClosingState,q.closingState)&&same(x.priorClosingState,s.priorClosingState)&&same(x.openingState,s.openingState)&&same(x.closingState,s.closingState)&&same(x.exogenousChanges,s.exogenousChanges)&&same(b,s.budget)&&same(x.audit,s.audit)&&same(x.decision,s.decision)&&same(cfg,{...q.registeredAssumptions,transitionProfile:{...q.registeredAssumptions.transitionProfile,periods:7}}),'Progression detailed lineage mismatch');
+  check(x.actualEvidenceGates.actualPolicyEligible===false&&x.actualEvidenceGates.currentFinancialPosition===null&&x.actualEvidenceGates.currentHousingNeed===null&&x.actualEvidenceGates.currentDistrictGeometry===null&&x.decision.actualDecisionAdopted===false&&x.audit.budgetAndResourceConservation===true&&x.audit.stockConservation===true&&x.audit.exactSnapshotReproduced===true&&x.audit.frozenAgendaReproduced===true&&x.audit.externalIndependentReviewClaimed===false,'Progression actual authority or audit mismatch');
+  check(same(Object.fromEntries(Object.entries(k).map(([d,v])=>[d,{unit:v.unit,completed:v.completed,allocatedCents:v.allocatedCents}])),s.programs)&&b.allocatedCents+b.unallocatedReservedCents===b.reservedCents&&b.reservedCents+b.unassignedCents===b.annualEnvelopeCents&&Object.values(k).reduce((n,v)=>n+v.allocatedCents,0)===b.allocatedCents&&Object.values(k).reduce((n,v)=>n+v.reservedCents,0)===b.reservedCents&&x.simulatedLedger.reduce((n,v)=>n+v.cents,0)===b.allocatedCents,'Progression program and budget mismatch');
+ }
+ return p;
+}
+export async function loadGovernmentContinuation(opts,linked){
+ // Both retained receipts are produced from one exact server replay. The
+ // previous six-period endpoint remains a fail-closed historical fallback.
+ let c;
+ try{c=isStatic()?await publishedContext():await fetch(new URL('api/government-continuation',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Matched continuation unavailable');return x.json();});}
+ catch(e){if(opts.signal?.aborted)throw e;return {paired:await loadPairedGovernment(opts,linked),progression:null};}
+ const paired=await loadPairedGovernment(opts,linked,c.pairedGovernment);
+ let progression=null;
+ try{progression=await verifyProgressionGovernment(opts,paired,c.progressionGovernment);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression};
 }

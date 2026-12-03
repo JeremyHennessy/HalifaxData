@@ -48,10 +48,11 @@ def receipt(root=state.ROOT):
     return report
 
 
-def canonical_records(root=state.ROOT):
+def canonical_history(root=state.ROOT):
+    """All retained continuation projections from the same verified replay."""
     report = receipt(root)
     result = report["result"]
-    expected, _, previous = paired.canonical_records(root)
+    expected, linked, previous = paired.canonical_records(root)
     need(len(expected) == 15 and expected[-1][1]["id"] == paired.PAIR
          and previous["resultId"] == paired.RESULT, "Exact sixth-period prefix required")
     additions = execution.reconstruct(expected, result, root=root)
@@ -65,7 +66,12 @@ def canonical_records(root=state.ROOT):
             "receiptSha256": SHA256, "execution": {k: report[k] for k in
                 ("sourceCommit", "workflowRunId", "event", "startedAt", "finishedAt")},
             "periodDetails": details, "periodSemanticReplayPassed": True, "privateHistoryPublished": False}
-    return expected + additions, previous, {**body, "projectionId": state.identity(body)}
+    return expected + additions, linked, previous, {**body, "projectionId": state.identity(body)}
+
+
+def canonical_records(root=state.ROOT):
+    expected, _, previous, projection = canonical_history(root)
+    return expected, previous, projection
 
 
 def public_projection(root=state.ROOT):

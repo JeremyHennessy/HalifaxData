@@ -90,6 +90,20 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(detail["closingState"]["core"]["housingEligible"],5)
             self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8560)
             self.assertEqual(detail["pairedRecordId"],paired["result"]["pairId"])
+        progression=c["progressionGovernment"]
+        self.assertEqual(progression["projectionId"],"d351ddc390aac3672326bacc12a12b62c8b1fc136be23b0b22c56e80f58bf196")
+        self.assertEqual(progression["previousResultId"],paired["resultId"])
+        self.assertEqual(progression["result"]["originalRecordIds"],paired["result"]["originalRecordIds"]+[paired["result"]["pairId"]])
+        self.assertEqual(progression["result"]["privateRecordCount"],16)
+        self.assertFalse(progression["result"]["scheduledCycleExecutionEstablished"])
+        self.assertFalse(progression["privateHistoryPublished"])
+        for mode in ("realistic","integrated"):
+            detail=progression["periodDetails"][mode]
+            self.assertEqual(detail["period"],7)
+            self.assertEqual(detail["priorPeriodId"],paired["periodDetails"][mode]["periodId"])
+            self.assertEqual(detail["simulatedBudget"]["allocatedCents"],88500000)
+            self.assertEqual(detail["closingState"]["core"]["housingEligible"],4)
+            self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8680)
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
         self.assertEqual(checkins["recordCount"],22)
