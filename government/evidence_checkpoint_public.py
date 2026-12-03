@@ -13,7 +13,7 @@ PAGE_BYTE_LIMIT=32000
 MAX_PAGES=8
 CLASSIFICATION="archived_evidence_checkins_not_live_monitor_or_policy"
 FOLDER="government/evidence/evidence-checkpoints-v1"
-HEAD="528b8eb330bc3f6d6e124610b558d8a5d2412e55"
+HEAD="074fa23888eb8e2b9845f8c1b40ecc384ff3642e"
 PINS={
     "scope.json":("9d1be00bd0cc0e66c2fb163a88881a38e0678da0",346),
     "receipts/000001.json":("91ca32fec008a7a873c6296b2c4d20b95d4e137c",2521),
@@ -38,6 +38,12 @@ PINS={
     "receipts/000020.json":("aa516959a5983c83f35ff2dbf4481e0f0d76bdea",2908),
     "receipts/000021.json":("138258e3f19db17f206ba93e9688044f2928d1f9",2931),
     "receipts/000022.json":("7df2544a41a003dbef2801b7e8a86026459b2a36",2906),
+    "receipts/000023.json":("b014aacda262d0c3dc5ace6fd5bdd0b0aeeaacd5",2931),
+    "receipts/000024.json":("e0fc95ee86dba81277d524e11b3b103b50eb5fb2",2931),
+    "receipts/000025.json":("6f183cc8686ac88e95b61ebab81529dfb48524aa",2908),
+    "receipts/000026.json":("0396273c939f38928a23a3f6ca8f4a56bd3ada5b",2931),
+    "receipts/000027.json":("6e494524ddf8296d3e49b459c1734e6e10dfee4d",2908),
+    "receipts/000028.json":("cfd4ef3e2414a55980987090b4e3c0f3274fd005",2908),
 }
 def need(ok,msg):state.require(ok,msg)
 
