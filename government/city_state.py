@@ -323,6 +323,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="incremental-government-period-v1":
         from government import operating_world
         return operating_world.rebuild(wrapper,p,root=root)
+    if version=="linked-government-period-v1":
+        from government import operating_world_successor
+        return operating_world_successor.rebuild(wrapper,p,root=root)
     if version=="shared-resource-diagnostic-v1":
         from government import shared_resources
         return shared_resources.rebuild(wrapper,p,root=root)
@@ -365,6 +368,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="incremental-government-period-v1":
                 from government import operating_world
                 operating_world.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="linked-government-period-v1":
+                from government import operating_world_successor
+                operating_world_successor.require_prior_records(p,proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 evidence_cycle.require_prior_records(p,proposals)
@@ -401,6 +407,10 @@ def append(db,kind,obj,*,root=ROOT):
                 if p["schemaVersion"]=="incremental-government-period-v1":
                     from government import operating_world
                     operating_world.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="linked-government-period-v1":
+                from government import operating_world_successor
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
+                operating_world_successor.require_prior_records(p,prior_proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
