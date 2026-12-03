@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, operating_world_paired_public
+from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, operating_world_paired_public, housing_construction_context
 import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
@@ -145,6 +145,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200,planning_decision_review.public_projection(ROOT))
             except (ValueError,TypeError,KeyError,OverflowError,OSError):
                 self.send_json(503,{"error":"Planning decision review unavailable"})
+            return
+        if self.path=="/cityos/api/housing-construction-context":
+            try:
+                self.send_json(200,housing_construction_context.public_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError):
+                self.send_json(503,{"error":"Reported housing construction context unavailable"})
             return
         if self.path=="/cityos/api/building-permit-context":
             try:
