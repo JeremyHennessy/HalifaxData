@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -221,10 +221,35 @@ function councilIntelligencePanel(ctx){
  }).catch(()=>{if(active(ctx))st.textContent='Research leads unavailable or verification failed. No decisions inferred.';});
  return s;
 }
+function councilDecisionBriefsPanel(ctx){
+ const s=section('Independent council decision briefs','Dated research and proposed follow-up · no adopted policy');s.id='council-decision-briefs';
+ const st=status('Checking the retained briefs…'),out=el('div');s.append(st,out);
+ loadCouncilDecisionBriefs(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Decision briefs unavailable at selected cutoff.';return;}
+  st.textContent='Research checkpoint '+r.availableByDate+' · no live monitoring or verified cash savings'+(ctx.cutoff>r.availableByDate?' · not refreshed for selected date':'')+'.';
+  const d=r.record,selector=select('council-brief-select',d.briefs.map(b=>[b.id,b.id.startsWith('municipal-service')?'Municipal service review':'Robie Street transit and engagement'])),detail=el('div'),exportStatus=status();
+  const labels={'opportunities':'Identified opportunities','proposal-priorities':'Priorities before amendment','adopted-priorities':'Priorities in reported work plan','in_progress_or_exploration':'Underway or being explored','future-evaluation':'Future implementation or evaluation','removed':'Removed from work plan','other-consideration':'Other opportunities under consideration','impact-low':'Potential combined annual financial impact (lower)','impact-high':'Potential combined annual financial impact (upper)','proposal-impact-upper':'Earlier proposal upper estimate'};
+  const sourceNames=ids=>ids.map(id=>d.sources.find(x=>x.id===id).publisher).join(', ');
+  const render=()=>{
+   const b=d.briefs.find(x=>x.id===selector.value);
+   detail.replaceChildren(el('h3',b.title),el('p','Revision '+b.revision+' · '+(b.eventOn?'Event '+b.eventOn:'Exact event date not established')+' · Known on '+b.knownOn),tag(b.id.startsWith('municipal-service')?'Reported work-plan approval, not implementation':'Single-source stakeholder and municipal statements','historical'),el('p',b.summary));
+   if(b.facts.length)detail.append(table(['Reported measure','Value','Source'],b.facts.map(x=>[labels[x.id],x.unit==='count'?num(x.value):'$'+num(x.value)+' / year (source dollars)',sourceNames(x.sourceIds)])),note('The potential financial range is not verified recurring cash savings. Earlier proposal and revised work-plan figures are not additive.'));
+   detail.append(el('h3','Considerations'),table(['Perspective','Consideration'],b.considerations.map(x=>[x.label,x.text])),el('h3','Options for evaluation'),table(['Option','Independent assessment'],b.options.map(x=>[x.label,x.assessment])),el('h3','Proposed next research action'),el('p',b.proposedNextAction),el('p',(b.followUp.window?'Reported follow-up window: '+b.followUp.window+' · not a completion date. ':'No official follow-up date established. ')+b.followUp.trigger),el('h3','Evidence still needed'),append(el('ul'),...b.requiredEvidence.map(x=>el('li',x))),note(b.limitations.join(' ')),link('Open related workspace',b.route));
+   for(const id of b.sourceIds){const src=d.sources.find(x=>x.id===id),a=el('a',src.publisher+' · '+src.publishedOn);a.href=src.url;a.rel='noopener noreferrer';a.target='_blank';detail.append(append(el('p'),a));}
+   detail.append(disclose('Exact brief provenance and research restrictions',{projectionId:r.projectionId,sourceRecordSha256:r.sourceRecordSha256,sourceGitBlob:r.sourceGitBlob,briefId:b.id,revision:b.revision,holds:d.holds,actualDecisionAuthenticated:b.actualDecisionAuthenticated,simulatedPolicyAdopted:b.simulatedPolicyAdopted}));
+  };
+  selector.addEventListener('change',render);
+  const exp=button('Export source-linked decision briefs',()=>{if(!active(ctx))return;try{downloadDossier(r,'halifax-council-decision-briefs-2026-12-03.json');exportStatus.textContent='Research projection exported. No official endorsement or adoption.';}catch(e){exportStatus.textContent=e.message;}});
+  out.append(field('Select research brief',selector),exp,exportStatus,detail);render();
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Decision briefs unavailable or verification failed. No outcomes inferred.';});
+ return s;
+}
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
+ root.append(scopePanel(councilDecisionBriefsPanel(ctx),'real'));
  await commandGovernmentExecution(ctx);if(!active(ctx))return;
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
@@ -1209,6 +1234,7 @@ async function policy(ctx,params){
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
  root.append(scopePanel(budgetDirectionPanel(ctx,true),'real'));
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
+ root.append(scopePanel(councilDecisionBriefsPanel(ctx),'real'));
  root.append(scopePanel(operatingReassessmentPanel(ctx),'ai'));
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));

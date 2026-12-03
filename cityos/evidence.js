@@ -839,3 +839,17 @@ export function signalBreakEven({capitalCents,annualOperatingCents,years,annualP
  const seconds=(total*3600n+den-1n)/den;
  return {classification:'conditional_zero_discount_time_value_screen_not_forecast',lifeCostCents:Number(total),minimumWholeSeconds:Number(seconds),realDiscountRate:0,empiricalValidationEstablished:false,actualLedgerPostings:[],adopted:false};
 }
+
+export async function loadCouncilDecisionBriefs(opts){
+ const r=isStatic()?(await publishedContext()).councilDecisionBriefs:
+ await fetch(new URL('api/council-decision-briefs',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Decision briefs unavailable');return x.json();});
+ check(r?.schemaVersion==='public-council-decision-briefs-v1'&&r.availableByDate==='2026-12-03'&&dateString(opts.cutoff)&&['sourceCollectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','monitoringEstablished'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0&&r.verifiedCashSavings===null,'Brief authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='b2a98046255ac466320802f9ceb9ade1431ff7d9'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Brief identity mismatch');
+ check(d.classification==='independent_research_briefs_not_adopted_decisions'&&d.knownOn===r.availableByDate&&['originalSourceBytesRetained','primaryResolutionsAuthenticated','modelAdmissionAllowed','collectionAuthorized','realWorldActionAllowed','representativeEngagementEstablished','monitoringEstablished'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Brief record boundary mismatch');
+ check(d.briefs.length===2&&d.briefs[0].id==='municipal-service-review-2026-12-01'&&d.briefs[1].id==='robie-transit-engagement-2026-12-03'&&d.sources.length===3&&d.holds.length===2&&d.holds.every(x=>x.retryAllowed===false)&&d.briefs.every(b=>b.knownOn===r.availableByDate&&b.actualDecisionAuthenticated===false&&b.simulatedPolicyAdopted===false&&b.actualCost===null&&b.actualOutcome===null&&b.options.length===3&&b.sourceIds.every(id=>d.sources.some(s=>s.id===id))&&['money','services?department=mobility'].includes(b.route)),'Brief source and outcome mismatch');
+ const a=d.briefs[0],b=d.briefs[1],facts=Object.fromEntries(a.facts.map(f=>[f.id,f.value]));
+ check(a.eventOn==='2026-12-01'&&a.followUp.window==='March 2027'&&a.facts.length===10&&facts.opportunities===65&&facts['adopted-priorities']===45&&facts.in_progress_or_exploration===29&&facts['future-evaluation']===16&&facts.removed===1&&facts['other-consideration']===19&&facts['proposal-priorities']===46&&facts['impact-low']===11900000&&facts['impact-high']===56000000&&facts['proposal-impact-upper']===57000000&&b.facts.length===0&&b.eventOn===null&&b.followUp.window===null,'Brief factual scope mismatch');
+ return opts.cutoff<r.availableByDate?null:r;
+}
