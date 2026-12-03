@@ -1,0 +1,61 @@
+name: Isolated exact history replay comparison
+on:
+  push:
+    branches: [diagnostics/deduplicated-history-replay-20261203]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare immutable outputs and elapsed replay
+        shell: bash
+        run: |
+          python3 -u - <<'PY'
+          import json, os, pathlib, subprocess, sys, statistics
+          baseline = "a2d6cfc407dca38fb88b4d5eb27cfba75be7da65"
+          candidate = "bb95a782287c52a5f0b7ac33449e2d252ba0ef1b"
+          files = ["government/operating_world_matched_public.py", "government/operating_world_successor_public.py"]
+          probe = """import json, time
+          from government import city_state as state
+          from government import operating_world_public as original
+          from government import operating_world_matched_public as matched
+          from government import operating_world_successor_public as linked
+          from government import operating_world_paired_public as paired
+          from government import operating_world_progression_public as progression
+          rows = []
+          for name, module in [('original', original), ('matched', matched), ('linked', linked), ('paired', paired), ('progression', progression)]:
+              start = time.perf_counter()
+              p = module.public_projection()
+              rows.append({'name':name, 'projectionId':p['projectionId'], 'canonicalIdentity':state.identity(p), 'seconds':time.perf_counter()-start})
+          print(json.dumps(rows))"""
+          results = {baseline: [], candidate: []}
+          try:
+              for ref in (baseline, candidate, candidate, baseline):
+                  for path in files:
+                      pathlib.Path(path).write_bytes(subprocess.check_output(["git", "show", ref+":"+path]))
+                  env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+                  run = subprocess.run([sys.executable, "-B", "-c", probe], env=env, check=True, capture_output=True, text=True)
+                  rows = json.loads(run.stdout)
+                  results[ref].append(rows)
+                  print(ref, json.dumps(rows), flush=True)
+          finally:
+              for path in files:
+                  pathlib.Path(path).write_bytes(subprocess.check_output(["git", "show", candidate+":"+path]))
+          reference = [(r["name"], r["projectionId"], r["canonicalIdentity"]) for r in results[baseline][0]]
+          for sets in results.values():
+              for rows in sets:
+                  assert [(r["name"], r["projectionId"], r["canonicalIdentity"]) for r in rows] == reference, "Canonical projection mismatch"
+          for ref, sets in results.items():
+              print("Median seconds", ref, {r["name"]: round(statistics.median(s[i]["seconds"] for s in sets), 3) for i,r in enumerate(sets[0])})
+              print("Median total seconds", ref, round(statistics.median(sum(r["seconds"] for r in s) for s in sets), 3))
+          print("All five complete projection identities preserved. Timing is diagnostic, not a browser release gate.")
+          PY
