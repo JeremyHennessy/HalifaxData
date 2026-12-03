@@ -853,3 +853,28 @@ export async function loadCouncilDecisionBriefs(opts){
  check(a.eventOn==='2026-12-01'&&a.followUp.window==='March 2027'&&a.facts.length===10&&facts.opportunities===65&&facts['adopted-priorities']===45&&facts.in_progress_or_exploration===29&&facts['future-evaluation']===16&&facts.removed===1&&facts['other-consideration']===19&&facts['proposal-priorities']===46&&facts['impact-low']===11900000&&facts['impact-high']===56000000&&facts['proposal-impact-upper']===57000000&&b.facts.length===0&&b.eventOn===null&&b.followUp.window===null,'Brief factual scope mismatch');
  return opts.cutoff<r.availableByDate?null:r;
 }
+
+export async function loadEngagementCalendar(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-03')return null;
+ const r=isStatic()?(await publishedContext()).engagementCalendar:
+ await fetch(new URL('api/engagement-calendar',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Engagement calendar unavailable');return x.json();});
+ check(r?.schemaVersion==='public-engagement-calendar-v1'&&r.availableByDate==='2026-12-03'&&['sourceCollectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','monitoringEstablished'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Engagement authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='612f2781d39d9f4875f6e6a8de27a840070883b6'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Engagement identity mismatch');
+ check(d.schemaVersion==='engagement-calendar-transcription-v1'&&d.classification==='public_notice_metadata_not_participant_evidence'&&d.knownOn===r.availableByDate&&d.timezone==='America/Halifax'&&d.revision===1&&['originalSourceBytesRetained','broadReuseLicenceEstablished','automatedCollectionAuthorized','sourceContentPublicationAllowed','personalDataRetained','participantResponsesRetained','representativeEngagementEstablished','modelAdmissionAllowed','realWorldActionAllowed','monitoringEstablished'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Engagement privacy boundary mismatch');
+ const ids=['transit-access-followup','connector-openhouse-1','connector-openhouse-2','connector-survey','mass-timber-closure','planning-council-approach','connector-report'];
+ check(d.items.length===ids.length&&d.items.every((e,i)=>e.id===ids[i]&&e.outcome===null&&['services?department=mobility','services?department=planning'].includes(e.route)&&(e.startOn===null||dateString(e.startOn))&&(e.endOn===null||dateString(e.endOn))&&d.sources.some(s=>s.id===e.sourceId))&&d.sources.length===3&&d.sources.every(s=>s.url.startsWith('https://engagehalifax.ca/')&&s.observedOn===d.knownOn),'Engagement item mismatch');
+ check(d.items[0].endOn==='2026-12-18'&&d.items[0].basis==='indexed_deadline_not_visible_in_opened_text'&&d.items[4].reportedClosed===true&&d.items[6].endOn===null&&d.items[6].window==='Early 2027'&&d.context.connectorStudyReportedRanking.methodologyIndependentlyVerified===false,'Engagement date or ranking scope mismatch');
+ return r;
+}
+export function engagementNoticeStatus(item,cutoff){
+ if(item.basis==='indexed_deadline_not_visible_in_opened_text')return cutoff>item.endOn?'Indexed deadline passed; closure unverified':'Indexed deadline; confirm with publisher';
+ if(item.basis==='publisher_reported_closed')return 'Closure reported by publisher';
+ if(item.basis==='municipal_project_page_reported_council_step')return 'Council step reported by project page';
+ if(item.basis==='publisher_expected_window_not_deadline')return 'Expected window; no exact date';
+ if(item.endOn&&cutoff>item.endOn)return 'Announced date passed; outcome unverified';
+ if(item.startOn&&cutoff<item.startOn)return 'Announced upcoming date';
+ return 'Within announced date window; current status unverified';
+}
