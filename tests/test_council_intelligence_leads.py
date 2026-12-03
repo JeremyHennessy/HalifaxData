@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from government import council_intelligence_leads as leads, state
+from government import council_intelligence_leads as leads, city_state as state
 
 class CouncilIntelligenceLeadsTests(unittest.TestCase):
     def test_exact_bounded_projection(self):

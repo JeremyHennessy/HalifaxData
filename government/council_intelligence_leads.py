@@ -1,6 +1,6 @@
 """Pinned, bounded research navigation; not a source acquisition or admission path."""
 import json
-from government import state, population_evidence
+from government import city_state as state, population_evidence
 
 PATH = "government/research/20261203/council-intelligence-leads.json"
 BLOB = "f354ca80ab0e081b2f692be051cfc0876e21e183"
