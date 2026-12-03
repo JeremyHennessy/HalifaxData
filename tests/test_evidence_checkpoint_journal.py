@@ -98,7 +98,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),17)
+        self.assertEqual(len(rows),20)
         self.assertEqual([x["receiptId"] for x in rows[8:10]],[
             "49f82acc4b25f3b2c39abac914f541935c00606f962cdbbe02c63b412c83aa0e",
             "cc35d924b04fe44276be6b381ae2da9978b25e31322dde34250f3c7676b44752"])
