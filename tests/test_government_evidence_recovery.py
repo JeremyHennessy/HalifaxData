@@ -47,12 +47,17 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),12)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),31)
+        self.assertEqual(len(report["laterResearchRestrictions"]),14)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),33)
+        self.assertEqual([x["id"] for x in report["laterResearchRestrictions"] if x["observedOn"]=="2026-12-03"],
+                         ["hrm-2023-haf-report-page-render","hrm-2025-economic-strategy-page-render"])
+        self.assertTrue(all(not x["retryAllowed"] and not x["collectionAuthorized"] for x in report["laterResearchRestrictions"]))
         self.assertTrue(set(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"])<=set(report["allResearchRestrictionURLs"]))
         self.assertIn("https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/sites/default/files/documents/city-hall/elections/2024_municipalelections_projectreviewandnextelectiondocument_8.5x11-web.pdf",report["allResearchRestrictionURLs"])
         doc,_=r.read(ROOT,"retained-later-access-observations.json")
+        invalid=copy.deepcopy(doc);invalid["observations"][-1]["observedOn"]="2026-12-32"
+        with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(invalid)
         doc["observations"][0]["retryAllowed"]=True
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(doc)
 
