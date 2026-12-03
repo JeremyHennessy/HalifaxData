@@ -34,7 +34,13 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
   try{
    await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');assert.ok(page.url().startsWith(base+'cityos/'));
    assert.ok(requested.includes(new URL(base+codePath+'cityos/main.js').pathname),'Browser must execute the current manifest workbench, not a retained older bundle');
-   await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   const technical=page.locator('#command-technical');await technical.waitFor();
+   assert.equal(await technical.evaluate(n=>n.open),false);assert.equal(await page.locator('#agenda-tier').isVisible(),false);
+   assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#command-execution').compareDocumentPosition(document.querySelector('#command-technical'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert.match(await page.locator('#command-overview').innerText(),/14 percentage points below target/);
+   assert.equal(await page.getByRole('link',{name:'View transit performance',exact:true}).getAttribute('href'),'#/services?department=mobility');
+   await technical.locator(':scope > summary').click();await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   assert.equal(await technical.evaluate(n=>n.open),true);
    assert.ok(await page.getByRole('heading',{name:'City Command Centre',exact:true}).isVisible());
    const developments=page.locator('#command-evidence-developments');assert.match(await developments.innerText(),/Latest archived check-in #20/);assert.match(await developments.innerText(),/727 → 735/);assert.match(await developments.innerText(),/Latest recorded material change · #20/);assert.match(await developments.innerText(),/Retained evidence components: 727 → 735/);assert.match(await developments.innerText(),/New source requests\s+0/);assert.match(await developments.innerText(),/New observations admitted\s+0/);assert.match(await developments.innerText(),/1 archived schedule-triggered check-in/);assert.match(await developments.innerText(),/Source status\s+Unchanged/);
    const perspective=page.locator('#command-perspective'),overview=page.locator('#command-perspective-content');
@@ -62,12 +68,14 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.match(command,/Current actual service outcomes remain unknown/);
    report.assertions.push('Command centre shows the exact latest retained simulated period and separate actual-unknown boundary');
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
-    await cutoff.fill('2026-12-02');await developments.getByText(/Latest archived check-in #9/).waitFor();await page.getByText('Original three-period decision archive',{exact:true}).waitFor({timeout:60000});assert.equal(await page.locator('#command-linked-execution').count(),0);assert.match(await overview.innerText(),/1,946,500/);assert.match(await developments.innerText(),/707 → 724/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
-    await cutoff.fill('2026-11-30');await page.locator('#agenda-tier').waitFor();assert.match(await developments.innerText(),/No archived evidence check-ins available at selected cutoff/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
+    await cutoff.fill('2026-12-02');await technical.locator(':scope > summary').click();await developments.getByText(/Latest archived check-in #9/).waitFor();await page.getByText('Original three-period decision archive',{exact:true}).waitFor({timeout:60000});assert.equal(await page.locator('#command-linked-execution').count(),0);assert.match(await overview.innerText(),/1,946,500/);assert.match(await developments.innerText(),/707 → 724/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
+    await cutoff.fill('2026-11-30');await technical.locator(':scope > summary').click();await page.locator('#agenda-tier').waitFor();assert.match(await developments.innerText(),/No archived evidence check-ins available at selected cutoff/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
     await page.getByText('Establish housing supply, need and affordability',{exact:true}).waitFor();
     assert.equal(await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).count(),0);
-    await cutoff.fill(original);await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).waitFor();
+    await cutoff.fill(original);await technical.locator(':scope > summary').click();await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).waitFor();
    }
+   await technical.locator(':scope > summary').click();assert.equal(await technical.evaluate(n=>n.open),false);assert.equal(await page.locator('#agenda-tier').isVisible(),false);
+   report.assertions.push('Resident-first briefing: government results precede collapsed technical details, exact transit gap, contextual links and reversible disclosure '+width);
    report.assertions.push('Published evidence agenda '+width+': historical availability, filter, actual/synthetic boundary');
    assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);assert.equal(await page.locator('.status').isVisible(),true);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:out+'/published-cityos-'+width+'.png',fullPage:true});

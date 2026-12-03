@@ -11,7 +11,13 @@ export async function cityosJourneys(browser,out,report){
  try{
   for(const width of [360,768,1440]){
    const page=await open(width);await page.locator('#command-perspective').selectOption('compare');assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);
-   await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   const technical=page.locator('#command-technical');await technical.waitFor();
+   assert.equal(await technical.evaluate(n=>n.open),false);assert.equal(await page.locator('#agenda-tier').isVisible(),false);
+   assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#command-execution').compareDocumentPosition(document.querySelector('#command-technical'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert.match(await page.locator('#command-overview').innerText(),/14 percentage points below target/);
+   assert.equal(await page.getByRole('link',{name:'View transit performance',exact:true}).getAttribute('href'),'#/services?department=mobility');
+   await technical.locator(':scope > summary').click();await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
+   assert.equal(await technical.evaluate(n=>n.open),true);
    const developments=page.locator('#command-evidence-developments');assert.match(await developments.innerText(),/Latest archived check-in #20/);assert.match(await developments.innerText(),/727 → 735/);assert.match(await developments.innerText(),/Latest recorded material change · #20/);assert.match(await developments.innerText(),/Retained evidence components: 727 → 735/);assert.match(await developments.innerText(),/New source requests\s+0/);assert.match(await developments.innerText(),/New observations admitted\s+0/);assert.match(await developments.innerText(),/1 archived schedule-triggered check-in/);assert.match(await developments.innerText(),/Source status\s+Unchanged/);
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);await page.locator('#agenda-tier').selectOption('all');
    await page.getByText('Executed hypothetical government',{exact:true}).waitFor();
@@ -23,6 +29,7 @@ export async function cityosJourneys(browser,out,report){
    assert.match(command,/Modeled eligible housing units remaining\s+45/);
    assert.match(command,/Current actual service outcomes remain unknown/);
 
+   await technical.locator(':scope > summary').click();assert.equal(await technical.evaluate(n=>n.open),false);assert.equal(await page.locator('#agenda-tier').isVisible(),false);
    assert.equal(await page.locator('.context-perspective > label[for="command-perspective"]').count(),1);assert.equal(await page.locator('.context-perspective > #command-perspective').count(),1);
    assert.equal(await page.locator('.context-date #command-perspective').count(),0);assert.equal(await page.locator('.context-date > label[for="cutoff"]').count(),1);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await page.locator('.status').isVisible(),true);assert.equal(await page.locator('#navigation a').count(),8);assert.ok(await page.evaluate(()=>document.querySelector('#navigation').scrollWidth<=document.querySelector('#navigation').clientWidth+1));await page.screenshot({path:out+'/cityos-briefing-'+width+'.png',fullPage:true});

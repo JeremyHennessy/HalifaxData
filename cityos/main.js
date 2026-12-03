@@ -113,28 +113,29 @@ async function commandOverview(ctx){
  const observed=[
   ['Population',pv?num(pv.persons):'Unknown',pv?'Annual population estimate · '+pv.referenceDate+' · HRM 2021 CSD geography':'Qualified annual estimate unavailable','territory',pv?'Estimated':'Unknown'],
   ['Housing programme',h?num(h.value):'Unknown',h?'Proposed dwellings approved to advance · '+h.referenceDate+' · not completed housing stock':'Qualified historical programme evidence unavailable','services?department=planning',h?'Historical':'Unknown'],
-  ['Transit reliability',t?t.actualPercent+'% / '+t.percent+'%':'Unknown',t?'2024/25 reported result / target · not current reliability':'Qualified historical service report unavailable','services?department=mobility',t?'Historical':'Unknown'],
-  ['Municipal finances',operating?b.sourceCurrencySymbol+operating.displayedValue+' '+operating.unit:'Unknown',operating?'2026/27 original operating budget as reported · not actual spending or current audited balance':'Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money',operating?'Historical':'Unknown'],
-  ['Public buildings',f?num(f.count):'Unknown',f?'Historical never-assessed cohort · current condition unknown':'Qualified historical audit cohort unavailable','services?department=works',f?'Historical':'Unknown'],
+  ['Transit reliability',t?t.actualPercent+'% / '+t.percent+'%':'Unknown',t?('2024/25 reported result / target · '+(Number.isFinite(t.actualPercent)&&Number.isFinite(t.percent)?(t.actualPercent===t.percent?'Met target. ':num(Math.abs(t.actualPercent-t.percent))+' percentage points '+(t.actualPercent<t.percent?'below':'above')+' target. '):'')+'Current performance unknown; not current reliability'):'Qualified historical service report unavailable','services?department=mobility',t?'Historical':'Unknown'],
+  ['Municipal finances',operating?b.sourceCurrencySymbol+operating.displayedValue+' '+operating.unit:'Unknown',operating?'2026/27 original operating budget as reported · planned spending, not actual spending or current audited balance':'Current audited financial position is not qualified. Historical financial evidence is available in Treasury.','money',operating?'Historical':'Unknown'],
+  ['Public buildings',f?num(f.count):'Unknown',f?'Buildings reported as never assessed in an earlier audit · current condition unknown':'Qualified historical audit cohort unavailable','services?department=works',f?'Historical':'Unknown'],
   ['Rental affordability',rentRatio?(rentRatio.tenths/10).toFixed(1)+'%':'Unknown',rentRatio?'2025 ratio of average rent to average after-tax household income · Halifax Index · geography as reported':'Published affordability ratio unavailable','services?department=planning',rentRatio?'Historical':'Unknown'],
   ['Community well-being',lowLife?(lowLife.tenths/10).toFixed(1)+'%':'Unknown',lowLife?'2026 City Matters respondents rating life satisfaction 0–4 · not population prevalence':'Published survey context unavailable','services?department=wellbeing',lowLife?'Historical':'Unknown'],
   ['Homelessness count',pit?num(pit.count):'Unknown',pit?'Minimum people enumerated on '+pit.countDate+' · not current population or total housing need':'Published count unavailable','services?department=planning',pit?'Historical':'Unknown']
  ];
  const simulated=[
   ['Government operating period',p?String(p.period)+' / '+periodCount:'Unknown',latest?'Realistic authority · latest verified linked period; not elapsed real time':p?'Original retained realistic history; linked continuation unavailable at this cutoff or failed verification':'No retained simulated period available',linkedPath??'policy',p?'Simulated':'Unknown'],
-  ['Housing workload remaining',c?num(c.housingEligible):'Unknown','Modeled eligible units; not actual housing need',linkedPath??'services?department=planning',c?'Simulated':'Unknown'],
+  ['Housing workload remaining',c?num(c.housingEligible):'Unknown','Eligible units remaining in the experiment; not actual housing need',linkedPath??'services?department=planning',c?'Simulated':'Unknown'],
   ['Transit service equivalents',c?num(c.transitOnTime)+' / '+num(w.registeredAssumptions.coreProfile.mobility.observations):'Unknown','Modeled on-time equivalents / assumed observations',linkedPath??'services?department=mobility',c?'Simulated':'Unknown'],
   ['Government allocations',p?money(p.simulatedBudget.allocatedCents):'Unknown','Hypothetical allocation; no public funds spent',linkedPath??'money',p?'Simulated':'Unknown'],
-  ['Facility assessments remaining',c?num(c.facilityRemaining):'Unknown','Modeled remaining buildings; not actual backlog',linkedPath??'services?department=works',c?'Simulated':'Unknown']
+  ['Facility assessments remaining',c?num(c.facilityRemaining):'Unknown','Buildings remaining in the modeled assessment programme; not actual backlog',linkedPath??'services?department=works',c?'Simulated':'Unknown']
  ];
  const picker=$('command-perspective');
  const panel=el('div');panel.id='command-perspective-content';
  host.append(panel);
+ const actionLabels={'Population':'View population history','Housing programme':'View housing and planning','Transit reliability':'View transit performance','Municipal finances':'View municipal finances','Public buildings':'View public works','Rental affordability':'View housing affordability','Community well-being':'View community well-being','Homelessness count':'View housing and homelessness','Government operating period':'View government decisions','Housing workload remaining':'View modeled housing work','Transit service equivalents':'View modeled transit results','Government allocations':'View hypothetical spending','Facility assessments remaining':'View modeled facility work'};
  const card=([label,value,description,path,classification])=>{
   const metric=el('strong',value,'command-value');
   if(/^\$[\d,]+(?:\.\d+)?$/.test(value))metric.classList.add('command-money');
   if(/^[\d,]+%? \/ [\d,]+%?$/.test(value))metric.classList.add('command-ratio');
-  return append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),metric,el('p',description),link('Explore workspace',path));
+  return append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),metric,el('p',description),link(actionLabels[label]??'View details',path));
  };
  const group=(title,items)=>append(el('div','','command-group'),el('h3',title),append(el('div','','command-grid'),...items.map(card)));
  const render=()=>{
@@ -145,8 +146,8 @@ async function commandOverview(ctx){
  };
  picker.addEventListener('change',render,{signal:ctx.signal});render();
 }
-async function recentEvidenceDevelopments(ctx){
- const host=section('Recent evidence developments','Latest retained operating receipts, not a live incident feed');host.id='command-evidence-developments';root.append(host);
+async function recentEvidenceDevelopments(ctx,target=root){
+ const host=section('Recent evidence developments','Latest retained operating receipts, not a live incident feed');host.id='command-evidence-developments';target.append(host);
  try{
   const h=await loadEvidenceCheckins(context(ctx));if(!active(ctx))return;
   const latest=h.records.at(-1);
@@ -185,19 +186,7 @@ function planningReviewPanel(ctx){
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
- await recentEvidenceDevelopments(ctx);if(!active(ctx))return;
- const operation=section('Government operating agenda','Ranked evidence dependencies, not current crisis severity');root.append(operation);
- try{
-  const a=await loadOperatingAgenda(context(ctx));if(!active(ctx))return;
-  operation.append(tag('Evidence agenda only','historical'),el('p','Retained checkpoint '+a.cutoff+' · '+num(a.entries.length)+' evidence tasks · no policy adoption'),
-   table(['Historical evidence coverage','Selected records'],[['Base historical facts',num(a.evidenceCoverage.baseHistoricalFactCount)],['Supplemental historical facts',num(a.evidenceCoverage.supplementalHistoricalFactCount)],['Population estimates',num(a.evidenceCoverage.populationEstimateCount)],['National rate observations',num(a.evidenceCoverage.nationalRateObservationCount)],['Retained holds',num(a.evidenceCoverage.retainedHoldCount)]]));
-  const labels={1:'Core evidence dependency',2:'Historical follow-up / context',3:'Source / financing context'};
-  const picker=select('agenda-tier',[['all','All evidence tasks'],['1',labels[1]],['2',labels[2]],['3',labels[3]]]),rows=el('div');
-  const renderTasks=()=>{const visible=a.entries.filter(x=>picker.value==='all'||String(x.tier)===picker.value);
-   rows.replaceChildren(...visible.map(x=>{const d=el('div','','entry'),left=el('div');append(left,el('strong',x.title),el('p',labels[x.tier]+' · '+x.department),el('p',x.summary),el('p',x.nextAction),disclose('Exact evidence identifiers',{classification:x.classification,evidenceIds:x.evidenceIds,policyAdoption:x.policyAdoption}));return append(d,left,link('Open workspace',x.route));}));};
-  picker.addEventListener('change',renderTasks);operation.append(field('Filter agenda',picker),rows,disclose('Frozen agenda and context identity',{agendaId:a.agendaId,snapshotId:a.snapshotId,contextIds:a.contextIds,projectionId:a.projectionId,decision:a.decision}),note('This read-only projection is not proof of a recurring government cycle or an implemented policy. Evidence task priority is not a severity score.'));renderTasks();
- }catch{if(active(ctx))operation.append(note('No verified government agenda available at selected cutoff. No current condition or adoption inferred.'));}
- if(!active(ctx))return;
+ await commandGovernmentExecution(ctx);if(!active(ctx))return;
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
  split.append(agenda,side);root.append(scopePanel(split,'real'));
@@ -210,6 +199,23 @@ async function briefing(ctx){
  }
  side.append(note('Counts and percentages retain their source populations and dates. No estimated current values or fabricated activity.'));
  root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
+ const technical=append(el('details','','command-technical'),el('summary','Information still needed and system activity'));technical.id='command-technical';
+ technical.append(el('p','Explore the evidence gaps, retained records and automated check-ins behind this city briefing. These are not current city emergencies or adopted government policies.','muted'),link('View audit and source status','assurance'));root.append(technical);
+ await recentEvidenceDevelopments(ctx,technical);if(!active(ctx))return;
+ const operation=section('Government operating agenda','Ranked evidence dependencies, not current crisis severity');technical.append(operation);
+ try{
+  const a=await loadOperatingAgenda(context(ctx));if(!active(ctx))return;
+  operation.append(tag('Evidence agenda only','historical'),el('p','Retained checkpoint '+a.cutoff+' · '+num(a.entries.length)+' evidence tasks · no policy adoption'),
+   table(['Historical evidence coverage','Selected records'],[['Base historical facts',num(a.evidenceCoverage.baseHistoricalFactCount)],['Supplemental historical facts',num(a.evidenceCoverage.supplementalHistoricalFactCount)],['Population estimates',num(a.evidenceCoverage.populationEstimateCount)],['National rate observations',num(a.evidenceCoverage.nationalRateObservationCount)],['Retained holds',num(a.evidenceCoverage.retainedHoldCount)]]));
+  const labels={1:'Core evidence dependency',2:'Historical follow-up / context',3:'Source / financing context'};
+  const picker=select('agenda-tier',[['all','All evidence tasks'],['1',labels[1]],['2',labels[2]],['3',labels[3]]]),rows=el('div');
+  const renderTasks=()=>{const visible=a.entries.filter(x=>picker.value==='all'||String(x.tier)===picker.value);
+   rows.replaceChildren(...visible.map(x=>{const d=el('div','','entry'),left=el('div');append(left,el('strong',x.title),el('p',labels[x.tier]+' · '+x.department),el('p',x.summary),el('p',x.nextAction),disclose('Exact evidence identifiers',{classification:x.classification,evidenceIds:x.evidenceIds,policyAdoption:x.policyAdoption}));return append(d,left,link('Open workspace',x.route));}));};
+  picker.addEventListener('change',renderTasks);operation.append(field('Filter agenda',picker),rows,disclose('Frozen agenda and context identity',{agendaId:a.agendaId,snapshotId:a.snapshotId,contextIds:a.contextIds,projectionId:a.projectionId,decision:a.decision}),note('This read-only projection is not proof of a recurring government cycle or an implemented policy. Evidence task priority is not a severity score.'));renderTasks();
+ }catch{if(active(ctx))operation.append(note('No verified government agenda available at selected cutoff. No current condition or adoption inferred.'));}
+ if(!active(ctx))return;
+}
+async function commandGovernmentExecution(ctx){
  const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(scopePanel(execution,'ai'));
  try{
   const {world:w,linked,paired}=await commandHistory(ctx);if(!active(ctx))return;
