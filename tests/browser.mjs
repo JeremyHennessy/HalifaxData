@@ -19,9 +19,11 @@ async function waitRendered(page){await page.waitForFunction(()=>document.queryS
 const out='artifacts/browser';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});const report={routes:[],errors:[],assertions:[]};
 try{
- await governmentJourneys(browser,out,report);
- await cityosJourneys(browser,out,report);
- await publishedCityosJourneys(browser,out,report,root,{expectedCommit:process.env.GITHUB_SHA||undefined});
+ const timed=async(name,run)=>{const start=Date.now();console.log('Browser suite started: '+name);try{await run();}finally{console.log('Browser suite ended: '+name+'; '+(Date.now()-start)+' ms');}};
+ await timed('government',()=>governmentJourneys(browser,out,report));
+ await timed('loopback CityOS',()=>cityosJourneys(browser,out,report));
+ await timed('published CityOS',()=>publishedCityosJourneys(browser,out,report,root,{expectedCommit:process.env.GITHUB_SHA||undefined}));
+ console.log('Browser suite started: retained watchdog journeys');
  for(const width of [360,768,1440]){
   const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});const page=await context.newPage();
   page.on('pageerror',e=>report.errors.push(e.message));

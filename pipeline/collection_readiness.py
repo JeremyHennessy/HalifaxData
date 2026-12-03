@@ -12,7 +12,7 @@ PINS = {
     PACKAGE + '/PACKAGE-MANIFEST.json': 'f1bb4a5ed874b484fd29b626d33cca23df15336120b8f62f4573eb26f48b238d',
     'data/foundation.json': '9daa91dae039dc3c20e1cab6dc1cedb5951ba3e1af9613f63dacd4c7ef2b2958',
     'data/publication-review.json': '044d6626c4035781c34e3d76bdb42e18b8df18064308b8e0ee58b05b532ed32a',
-    '.github/workflows/verify.yml': '19f3b4882033bcf540144bd06d7e950c6c6db9776e46eaf59b9973e6dd871cef',
+    '.github/workflows/verify.yml': '5e8d1a435e176684bab022b51c4cd1826d95ddc10d093eb36f5bc3f1e1eb50f2',
     '.github/workflows/autonomous-simulation.yml': '4cf141c34738061e234a1f844db69d400ebaf1dac94a633f671a96a0649f6a58',
     '.github/workflows/linked-government-experiment.yml': '29aec72d9a3d8efeb923aa55e31bb5871fee1d143c8bafcf32bea2205be508aa',
     '.github/workflows/matched-authority-experiment.yml': '0e8129770f2bb71139bae6b1eec832e338c9f1b61f18f988a92ff97f4e584c8b',

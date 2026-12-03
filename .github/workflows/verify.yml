@@ -19,7 +19,9 @@ jobs:
   verify:
     # Playwright 1.56.1 supports 24.04; do not drift with ubuntu-latest.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full immutable-history replay and all resident suites run in this job.
+    # A prior candidate exhausted the 15-minute aggregate job budget, not a locator assertion.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Enforce explicitly requested deployment identity
