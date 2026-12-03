@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -165,6 +165,21 @@ async function recentEvidenceDevelopments(ctx){
   host.append(note('This is archived evidence processing, not newly collected city observations, actual municipal developments or government policy implementation. '+num(h.scheduledCount)+' archived schedule-triggered check-in(s).'),link('Inspect operating receipt history','assurance'));
  }catch{if(active(ctx))host.append(note('Archived evidence developments unavailable or verification failed.'));}
 }
+function planningReviewPanel(ctx){
+ const s=section('Planning decision readiness','Experimental evidence review, not adopted policy');s.id='planning-decision-review';
+ loadPlanningDecisionReview(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  const p=r.record.proposal,labels={upcoming:'Upcoming reported deadline',within_review_window:'Within 30-day review window',reported_deadline_on_selected_date:'Reported deadline on selected date',reported_deadline_elapsed_compliance_unknown:'Reported deadline elapsed; compliance unknown',expected_window_no_exact_deadline:'Expected window; no exact deadline'};
+  s.append(tag('Experimental review · no adoption','synthetic'),el('p','Calendar comparison at '+r.selectedCutoff+' · retained evidence as of '+r.availableByDate),
+   table(['Planning task','Reported date / window','Calendar status','Lead workstream','Next evidence action'],r.selectedTasks.map(x=>[x.topic,x.deadline??x.reportedWindow,labels[x.calendarStatus],x.department,x.nextAction])),
+   el('h3','Capital decision gate'),el('p','No new capital commitment: cost, servicing capacity, funding, authority and current compliance remain unqualified.'),
+   table(['Alternative','Disposition','Estimated cost'],p.options.map(x=>[x.description,x.status.replaceAll('_',' '),x.estimatedCostCents])),
+   note('Calendar comparison only; not evidence of actual compliance or future implementation. The 30-day review window is an experimental rule. Early 2027 is not a precise deadline. No actual or simulated allocation or adoption is recorded.'),
+   append(el('div','','toolbar'),link('Planning evidence','services?department=planning'),link('Servicing and project evidence','delivery'),link('Fiscal evidence','money')),
+   disclose('Exact planning review provenance',{recordId:r.record.id,projectionId:r.projectionId,sources:p.sources,readiness:p.readiness,limitations:p.limitations}));
+ }).catch(()=>{if(active(ctx))s.append(note('Planning decision readiness unavailable at selected cutoff.'));});
+ return s;
+}
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
@@ -181,6 +196,7 @@ async function briefing(ctx){
   picker.addEventListener('change',renderTasks);operation.append(field('Filter agenda',picker),rows,disclose('Frozen agenda and context identity',{agendaId:a.agendaId,snapshotId:a.snapshotId,contextIds:a.contextIds,projectionId:a.projectionId,decision:a.decision}),note('This read-only projection is not proof of a recurring government cycle or an implemented policy. Evidence task priority is not a severity score.'));renderTasks();
  }catch{if(active(ctx))operation.append(note('No verified government agenda available at selected cutoff. No current condition or adoption inferred.'));}
  if(!active(ctx))return;
+ root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const split=el('div','','split'),agenda=section('Retained historical indicators','Historical signals, not a live incident queue'),side=section('Evidence perimeter');
  split.append(agenda,side);root.append(scopePanel(split,'real'));
  const list=el('ul','','agenda');agenda.append(list);const pending=status('Checking the retained municipal signals…');agenda.append(pending);
@@ -992,6 +1008,7 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
+ root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(matchedAuthorityPanel(ctx,params.get('matchedPeriod')),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;

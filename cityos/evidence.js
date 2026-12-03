@@ -577,3 +577,29 @@ export async function loadDevelopmentPipelineContext(opts){
  const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
  const {projectionId,...body}=r;check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Development pipeline hash mismatch');return r;
 }
+
+export function planningCalendarStatus(deadline,cutoff,windowDays=30){
+ check(dateString(cutoff)&&windowDays===30,'Invalid planning review date');
+ if(deadline===null)return 'expected_window_no_exact_deadline';
+ check(dateString(deadline),'Invalid reported deadline');
+ const days=(Date.parse(deadline+'T00:00:00Z')-Date.parse(cutoff+'T00:00:00Z'))/86400000;
+ return days<0?'reported_deadline_elapsed_compliance_unknown':days===0?'reported_deadline_on_selected_date':days<=windowDays?'within_review_window':'upcoming';
+}
+export async function loadPlanningDecisionReview(opts){
+ const [r,requirements,projects]=await Promise.all([isStatic()?publishedContext().then(c=>c.planningDecisionReview):fetch(new URL('api/planning-decision-review',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Planning review unavailable');return x.json();}),loadPlanningRequirementsContext(opts),loadDevelopmentPipelineContext(opts)]);
+ check(r?.schemaVersion==='public-planning-decision-readiness-v1'&&r.availableByDate==='2026-12-03'&&r.availableByDate<=opts.cutoff&&r.persisted===false&&r.privateHistoryPublished===false&&r.realWorldActionAllowed===false&&r.collectionAuthorized===false,'Planning review unavailable at cutoff');
+ const p=r.record.proposal,a=requirements.record.proposal,b=projects.record.proposal;
+ check(p.schemaVersion==='planning-decision-readiness-v1'&&p.classification==='experimental_planning_readiness_review_not_policy_adoption'&&p.cutoff===r.availableByDate&&p.knownOn===r.availableByDate&&p.mode===null&&p.reviewWindowDays===30&&p.assumptions.reviewWindowDays===30&&p.snapshotId===a.snapshotId&&p.snapshotId===b.snapshotId&&p.taskCount===5&&p.tasks.length===5&&p.selectedNextTask==='evidence_reconciliation'&&p.newCapitalCommitmentAllowed===false&&p.decision.status==='evidence_followup_only'&&p.decision.actualDecisionAdopted===false&&p.decision.simulatedDecisionAdopted===false&&p.decision.routineHumanReviewRequired===false&&p.actualLedgerPostings.length===0&&p.simulatedLedgerPostings.length===0&&p.realWorldActionAllowed===false&&p.collectionAuthorized===false,'Planning review boundary mismatch');
+ check(['currentCompliance','approvedUnits','currentInfrastructureCapacity','projectFundingCommitted','currentMunicipalExpenditure','actualFinancialPosition'].every(k=>p.readiness[k]===null)&&p.readiness.officialGeographicBoundaryVerified===false&&p.readiness.modelAdmissionAllowed===false,'Unqualified capital inputs');
+ check(p.sources.planning.transcriptionGitBlob===a.source.transcriptionGitBlob&&p.sources.planning.sha256===a.source.transcriptionSha256&&p.sources.development.transcriptionGitBlob===b.source.transcriptionGitBlob&&p.sources.development.sha256===b.source.transcriptionSha256,'Planning review provenance mismatch');
+ const expected=a.facts.filter(x=>x.stage==='reported_requirement_deadline');
+ check(expected.length===4&&p.tasks.slice(0,4).every((x,i)=>x.id==='planning-review:'+expected[i].key&&x.topic===expected[i].topic&&x.deadline===expected[i].date&&x.reportedWindow===null&&x.currentCompliance===null&&JSON.stringify(x.evidenceFactIds)===JSON.stringify([expected[i].id])),'Planning review deadline mismatch');
+ const servicing=p.tasks[4],target=b.facts.find(x=>x.key==='servicing-plan-target');
+ check(servicing.id==='planning-review:servicing'&&servicing.deadline===null&&servicing.reportedWindow===target.value&&servicing.scope===target.geography&&servicing.currentCompliance===null&&JSON.stringify(servicing.evidenceFactIds)===JSON.stringify(['servicing-review','servicing-plan-target','annapolis-total','stevens-total'].map(k=>b.facts.find(x=>x.key===k).id)),'Planning review servicing mismatch');
+ check(p.tasks.every(x=>x.calendarStatus===planningCalendarStatus(x.deadline,p.cutoff))&&p.options.length===3&&JSON.stringify(p.options.map(x=>[x.id,x.status]))===JSON.stringify([['evidence_reconciliation','selected_next_evidence_task'],['capital_commitment','withheld_missing_cost_capacity_funding_and_authority_evidence'],['no_new_commitment','protect_existing_simulated_state']])&&p.options.every(x=>x.estimatedCostCents===null&&x.estimatedOutcome===null),'Planning review disposition mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
+ const {projectionId,...body}=r;check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Planning review hash mismatch');
+ return {...r,selectedCutoff:opts.cutoff,selectedTasks:p.tasks.map(x=>({...x,calendarStatus:planningCalendarStatus(x.deadline,opts.cutoff)}))};
+}

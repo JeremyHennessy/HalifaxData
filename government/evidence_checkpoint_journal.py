@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context
+from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review
 from government.simulation_receipts import git
 from government.statcan_journal import timestamp
 
@@ -75,6 +75,10 @@ def checkpoint(root, observed_at):
     c=evidence_cycle.components(wrapper,a,root=root)
     facts={k:v for k,v in c.items() if not k.startswith("agenda:")}
     agenda={k:v for k,v in c.items() if k.startswith("agenda:")}
+    # Date-sensitive derived review tasks, not added source observations or a rewrite of the v1 agenda.
+    for key,value in planning_decision_review.stable_components(root,cutoff).items():
+        need(key not in agenda,"Duplicate planning review task component")
+        agenda[key]=value
     # Add the explicit historical entity context without changing any v1
     # snapshot, frozen agenda, or local evidence-cycle replay contract.
     reported=reported_entity_context.stable_components(root,cutoff)

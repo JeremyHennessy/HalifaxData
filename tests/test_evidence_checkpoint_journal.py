@@ -75,7 +75,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertEqual(tomorrow["sourceStatus"]["laterResearchRestrictionCount"],17)
         self.assertEqual(b["body"]["status"],"retained_evidence_changed")
         self.assertEqual(tomorrow["evidenceComponentCount"],self.checkpoint["evidenceComponentCount"]+8+11)
-        self.assertEqual(b["body"]["changes"],{"retainedEvidence":True,"agenda":False,"sourceStatus":True})
+        self.assertEqual(b["body"]["changes"],{"retainedEvidence":True,"agenda":True,"sourceStatus":True})
         self.assertFalse(b["body"]["simulatedDecisionAdopted"])
         self.assertEqual(b["body"]["observationsAdmittedDuringCheck"],0)
         self.assertEqual(b["body"]["workflowEvent"],"schedule") # fixture, not an actual run
