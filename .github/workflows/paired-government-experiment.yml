@@ -1,8 +1,9 @@
-name: Bounded atomic paired government continuation experiment
+name: Bounded atomic paired government progression experiment
 on:
   pull_request:
     paths:
-      - 'government/operating_world_paired_execution.py'
+      - 'government/operating_world_progression_execution.py'
+      - 'government/operating_world_progression_request.json'
       - '.github/workflows/paired-government-experiment.yml'
 permissions:
   contents: read
@@ -20,11 +21,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Execute atomic synthetic period six in temporary private state
-        run: python3 -m government.operating_world_paired_execution --output "$RUNNER_TEMP/paired-government-result.json"
+      - name: Execute explicitly registered matched progression in temporary private state
+        run: python3 -m government.operating_world_progression_execution --output "$RUNNER_TEMP/matched-progression-result.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: paired-government-result
-          path: ${{ runner.temp }}/paired-government-result.json
+          name: matched-progression-result
+          path: ${{ runner.temp }}/matched-progression-result.json
           if-no-files-found: error
           retention-days: 14
