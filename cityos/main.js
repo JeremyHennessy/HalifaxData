@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -536,6 +536,34 @@ function ambulanceServiceNodes(r,pay){
  }else nodes.push(note('Linked historical compensation evidence unavailable at selected cutoff; no amount inferred.'));
  return nodes;
 }
+function adaptiveSignalPanel(ctx,compact=false){
+ const s=section('Macdonald Bridge corridor: adaptive signals','Actual announced project · outcomes unverified');s.id='adaptive-signal-context';
+ const st=status('Checking attributed project context…'),out=el('div');s.append(st,out);
+ loadAdaptiveSignalContext(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Signal project unavailable at selected cutoff.';return;}
+  const d=r.record;
+  st.textContent='Announced '+d.announcedOn+' · dated update '+d.latestDatedUpdateInspected+' · research '+d.knownOn+'.';
+  out.append(table(['Reported funding scope','Source dollars'],d.funding.map(f=>[f.id==='corridor-contribution'?'Provincial contribution for this corridor':'Separate funding for other corridors','$'+num(f.amountSourceDollars)])),note('Neither amount establishes total cost or actual expenditure. Expected operation: '+d.expectedCommissioningWindow+'. Actual activation and measured delay reduction are unknown.'),
+   table(['Area','Intersection'],d.sites.map(x=>[x.area,x.label])),
+   el('h3','Concurrent changes complicate attribution'),el('p','Reported August update: turn restrictions near the Sportsplex and at North/Gottingen, plus planned Wyse Road lane changes. Compare exact intervention dates; do not attribute a combined change to adaptive signals alone.'),
+   el('h3','Independent evaluation protocol'),el('p',d.evaluation.primaryMetric),el('p',d.evaluation.comparison),table(['Guardrails'],d.evaluation.guardrails.map(x=>[x])),table(['Missing inputs'],d.evaluation.requirements.map(x=>[x])),note(d.evaluation.decision));
+  const src=el('div');for(const item of d.sources){const a=el('a',item.publisher+' · '+item.publishedOn);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';src.append(append(el('p'),a));}
+  out.append(src,el('p',d.rights.attribution),disclose('Exact provenance and restrictions',{sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,projectionId:r.projectionId,accessObservation:d.accessObservation,limitations:d.limitations}));
+  if(compact){out.append(link('Open project cost screen','delivery'));return;}
+  out.append(el('h3','Conditional lifecycle cost screen'),note('Enter assumed full project costs, life, annual affected person journeys and value of time. The announced contribution is not automatically used as cost. Assumes constant annual values and zero real discount; results show a break-even threshold, not expected time savings. No costs or journeys are pre-filled.'));
+  const form=el('form'),grid=el('div','','form-grid'),result=el('div');result.id='signal-break-even-result';
+  const specs=[['capital','Assumed full capital cost (CAD)'],['operating','Annual operating cost (CAD)'],['years','Service life (years)'],['journeys','Annual affected person journeys'],['value','Value per person-hour (CAD)']];
+  const inputs=Object.fromEntries(specs.map(([id,label])=>{const v=input('signal-'+id,'text','');v.inputMode=['years','journeys'].includes(id)?'numeric':'decimal';v.required=true;grid.append(field(label,v));return [id,v];}));
+  const submit=el('button','Calculate break-even delay reduction','primary');form.append(grid,submit);out.append(form,result);
+  form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{
+   if(!/^\d+$/.test(inputs.years.value)||!/^\d+$/.test(inputs.journeys.value))throw Error('Whole years and journeys required');
+   const v=signalBreakEven({capitalCents:cents(inputs.capital.value),annualOperatingCents:cents(inputs.operating.value),years:Number(inputs.years.value),annualPersonJourneys:Number(inputs.journeys.value),valuePerPersonHourCents:cents(inputs.value.value)});
+   result.append(table(['Conditional measure','Result'],[['Undiscounted lifecycle cost',money(v.lifeCostCents)],['Minimum whole seconds saved per affected person journey',num(v.minimumWholeSeconds)]]),note('This is an arithmetic threshold only, not a forecast, net societal benefit or project approval. Test discounting, replacement, time distribution, safety and equity before an expansion decision.'));
+  }catch(e){result.append(note(e.message));}});
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Signal project unavailable or verification failed. No outcomes inferred.';});
+ return s;
+}
 async function departmentOperations(ctx,map,host,actualServices,initialDepartment=null){
  const [a,w]=await Promise.allSettled([loadOperatingAgenda(context(ctx)),nativeHistory(ctx)]);if(!active(ctx))return;
  const agenda=a.status==='fulfilled'?a.value:null,world=w.status==='fulfilled'?w.value:null;
@@ -579,6 +607,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    if(record)comp.append(link('Inspect historical source and qualification',docPath(mobility?'transit':'facilities')),el('p','Evidence identity: '+e.artifactSha256,'mono'));
   }
   if(id==='mobility'){
+   real.append(adaptiveSignalPanel(ctx,true));
    const finance=el('div');finance.id='transit-department-finance';real.append(finance);finance.append(el('h3','Historical transit financial context'));
    try{if(!actualServices.transitFinance)throw Error('withheld');finance.append(...transitFinancialNodes(actualServices.transitFinance));}catch{finance.append(note('Historical transit financial context unavailable at selected cutoff. No amount inferred.'));}
   }
@@ -849,6 +878,7 @@ function implementationDeliveryPanel(ctx,initialPeriod=null){
 async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
+ root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(developmentPipelinePanel(ctx),'real'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','2025/26 tested capital-plan sample',capitalAuditNodes));

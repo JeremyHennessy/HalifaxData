@@ -817,3 +817,25 @@ export function illustrativeBill(baseCents,bp){
  const increase=Math.floor((baseCents*bp+5000)/10000);
  return {baseCents,increaseCents:increase,illustrativeBillCents:baseCents+increase};
 }
+
+export async function loadAdaptiveSignalContext(opts){
+ const r=isStatic()?(await publishedContext()).adaptiveSignalContext:
+ await fetch(new URL('api/adaptive-signal-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Signal project unavailable');return x.json();});
+ check(r?.schemaVersion==='public-adaptive-signal-context-v1'&&r.availableByDate==='2026-12-03'&&dateString(opts.cutoff)&&['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','empiricalValidationEstablished'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Signal project boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='73ec7184b4f035c2bd53e4d405e02bd45a88cee4'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Signal project identity mismatch');
+ check(d.classification==='reported_project_scope_not_measured_outcomes'&&d.knownOn===r.availableByDate&&d.announcedOn==='2026-05-25'&&d.latestDatedUpdateInspected==='2026-08-24'&&['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','originalSourceBytesRetained'].every(k=>d[k]===false)&&['actualCommissioningDate','actualTotalCost','actualAnnualOperatingCost','actualTravelTimeEffect','actualTrafficCounts','qualifiedGeometry','currencyCode'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Signal project record boundary mismatch');
+ check(d.funding.length===2&&d.funding[0].amountSourceDollars===700000&&d.funding[0].stage==='announced_contribution_not_total_cost'&&d.funding[1].amountSourceDollars===1000000&&d.funding[1].stage==='separate_reported_budget_not_this_project','Funding scopes mismatch');
+ check(d.sites.length===8&&new Set(d.sites.map(x=>x.id)).size===8&&d.sites.filter(x=>x.area==='Dartmouth').length===3&&d.sites.filter(x=>x.area==='Halifax').length===5&&d.sites.every(x=>x.geometry===null&&x.commissioningDate===null)&&d.concurrentChanges.length===4&&d.accessObservation.retryAllowed===false,'Signal sites or restriction mismatch');
+ return opts.cutoff<r.availableByDate?null:r;
+}
+
+// Constant annual exposure and cost, zero real discount: screening arithmetic only.
+export function signalBreakEven({capitalCents,annualOperatingCents,years,annualPersonJourneys,valuePerPersonHourCents}){
+ check([capitalCents,annualOperatingCents].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=99999999999),'Bounded nonnegative CAD cost required');
+ check(Number.isSafeInteger(years)&&years>=1&&years<=50&&Number.isSafeInteger(annualPersonJourneys)&&annualPersonJourneys>=1&&annualPersonJourneys<=100000000&&Number.isSafeInteger(valuePerPersonHourCents)&&valuePerPersonHourCents>=1&&valuePerPersonHourCents<=100000,'Positive bounded life, journeys and value of time required');
+ const life=BigInt(years),total=BigInt(capitalCents)+BigInt(annualOperatingCents)*life,den=BigInt(annualPersonJourneys)*BigInt(valuePerPersonHourCents)*life;
+ const seconds=(total*3600n+den-1n)/den;
+ return {classification:'conditional_zero_discount_time_value_screen_not_forecast',lifeCostCents:Number(total),minimumWholeSeconds:Number(seconds),realDiscountRate:0,empiricalValidationEstablished:false,actualLedgerPostings:[],adopted:false};
+}
