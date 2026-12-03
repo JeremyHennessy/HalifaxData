@@ -106,9 +106,9 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8680)
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
-        self.assertEqual(checkins["recordCount"],22)
+        self.assertEqual(checkins["recordCount"],28)
         self.assertEqual(checkins["schemaVersion"],"public-evidence-checkpoint-history-v2")
-        self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],753)
+        self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],772)
         self.assertEqual(checkins["scheduledEvidenceCheckinCount"],1)
         self.assertEqual(checkins["pages"][1]["records"][6]["body"]["workflowEvent"],"schedule")
         self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["workflowEvent"],"push")
