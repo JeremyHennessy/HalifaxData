@@ -5,6 +5,7 @@ from unittest.mock import patch
 from government import city_state as state, operating_world_successor_public as public
 from government import operating_world_linked_recovery as recovery
 from government import operating_world_paired_public as paired
+from government import operating_world_progression_public as progressed
 
 class LinkedPrivateRecovery(unittest.TestCase):
     def test_full_exact_history_recovery_resume_and_idempotence(self):
@@ -94,6 +95,35 @@ class LinkedPrivateRecovery(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "longer history"):
                     recovery.restore(db)
                 self.assertEqual(state.check_history(db), final_extended)
+                old_rows = recovery.rows(db)
+                seventh = recovery.restore(db, include_progression=True)
+                self.assertEqual(seventh["schemaVersion"], recovery.PROGRESSION_VERSION)
+                self.assertEqual(seventh["previousRecordCount"], 15)
+                self.assertEqual(seventh["addedRecordCount"], 1)
+                self.assertEqual(seventh["restoredRecordCount"], 16)
+                self.assertEqual(seventh["historicalPeriodsPerMode"], 7)
+                self.assertEqual(seventh["canonicalRecordIds"][:15], extended["canonicalRecordIds"])
+                self.assertEqual(seventh["canonicalRecordIds"][-1], progressed.PAIR)
+                self.assertEqual(seventh["progressionResultId"], progressed.RESULT)
+                self.assertEqual(seventh["sourceReceiptSha256"], progressed.SHA256)
+                self.assertEqual(seventh["newPolicyDecisions"], 0)
+                self.assertEqual(seventh["newSimulatedPeriods"], 0)
+                self.assertFalse(seventh["scheduledCycleExecutionEstablished"])
+                self.assertFalse(seventh["privateHistoryPublished"])
+                self.assertEqual(recovery.rows(db)[:15], old_rows)
+                final_seventh = state.check_history(db)
+            finally:
+                db.close()
+            db = state.connect(path)
+            try:
+                again = recovery.restore(db, include_progression=True)
+                self.assertEqual(again["addedRecordCount"], 0)
+                self.assertEqual(again["restoredLocalHead"], seventh["restoredLocalHead"])
+                self.assertEqual(again["terminalPeriodIds"], seventh["terminalPeriodIds"])
+                self.assertEqual(state.check_history(db), final_seventh)
+                with self.assertRaisesRegex(ValueError, "longer history"):
+                    recovery.restore(db, include_paired=True)
+                self.assertEqual(state.check_history(db), final_seventh)
             finally:
                 db.close()
 
@@ -120,6 +150,13 @@ class LinkedPrivateRecovery(unittest.TestCase):
                 with patch.object(paired.population_evidence,"read",side_effect=altered_pair):
                     with self.assertRaisesRegex(ValueError,"Paired receipt byte identity mismatch"):
                         recovery.restore(db, include_paired=True)
+                self.assertEqual(state.check_history(db),before)
+                def altered_progression(root,path,limit):
+                    raw = original(root,path,limit)
+                    return raw+b" " if path==progressed.PATH else raw
+                with patch.object(progressed.population_evidence,"read",side_effect=altered_progression):
+                    with self.assertRaisesRegex(ValueError,"Progression receipt byte identity mismatch"):
+                        recovery.restore(db, include_progression=True)
                 self.assertEqual(state.check_history(db),before)
             finally:
                 db.close()
