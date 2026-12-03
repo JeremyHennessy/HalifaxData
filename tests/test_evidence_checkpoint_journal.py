@@ -67,15 +67,21 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertFalse(after["body"]["simulatedDecisionAdopted"])
         self.assertEqual(after["body"]["observationsAdmittedDuringCheck"],0)
 
-    def test_next_day_cutoff_does_not_create_evidence(self):
+    def test_next_day_cutoff_adds_research_holds_not_evidence(self):
         tomorrow=journal.checkpoint(state.ROOT,"2026-12-03T00:00:00+00:00")
         a=self.receipt()
         b=self.receipt(run="123456790",event="schedule",when="2026-12-03T00:00:00+00:00",previous=a,checkpoint=tomorrow)
         self.assertNotEqual(a["body"]["checkpoint"]["snapshotId"],b["body"]["checkpoint"]["snapshotId"])
-        self.assertEqual(b["body"]["status"],"no_change_in_retained_evidence_or_source_status")
-        self.assertEqual(b["body"]["changes"],{"retainedEvidence":False,"agenda":False,"sourceStatus":False})
+        self.assertEqual(tomorrow["sourceStatus"]["laterResearchRestrictionCount"],14)
+        self.assertEqual(b["body"]["status"],"source_or_agenda_changed")
+        self.assertEqual(b["body"]["changes"],{"retainedEvidence":False,"agenda":False,"sourceStatus":True})
         self.assertFalse(b["body"]["simulatedDecisionAdopted"])
+        self.assertEqual(b["body"]["observationsAdmittedDuringCheck"],0)
         self.assertEqual(b["body"]["workflowEvent"],"schedule") # fixture, not an actual run
+        later=journal.checkpoint(state.ROOT,"2026-12-04T00:00:00+00:00")
+        third=self.receipt(run="123456791",when="2026-12-04T00:00:00+00:00",previous=b,checkpoint=later)
+        self.assertEqual(third["body"]["status"],"no_change_in_retained_evidence_or_source_status")
+        self.assertEqual(third["body"]["changes"],{"retainedEvidence":False,"agenda":False,"sourceStatus":False})
 
     def test_actual_evidence_and_hold_changes_are_separate(self):
         a=self.receipt();c=copy.deepcopy(self.checkpoint)

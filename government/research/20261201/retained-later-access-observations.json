@@ -133,7 +133,29 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
-    }
+    },
+      {
+        "id": "hrm-2023-haf-report-page-render",
+        "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/230606rc1514.pdf",
+        "result": "research_renderer_unavailable",
+        "recordedEvidence": "Report text rendered; physical pages 3/4 images unavailable; no original bytes.",
+        "observedOn": "2026-12-03",
+        "httpStatus": null,
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "collectionAuthorized": false
+      },
+      {
+        "id": "hrm-2025-economic-strategy-page-render",
+        "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250626cped1311.pdf",
+        "result": "research_renderer_unavailable",
+        "recordedEvidence": "Report text rendered; physical page 14 image unavailable; no original bytes.",
+        "observedOn": "2026-12-03",
+        "httpStatus": null,
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "collectionAuthorized": false
+      }
   ],
   "priorRestrictionsPreserved": true,
   "canonicalHistoryComplete": false,

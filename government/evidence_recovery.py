@@ -4,6 +4,7 @@ This reads research records, not an operational journal. Never grants source
 access, publishes candidates, creates actual balances, or changes any hold.
 """
 from decimal import Decimal
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -159,6 +160,15 @@ def restriction_overlay(original, access):
             "canonicalHistoryComplete":False,"collectionAuthorized":False,
             "interpretation":"Historical restriction statements and new tool outcomes remain distinct; no successful rendering clears a restriction or proves publisher-wide access."}
 
+def later_restriction_date(value):
+    if type(value) is not str:
+        return False
+    try:
+        parsed=date.fromisoformat(value)
+    except ValueError:
+        return False
+    return parsed.isoformat()==value and parsed>=date(2026,12,2)
+
 def later_restrictions(doc):
     need(doc["schemaVersion"]=="later-research-restrictions-v1" and
          doc["classification"]=="retained_research_observations_not_operational_journal" and
@@ -173,7 +183,7 @@ def later_restrictions(doc):
              u.scheme=="https" and u.hostname and not u.username and not u.password and not u.fragment and
              x["result"] in ("research_renderer_unavailable","download_failed_no_status_available","robot_verification_challenge_requires_javascript") and
              type(x["recordedEvidence"]) is str and 0<len(x["recordedEvidence"])<=100 and
-             x["observedOn"]=="2026-12-02" and x["httpStatus"] is None and x["sourceBytesRetained"] is False and
+             later_restriction_date(x["observedOn"]) and x["httpStatus"] is None and x["sourceBytesRetained"] is False and
              x["retryAllowed"] is False and x["collectionAuthorized"] is False,"Later restriction must remain held")
         seen.add(x["id"]);urls.add(x["url"])
     return rows
