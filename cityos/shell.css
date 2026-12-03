@@ -20,3 +20,13 @@
 /* Keep the cutoff label with its control and fit the three-column annual history on phones. */
 .context-date{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;white-space:nowrap}.context-date input{min-width:0}
 @media(max-width:700px){#territory-population-history .table-wrap table{min-width:0;table-layout:fixed;font-size:.75rem}#territory-population-history .table-wrap th,#territory-population-history .table-wrap td{padding:.45rem .35rem;overflow-wrap:anywhere}#territory-population-history .table-wrap th:nth-child(1){width:31%}#territory-population-history .table-wrap th:nth-child(2){width:27%}}
+
+/* Keep paired context controls together at every viewport. Only the compact
+   command summary currency values are fitted; retain full amount text. */
+.context-perspective{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;white-space:nowrap;flex:0 0 auto}
+.context-perspective select{min-width:0}
+#global-search input{flex:1 1 0;min-width:0}
+#global-search button{flex:0 0 auto}
+.command-card{container-type:inline-size}
+.command-card .command-money{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.04em;font-size:clamp(.9rem,10.5cqi,1.8rem);max-width:100%;overflow-wrap:normal}
+@media(max-width:700px){.context #crumb{flex-basis:100%}.context-perspective,.context-date{margin:0}.context-perspective select{max-width:100%}}

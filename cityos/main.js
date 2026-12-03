@@ -128,7 +128,11 @@ async function commandOverview(ctx){
  const picker=$('command-perspective');
  const panel=el('div');panel.id='command-perspective-content';
  host.append(panel);
- const card=([label,value,description,path,classification])=>append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),el('strong',value,'command-value'),el('p',description),link('Explore workspace',path));
+ const card=([label,value,description,path,classification])=>{
+  const metric=el('strong',value,'command-value');
+  if(/^\$[\d,]+(?:\.\d+)?$/.test(value))metric.classList.add('command-money');
+  return append(el('article','','command-card'),tag(classification,classification==='Simulated'?'synthetic':classification==='Unknown'?'unknown':'historical'),el('h3',label),metric,el('p',description),link('Explore workspace',path));
+ };
  const group=(title,items)=>append(el('div','','command-group'),el('h3',title),append(el('div','','command-grid'),...items.map(card)));
  const render=()=>{
   const mode=picker.value;
@@ -1048,7 +1052,8 @@ const sharedPerspective=select('command-perspective',[['real','Real Halifax'],['
 try{const stored=sessionStorage.getItem('cityos-perspective-v1');if(['real','ai','compare'].includes(stored))sharedPerspective.value=stored;}catch{}
 const scopeNote=el('span','','context-note');scopeNote.id='perspective-scope';scopeNote.setAttribute('role','status');
 const perspectiveLabel=el('label','City perspective');perspectiveLabel.htmlFor=sharedPerspective.id;
-$('cutoff').closest('.context-date').before(perspectiveLabel,sharedPerspective,scopeNote);
+const perspectiveGroup=append(el('span','','context-perspective'),perspectiveLabel,sharedPerspective);
+$('cutoff').closest('.context-date').before(perspectiveGroup,scopeNote);
 function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
  scopeNote.textContent=['briefing','territory','services','money','delivery','policy'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
