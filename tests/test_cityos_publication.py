@@ -119,6 +119,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        prices=c["priceIndexContext"]["record"]["proposal"]
+        self.assertEqual([x["changeTenthsPercent"] for x in prices["facts"]],[58,59,31,5,4,2,-2,14])
+        self.assertIsNone(prices["currentRent"])
+        self.assertFalse(prices["modelAdmissionAllowed"])
         values=c["developmentValueContext"]["record"]["proposal"]
         self.assertEqual([x["amountTenthsMillions"] for x in values["facts"]],[483,630,2404,1834,570])
         self.assertEqual([x["monthlyChangeTenthsPercent"] for x in values["facts"]],[-533,572,-38,-43,-20])
