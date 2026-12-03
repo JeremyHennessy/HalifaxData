@@ -1,4 +1,4 @@
-"""Restore the entire exact matched five-period history into explicit private SQLite.
+"""Restore the exact matched five- or six-period history into explicit private SQLite.
 
 This is archive recovery, not new execution, real time or a scheduled decision.
 The original private storage-event timestamps are not exported. Only canonical
@@ -11,15 +11,44 @@ from government import city_state as state, operating_world_recovery as recovery
 from government import operating_world_successor_public as linked
 
 VERSION = "private-linked-government-recovery-v1"
+PAIRED_VERSION = "private-paired-government-recovery-v1"
 
 
 def rows(db):
     return db.execute("SELECT kind,record_id,body FROM records ORDER BY seq").fetchall()
 
 
-def restore(db, *, root=state.ROOT):
-    """Resume from an exact canonical prefix; exclusive caller write access required."""
-    expected, projection = linked.canonical_records(root)
+def restore(db, *, root=state.ROOT, include_paired=False):
+    """Resume from an exact canonical prefix; exclusive caller write access required.
+
+    The original five-period contract is unchanged. The explicit paired scope
+    replays the retained receipt before writes and restores its single atomic
+    successor as canonical history, not as another government decision.
+    """
+    state.require(type(include_paired) is bool, "Explicit boolean recovery scope required")
+    if include_paired:
+        # Local import avoids the existing paired successor's dependency on
+        # this recovery module and does not alter the five-period path.
+        from government import operating_world_paired_public as paired
+        expected, previous, projection = paired.canonical_records(root)
+        state.require(len(expected) == 15 and len({obj["id"] for _, obj in expected}) == 15
+                      and previous["resultId"] == linked.RESULT
+                      and projection["resultId"] == paired.RESULT
+                      and expected[-1][0] == "proposal"
+                      and expected[-1][1]["id"] == projection["result"]["pairId"] == paired.PAIR
+                      and projection["result"]["period"] == 6,
+                      "Exact six-period recovery archive required")
+        terminal = projection["result"]["worlds"]
+        version = PAIRED_VERSION
+        linked_result = previous["resultId"]
+        extra = {"pairedResultId": projection["resultId"],
+                 "pairedRecordId": projection["result"]["pairId"]}
+    else:
+        expected, projection = linked.canonical_records(root)
+        terminal = projection["result"]["periods"][-1]
+        version = VERSION
+        linked_result = projection["resultId"]
+        extra = {}
     canonical = [(kind, obj["id"], state.canonical(obj).decode()) for kind, obj in expected]
     before = recovery.require_exact_prefix(db, expected, root)
     start = before["recordCount"]
@@ -35,17 +64,16 @@ def restore(db, *, root=state.ROOT):
                   "Incomplete matched history recovery")
     if start == len(expected):
         state.require(final == before, "Duplicate recovery changed private history")
-    terminal = projection["result"]["periods"][-1]
-    return {"schemaVersion": VERSION,
+    return {"schemaVersion": version, **extra,
             "classification": "private_canonical_archive_recovery_not_new_policy_execution",
-            "linkedResultId": projection["resultId"], "sourceProjectionId": projection["projectionId"],
+            "linkedResultId": linked_result, "sourceProjectionId": projection["projectionId"],
             "sourceReceiptSha256": projection["receiptSha256"],
             "canonicalRecordIds": ids, "previousRecordCount": start,
             "addedRecordCount": len(expected)-start, "restoredRecordCount": final["recordCount"],
             "restoredLocalHead": final["head"], "canonicalReplayPassed": True,
             "originalPrivateEventChainReproduced": False,
             "terminalPeriodIds": {mode: terminal[mode]["recordId"] for mode in ("realistic", "integrated")},
-            "historicalPeriodsPerMode": 5, "newSimulatedPeriods": 0, "newPolicyDecisions": 0,
+            "historicalPeriodsPerMode": 6 if include_paired else 5, "newSimulatedPeriods": 0, "newPolicyDecisions": 0,
             "simulatedDecisionAdoptedDuringRestore": False, "actualLedgerPostings": [],
             "realWorldActionAllowed": False, "collectionAuthorized": False,
             "privateHistoryPublished": False, "scheduledCycleExecutionEstablished": False,
@@ -56,10 +84,11 @@ def restore(db, *, root=state.ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, help="Explicit private database outside checkout")
+    parser.add_argument("--include-paired", action="store_true", help="Restore the retained atomic sixth-period successor as well")
     args = parser.parse_args()
     db = state.connect(args.db)
     try:
-        print(json.dumps(restore(db), indent=2))
+        print(json.dumps(restore(db, include_paired=args.include_paired), indent=2))
     finally:
         db.close()
 

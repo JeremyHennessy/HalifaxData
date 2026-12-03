@@ -165,6 +165,10 @@ Reconcile repaired PR158 14395312a39d1fb5692734668e483fcc4ccfb56f and housing PR
 
 W02/W03/W05/W09: added a separate dated housing-transit context candidate from exact PR160, four 2024 reported shares and two reproducible descriptive gaps, Planning and Transportation crosslinks and Ask Halifax. Source scope and denominators, publication rights, geography and current/model gates remain explicit; no causal claim or operational collection. PR159 exact housing main e27869abf7edd8ba8c720a73d9fdd26e2b88e617 candidate fully qualified, production 47171353015 pending at intake; main receipt 47171353281 passed. PR160 receipts passed; app pending. Reconcile actual gates and qualify this successor separately; keep actual verified rollback and no overlapping promotion. See master register for details. No overall workstream complete.
 
+### December 3 UTC — continuity and source boundary
+
+W03/W05/W10: explicit six-period canonical recovery extends the existing five-period recovery routine; exact paired receipt before private writes, preserved prefix, no new period or policy, reopen/no-op and tamper tests. Full candidate verification pending, no durable hosted state or recurring advancement claimed. W06 fiscal metadata discovery and W04 district service identity do not clear current financial/geometry or licence/hold gates; precise access observations in master register. Continue production and stacked release reconciliation first.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.

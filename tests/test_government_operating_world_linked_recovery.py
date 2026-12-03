@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 from government import city_state as state, operating_world_successor_public as public
 from government import operating_world_linked_recovery as recovery
+from government import operating_world_paired_public as paired
 
 class LinkedPrivateRecovery(unittest.TestCase):
     def test_full_exact_history_recovery_resume_and_idempotence(self):
@@ -56,6 +57,43 @@ class LinkedPrivateRecovery(unittest.TestCase):
                 self.assertEqual(again["addedRecordCount"],0)
                 self.assertEqual(again["restoredLocalHead"],result["restoredLocalHead"])
                 self.assertEqual(state.check_history(db), final)
+                # Upgrade a completely verified five-period private prefix;
+                # the sixth period is restored, not re-executed or reset.
+                old_rows = recovery.rows(db)
+                extended = recovery.restore(db, include_paired=True)
+                self.assertEqual(extended["schemaVersion"], recovery.PAIRED_VERSION)
+                self.assertEqual(extended["previousRecordCount"], 14)
+                self.assertEqual(extended["addedRecordCount"], 1)
+                self.assertEqual(extended["restoredRecordCount"], 15)
+                self.assertEqual(extended["historicalPeriodsPerMode"], 6)
+                self.assertEqual(extended["pairedResultId"], paired.RESULT)
+                self.assertEqual(extended["pairedRecordId"], paired.PAIR)
+                self.assertEqual(extended["sourceReceiptSha256"], paired.SHA256)
+                self.assertEqual(recovery.rows(db)[:14], old_rows)
+                self.assertEqual(extended["canonicalRecordIds"][:14], result["canonicalRecordIds"])
+                self.assertEqual(extended["canonicalRecordIds"][-1], paired.PAIR)
+                self.assertEqual(extended["newSimulatedPeriods"], 0)
+                self.assertEqual(extended["newPolicyDecisions"], 0)
+                self.assertFalse(extended["simulatedDecisionAdoptedDuringRestore"])
+                self.assertFalse(extended["originalPrivateEventChainReproduced"])
+                self.assertFalse(extended["scheduledCycleExecutionEstablished"])
+                self.assertFalse(extended["collectionAuthorized"])
+                self.assertFalse(extended["privateHistoryPublished"])
+                self.assertEqual(extended["actualLedgerPostings"], [])
+                final_extended = state.check_history(db)
+            finally:
+                db.close()
+            db = state.connect(path)
+            try:
+                again = recovery.restore(db, include_paired=True)
+                self.assertEqual(again["addedRecordCount"], 0)
+                self.assertEqual(again["restoredLocalHead"], extended["restoredLocalHead"])
+                self.assertEqual(again["terminalPeriodIds"], extended["terminalPeriodIds"])
+                self.assertEqual(state.check_history(db), final_extended)
+                # The older recovery scope must not truncate a longer history.
+                with self.assertRaisesRegex(ValueError, "longer history"):
+                    recovery.restore(db)
+                self.assertEqual(state.check_history(db), final_extended)
             finally:
                 db.close()
 
@@ -75,6 +113,13 @@ class LinkedPrivateRecovery(unittest.TestCase):
                 with patch.object(public.population_evidence,"read",side_effect=altered):
                     with self.assertRaisesRegex(ValueError,"byte identity"):
                         recovery.restore(db)
+                self.assertEqual(state.check_history(db),before)
+                def altered_pair(root,path,limit):
+                    raw = original(root,path,limit)
+                    return raw+b" " if path==paired.PATH else raw
+                with patch.object(paired.population_evidence,"read",side_effect=altered_pair):
+                    with self.assertRaisesRegex(ValueError,"Paired receipt byte identity mismatch"):
+                        recovery.restore(db, include_paired=True)
                 self.assertEqual(state.check_history(db),before)
             finally:
                 db.close()
