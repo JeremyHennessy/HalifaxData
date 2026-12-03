@@ -791,3 +791,29 @@ export async function loadCouncilIntelligenceLeads(opts){
  check(Array.isArray(r.entries)&&r.entries.length===ids.length&&r.entries.every((e,i)=>e.id===ids[i]&&e.outcome===null&&['secondary_agenda_index','publisher_public_notice','publisher_project_catalogue'].includes(e.sourceRole)&&['money','delivery','services?department=mobility','services?department=planning'].includes(e.route)&&(e.eventOn===null||(dateString(e.eventOn)&&e.eventOn<=r.availableByDate))&&/^https:\/\/(civic-lens\.ca|engagehalifax\.ca)\//.test(e.url)),'Council discovery entry mismatch');
  return opts.cutoff<r.availableByDate?null:r;
 }
+
+export async function loadBudgetDirectionContext(opts){
+ const r=isStatic()?(await publishedContext()).budgetDirectionContext:
+ await fetch(new URL('api/budget-direction-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Budget direction unavailable');return x.json();});
+ check(r?.schemaVersion==='public-budget-direction-context-v1'&&r.availableByDate==='2026-12-03'&&dateString(opts.cutoff)&&r.collectionAuthorized===false&&r.modelAdmissionAllowed===false&&r.realWorldActionAllowed===false&&r.monitoringEstablished===false&&r.actualLedgerPostings.length===0,'Budget direction boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='1babad13715befc149bbd74a4c198a451856844a'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Budget direction identity mismatch');
+ check(d.classification==='cross_reported_preliminary_budget_direction_not_adopted_budget'&&d.knownOn===r.availableByDate&&d.meetingOn==='2026-11-24'&&d.fiscalLabel==='2027/28'&&['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','originalSourceBytesRetained','primaryResolutionVerified'].every(k=>d[k]===false)&&['finalTaxRate','currentAuditedPosition','verifiedSavings','currencyCode'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Budget direction record boundary mismatch');
+ const expected=[['initial-bill-increase',680],['target-bill-increase',540],['relative-reduction-request',20],['additional-net-expenditure',46200000],['savings-gap',12000000],['community-sessions',9],['survey-responses',875]];
+ check(d.facts.length===expected.length&&d.facts.every((f,i)=>f.id===expected[i][0]&&f.value===expected[i][1]&&f.sourceIds.length>=2&&f.sourceIds.every(id=>d.sources.some(s=>s.id===id)))&&d.facts.at(-1).stage==='reported_strict_lower_bound'&&r.derived.unroundedRequestedIncreaseBp===544&&r.derived.reportedDisplayedGapBp===140,'Budget direction fact mismatch');
+ return opts.cutoff<r.availableByDate?null:r;
+}
+
+// Explicit CAD inputs; never infer a tax rate or a spending reduction from this exercise.
+export function fiscalOptions({targetCents,recurringSavingsCents,recurringCostsCents,oneTimeSavingsCents,implementationCostsCents}){
+ const inputs=[targetCents,recurringSavingsCents,recurringCostsCents,oneTimeSavingsCents,implementationCostsCents];
+ check(inputs.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=99999999999),'Explicit bounded nonnegative CAD inputs required');
+ const recurring=recurringSavingsCents-recurringCostsCents,first=recurring+oneTimeSavingsCents-implementationCostsCents;
+ return {classification:'conditional_incremental_arithmetic_not_a_budget_or_forecast',recurringNetCents:recurring,firstYearNetCents:first,recurringGapCents:targetCents-recurring,firstYearGapCents:targetCents-first,actualLedgerPostings:[],adopted:false,realWorldActionAllowed:false};
+}
+export function illustrativeBill(baseCents,bp){
+ check(Number.isSafeInteger(baseCents)&&baseCents>=0&&baseCents<=99999999999&&Number.isSafeInteger(bp)&&bp>=0&&bp<=10000,'Bounded bill assumption required');
+ const increase=Math.floor((baseCents*bp+5000)/10000);
+ return {baseCents,increaseCents:increase,illustrativeBillCents:baseCents+increase};
+}

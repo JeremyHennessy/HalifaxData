@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -758,8 +758,31 @@ function historicalCapitalPanel(ctx,id,title,description,nodes){
  loadEvidence(sourceId,context(ctx)).then(r=>{if(active(ctx))out.replaceChildren(...nodes(r));}).catch(()=>{if(active(ctx))out.replaceChildren(note('Historical capital evidence unavailable at selected cutoff. No amount inferred.'));});
  return scopePanel(s,'real');
 }
+function budgetDirectionPanel(ctx,compact=false){
+ const s=section('2027/28 budget direction and options','Reported planning figures · independent conditional analysis');s.id='budget-direction-options';
+ const st=status('Checking attributed budget direction…'),out=el('div');s.append(st,out);
+ loadBudgetDirectionContext(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  if(!r){st.textContent='Budget direction unavailable at selected cutoff.';return;}
+  st.textContent='Meeting '+r.record.meetingOn+' · retained research '+r.availableByDate+' · no final tax rate or current audited balance verified.';
+  out.append(table(['Reported preliminary measure','Value'],[['Average municipal residential bill increase forecast','6.8%'],['Approximate target increase','5.4%'],['Additional net expenditure pressure','$46.2 million'],['Approximate savings requirement','$12 million'],['Community sessions reported','9'],['Survey responses reported','More than 875']]),
+   note('A 20% relative reduction in the 6.8% increase gives 5.44% before rounding. The reported 5.4% target is not an adopted rate. Engagement was voluntary; counts do not establish a representative mandate. No verified savings or funding source.'),
+   el('h3','Independent decision questions'),el('p','Compare maintaining existing services, recurring efficiencies after service safeguards, and deferring nonessential commitments. Establish actual line items, legal and contract obligations, service impacts and evidence of achievable reductions before recommending a funded alternative.'));
+  const src=el('div');for(const item of r.record.sources){const a=el('a',item.publisher+' · '+item.publishedOn);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';src.append(el('p'),a);}out.append(disclose('Exact source identities and limits',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,limitations:r.record.limitations}),src);
+  if(compact){out.append(link('Open Treasury options analysis','money'));return;}
+  out.append(el('h3','Illustrative household effects'),note('Assumed previous annual municipal portion only (CAD); these are examples, not individual bills or assessments.'),table(['Assumed bill','At 6.8%','At 5.4%','Difference'],[200000,300000,400000].map(base=>{const a=illustrativeBill(base,680),b=illustrativeBill(base,540);return [money(base),money(a.illustrativeBillCents),money(b.illustrativeBillCents),money(a.illustrativeBillCents-b.illustrativeBillCents)];})));
+  out.append(el('h3','Test an incremental savings package'),note('Enter explicit hypothetical CAD amounts. The 12 million reference is a reported approximate requirement, not a verified balance. Do not count temporary measures as recurring savings.'));
+  const form=el('form'),grid=el('div','','form-grid'),result=el('div');result.id='budget-options-result';
+  const specs=[['target','Assumed recurring target','12000000'],['gross','Assumed recurring gross savings','0'],['cost','Assumed recurring replacement cost','0'],['once','Assumed one-time savings','0'],['implementation','Assumed one-time implementation cost','0']];
+  const inputs=Object.fromEntries(specs.map(([id,label,value])=>{const v=input('fiscal-'+id,'text',value);v.inputMode='decimal';v.required=true;grid.append(field(label+' (CAD)',v));return [id,v];}));
+  const submit=el('button','Calculate conditional package','primary');form.append(grid,submit);out.append(form,result);
+  form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{const v=fiscalOptions({targetCents:cents(inputs.target.value),recurringSavingsCents:cents(inputs.gross.value),recurringCostsCents:cents(inputs.cost.value),oneTimeSavingsCents:cents(inputs.once.value),implementationCostsCents:cents(inputs.implementation.value)});const label=x=>x>=0?'Remaining gap':'Above assumed target';result.append(tag('Conditional arithmetic','simulation'),table(['Measure','Assumed CAD'],[['Recurring net savings',money(v.recurringNetCents)],['First-year net savings',money(v.firstYearNetCents)],[label(v.recurringGapCents)+' (recurring)',money(Math.abs(v.recurringGapCents))],[label(v.firstYearGapCents)+' (first year)',money(Math.abs(v.firstYearGapCents))]]),note('No new policy, verified savings, budget balance or individual tax rate inferred. Negative net savings represent additional cost.'));}catch(e){result.append(note(e.message));}});
+ }).catch(()=>{if(active(ctx))st.textContent='Budget direction unavailable or verification failed. No figures inferred.';});
+ return s;
+}
 async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
+ root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
@@ -1154,6 +1177,7 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
+ root.append(scopePanel(budgetDirectionPanel(ctx,true),'real'));
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
  root.append(scopePanel(operatingReassessmentPanel(ctx),'ai'));
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
