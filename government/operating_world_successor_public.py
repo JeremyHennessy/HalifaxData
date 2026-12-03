@@ -31,7 +31,8 @@ def period_detail(obj):
             "registeredAssumptions":p["assumptions"]["configuration"]}
 
 
-def public_projection(root=state.ROOT):
+def canonical_records(root=state.ROOT):
+    """Return the exact executed canonical sequence and verified public projection."""
     raw = population_evidence.read(root, PATH, 32000)
     need(len(raw) == 5065 and state.git_blob_hash(raw) == BLOB and state.digest(raw) == SHA256, "Linked receipt byte identity mismatch")
     report = json.loads(raw)
@@ -59,12 +60,16 @@ def public_projection(root=state.ROOT):
     for i, real in enumerate(originals, 1):
         p = real["proposal"]
         previous = world.evaluate(wrapper, config=cfg, agenda_assumptions=p["assumptions"]["agenda"], include_census_hold=p["assumptions"]["includeCensusHold"], period=i, previous_id=previous["id"] if previous else None, previous_closing=previous["proposal"]["closingState"] if previous else None, root=root)
-        need(previous["id"] == m["result"]["periods"][i-1]["integratedPeriodId"], "Integrated terminal replay mismatch")
+        need(previous["id"] == m["result"]["periods"][i-1]["integratedPeriodId"], "Integrated record replay mismatch")
+        expected.append(("proposal", previous))
+    need([obj["id"] for _, obj in expected] == r["originalRecordIds"], "Exact original matched prefix mismatch")
     parents = {"realistic": originals[-1], "integrated": previous}
     prior = {obj["id"]: obj for kind, obj in expected if kind == "proposal"}
     prior[previous["id"]] = previous
     wrapper, agenda = operating_agenda.at_cutoff(root, CUTOFF)
     prior[agenda["id"]] = agenda
+    need(wrapper["id"] not in {obj["id"] for _, obj in expected} and agenda["id"] not in {obj["id"] for _, obj in expected}, "Linked snapshot/agenda must extend prefix")
+    expected.extend([("snapshot", wrapper), ("proposal", agenda)])
     need([x["period"] for x in r["periods"]] == [4, 5], "Linked period coverage mismatch")
     details = []
     for row in r["periods"]:
@@ -75,9 +80,15 @@ def public_projection(root=state.ROOT):
             successor.require_prior_records(p, prior)
             need(row[mode] == {"recordId": obj["id"], "priorPeriodId": parent["id"], "window": p["window"], "openingState": p["priorClosingState"], "closingState": p["closingState"], "budget": p["simulatedBudget"]}, "Linked period semantic replay mismatch")
             detail[mode] = period_detail(obj)
+            expected.append(("proposal", obj))
             prior[obj["id"]] = obj
             parents[mode] = obj
         need(row["realistic"]["window"] == row["integrated"]["window"], "Linked matched window mismatch")
         details.append(detail)
     body = {"schemaVersion": "public-linked-government-v2", "periodDetails": details, "availableByDate": CUTOFF, "result": r, "resultId": RESULT, "receiptSha256": SHA256, "execution": {k: report[k] for k in ("sourceCommit", "workflowRunId", "event", "startedAt", "finishedAt")}, "periodSemanticReplayPassed": True}
-    return {**body, "projectionId": state.identity(body)}
+    need(len(expected) == r["privateRecordCount"] == 14 and len({obj["id"] for _, obj in expected}) == len(expected), "Exact linked private record coverage mismatch")
+    return expected, {**body, "projectionId": state.identity(body)}
+
+
+def public_projection(root=state.ROOT):
+    return canonical_records(root)[1]
