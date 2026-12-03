@@ -36,7 +36,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.ok(requested.includes(new URL(base+codePath+'cityos/main.js').pathname),'Browser must execute the current manifest workbench, not a retained older bundle');
    await page.locator('#agenda-tier').waitFor();assert.match(await page.locator('#content').innerText(),/Government operating agenda/);
    assert.ok(await page.getByRole('heading',{name:'City Command Centre',exact:true}).isVisible());
-   const developments=page.locator('#command-evidence-developments');assert.match(await developments.innerText(),/Latest archived check-in #8/);assert.match(await developments.innerText(),/701 → 707/);assert.match(await developments.innerText(),/New source requests\s+0/);assert.match(await developments.innerText(),/New observations admitted\s+0/);assert.match(await developments.innerText(),/0 archived schedule-triggered check-in/);assert.match(await developments.innerText(),/Source status\s+Changed/);
+   const developments=page.locator('#command-evidence-developments');assert.match(await developments.innerText(),/Latest archived check-in #10/);assert.match(await developments.innerText(),/724 → 727/);assert.match(await developments.innerText(),/New source requests\s+0/);assert.match(await developments.innerText(),/New observations admitted\s+0/);assert.match(await developments.innerText(),/0 archived schedule-triggered check-in/);assert.match(await developments.innerText(),/Source status\s+Changed/);
    const perspective=page.locator('#command-perspective'),overview=page.locator('#command-perspective-content');
    assert.equal(await perspective.inputValue(),'real');assert.match(await overview.innerText(),/516,822/);assert.match(await overview.innerText(),/10,716/);assert.match(await overview.innerText(),/not completed housing stock/);assert.match(await overview.innerText(),/31\.4%/);assert.match(await overview.innerText(),/19\.9%/);assert.match(await overview.innerText(),/1,078/);assert.match(await overview.innerText(),/Minimum people enumerated on 2026-10-14/);
    await perspective.selectOption('ai');assert.match(await overview.innerText(),/1,946,500/);assert.match(await overview.innerText(),/Hypothetical allocation/);assert.equal(await overview.getByText('10,716',{exact:true}).count(),0);assert.equal(await overview.getByText('1,078',{exact:true}).count(),0);
@@ -55,7 +55,8 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.match(command,/Current actual service outcomes remain unknown/);
    report.assertions.push('Command centre shows the exact latest retained simulated period and separate actual-unknown boundary');
    if(width===1440){const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
-    await cutoff.fill('2026-11-30');await page.locator('#agenda-tier').waitFor();assert.match(await developments.innerText(),/No archived evidence check-ins available at selected cutoff/);assert.doesNotMatch(await developments.innerText(),/701 → 707/);
+    await cutoff.fill('2026-12-02');await developments.getByText(/Latest archived check-in #9/).waitFor();assert.match(await developments.innerText(),/707 → 724/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
+    await cutoff.fill('2026-11-30');await page.locator('#agenda-tier').waitFor();assert.match(await developments.innerText(),/No archived evidence check-ins available at selected cutoff/);assert.doesNotMatch(await developments.innerText(),/724 → 727/);
     await page.getByText('Establish housing supply, need and affordability',{exact:true}).waitFor();
     assert.equal(await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).count(),0);
     await cutoff.fill(original);await page.getByText('Reassess housing and service evidence against demographic history',{exact:true}).waitFor();
@@ -115,6 +116,8 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    report.assertions.push('Historical municipal oversight separates selected audit cohorts from annual target '+width);
    await page.screenshot({path:out+'/published-cityos-assurance-'+width+'.png',fullPage:true});
    await page.locator('#evidence-checkin').waitFor();
+   await page.locator('#evidence-checkin').selectOption('10');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/727/);assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Retained evidence changed/i);
+   await page.locator('#evidence-checkin').selectOption('9');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/724/);assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Retained evidence changed/i);
    await page.locator('#evidence-checkin').selectOption('8');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/707/);assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Retained evidence changed/i);
    await page.locator('#evidence-checkin').selectOption('7');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/701/);assert.match(await page.locator('#evidence-checkin-detail').innerText(),/Retained evidence changed/i);
    await page.locator('#evidence-checkin').selectOption('6');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/694/);assert.match(await page.locator('#evidence-checkin-detail').innerText(),/No retained evidence or source status change/i);

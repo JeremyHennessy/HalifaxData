@@ -75,8 +75,8 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(executed["privateHistoryPublished"])
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
-        self.assertEqual(checkins["recordCount"],8)
-        self.assertEqual(checkins["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],707)
+        self.assertEqual(checkins["recordCount"],10)
+        self.assertEqual(checkins["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],727)
         self.assertEqual(checkins["scheduledEvidenceCheckinCount"],0)
         self.assertEqual(checkins["records"][0]["body"]["workflowRunId"],"46909061350")
         self.assertFalse(checkins["recurringSourceAcquisitionEstablished"])
