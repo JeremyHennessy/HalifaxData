@@ -9,6 +9,28 @@ RESULT = "b3e76775a5a270b79f126520d9b0e76cbf237f3f82222b3e92f49be88254538a"
 CUTOFF = "2026-12-03"
 need = state.require
 
+def period_detail(obj):
+    """Public-safe details from the exact semantically replayed successor record."""
+    p = obj["proposal"]
+    need(p["actualOutcomes"] is None and p["actualLedgerPostings"] == []
+         and not any(p[k] for k in ("realWorldActionAllowed", "collectionAuthorized", "empiricalModelValidated"))
+         and p["actualEvidenceGates"]["actualPolicyEligible"] is False
+         and p["decision"]["actualDecisionAdopted"] is False,
+         "Linked detailed record authority boundary")
+    fields = ("period", "priorPeriodId", "cutoff", "window", "mode", "snapshotId", "agendaId", "contextIds",
+              "evidenceCoverage", "censusHoldJournalHead", "actualEvidenceGates", "priorClosingState", "openingState",
+              "exogenousChanges", "closingState", "objectives", "decision", "simulatedBudget", "simulatedLedger",
+              "resources", "programs", "audit", "reassessAtSimulatedDate", "limitations", "originCampaignId", "originTerminalId")
+    alternatives = {}
+    for name, a in p["alternatives"].items():
+        selection = a["selection"]
+        alternatives[name] = {**{k:a[k] for k in ("portfoliosEvaluated", "eligiblePortfolios", "feasibleSelection", "selected", "rationale")},
+                              **{k:selection[k] for k in ("allocatedCents", "reservedCents", "housingCompletions", "weightedAttainment",
+                                                        "minimumPositiveNeedAttainmentBp", "unservedPositiveNeedDomains")}}
+    return {"periodId":obj["id"], **{k:p[k] for k in fields}, "alternatives":alternatives,
+            "registeredAssumptions":p["assumptions"]["configuration"]}
+
+
 def public_projection(root=state.ROOT):
     raw = population_evidence.read(root, PATH, 32000)
     need(len(raw) == 5065 and state.git_blob_hash(raw) == BLOB and state.digest(raw) == SHA256, "Linked receipt byte identity mismatch")
@@ -44,14 +66,18 @@ def public_projection(root=state.ROOT):
     wrapper, agenda = operating_agenda.at_cutoff(root, CUTOFF)
     prior[agenda["id"]] = agenda
     need([x["period"] for x in r["periods"]] == [4, 5], "Linked period coverage mismatch")
+    details = []
     for row in r["periods"]:
+        detail = {"period": row["period"]}
         for mode, parent in parents.items():
             obj = successor.evaluate(wrapper, configuration=successor.next_config(parent), agenda=agenda["proposal"]["assumptions"], include_census_hold=census_housing_hold.hold(root)["availableByDate"] <= CUTOFF, period=row["period"], previous_id=parent["id"], previous_closing=parent["proposal"]["closingState"], root=root)
             p = obj["proposal"]
             successor.require_prior_records(p, prior)
             need(row[mode] == {"recordId": obj["id"], "priorPeriodId": parent["id"], "window": p["window"], "openingState": p["priorClosingState"], "closingState": p["closingState"], "budget": p["simulatedBudget"]}, "Linked period semantic replay mismatch")
+            detail[mode] = period_detail(obj)
             prior[obj["id"]] = obj
             parents[mode] = obj
         need(row["realistic"]["window"] == row["integrated"]["window"], "Linked matched window mismatch")
-    body = {"schemaVersion": "public-linked-government-v1", "availableByDate": CUTOFF, "result": r, "resultId": RESULT, "receiptSha256": SHA256, "execution": {k: report[k] for k in ("sourceCommit", "workflowRunId", "event", "startedAt", "finishedAt")}, "periodSemanticReplayPassed": True}
+        details.append(detail)
+    body = {"schemaVersion": "public-linked-government-v2", "periodDetails": details, "availableByDate": CUTOFF, "result": r, "resultId": RESULT, "receiptSha256": SHA256, "execution": {k: report[k] for k in ("sourceCommit", "workflowRunId", "event", "startedAt", "finishedAt")}, "periodSemanticReplayPassed": True}
     return {**body, "projectionId": state.identity(body)}
