@@ -15,6 +15,7 @@ class ReportedDevelopmentValues(unittest.TestCase):
         total=next(x["displayedTenths"] for x in prior["facts"] if x["key"]=="value-2026-09")
         self.assertEqual(sum(x["amountTenthsMillions"] for x in p["facts"] if x["series"]=="permit_value"),total)
         self.assertTrue(p["displayedSectorSumsReconcile"])
+        self.assertEqual(p["seasonalAdjustment"],"seasonally_adjusted")
         self.assertFalse(p["municipalCrosswalkVerified"])
         self.assertFalse(p["modelAdmissionAllowed"])
         self.assertFalse(p["collectionAuthorized"])

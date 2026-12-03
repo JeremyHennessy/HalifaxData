@@ -35,7 +35,7 @@ def extension(wrapper,*,root=state.ROOT):
     facts=[{**x,"id":d["entityId"]+":"+x["key"],"knownOn":KNOWN} for x in d["facts"]]
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,"snapshotId":wrapper["id"],"cutoff":cutoff,"mode":None,
           "assumptions":{"transcriptionGitBlob":BLOB},"entityId":d["entityId"],"geography":d["geography"],
-          "geographyCode":None,"boundaryVintage":None,"municipalCrosswalkVerified":False,"seasonalAdjustment":"unadjusted",
+          "geographyCode":None,"boundaryVintage":None,"municipalCrosswalkVerified":False,"seasonalAdjustment":d["seasonalAdjustment"],
           "referencePeriod":d["referencePeriod"],"comparisonPeriod":d["comparisonPeriod"],"currencyCode":None,"priceBasis":None,
           "facts":facts,"factCount":len(facts),**dict.fromkeys(UNKNOWN),"displayedSectorSumsReconcile":True,
           "source":{**d["source"],"transcriptionGitBlob":BLOB,"transcriptionSha256":digest},

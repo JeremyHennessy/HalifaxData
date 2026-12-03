@@ -122,6 +122,7 @@ class WorkbenchPublication(unittest.TestCase):
         values=c["developmentValueContext"]["record"]["proposal"]
         self.assertEqual([x["amountTenthsMillions"] for x in values["facts"]],[483,630,2404,1834,570])
         self.assertEqual([x["monthlyChangeTenthsPercent"] for x in values["facts"]],[-533,572,-38,-43,-20])
+        self.assertEqual(values["seasonalAdjustment"],"seasonally_adjusted")
         self.assertIsNone(values["actualMunicipalExpenditure"])
         self.assertFalse(values["modelAdmissionAllowed"])
         rates=c["utilityRateContext"]["record"]["proposal"]
