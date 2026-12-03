@@ -7,6 +7,7 @@ on:
       - 'tests/test_government_autonomous_simulation.py'
       - 'tests/test_simulation_receipts.py'
       - 'tests/test_evidence_checkpoint_journal.py'
+      - 'tests/test_government_operating_cycle_reassessment.py'
       - '.github/workflows/autonomous-simulation.yml'
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - 'tests/test_government_autonomous_simulation.py'
       - 'tests/test_simulation_receipts.py'
       - 'tests/test_evidence_checkpoint_journal.py'
+      - 'tests/test_government_operating_cycle_reassessment.py'
       - '.github/workflows/autonomous-simulation.yml'
   schedule:
     - cron: '17 9 * * *'
@@ -42,6 +44,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_government_autonomous_simulation.py'
           python3 -m unittest discover -s tests -p 'test_simulation_receipts.py'
           python3 -m unittest discover -s tests -p 'test_evidence_checkpoint_journal.py'
+          python3 -m unittest discover -s tests -p 'test_government_operating_cycle_reassessment.py'
       - name: Compute exact deterministic receipt identity
         id: result
         run: |
@@ -49,6 +52,14 @@ jobs:
           SECOND="$(python3 -m government.simulation_receipts --print-id)"
           test "$FIRST" = "$SECOND"
           echo "receipt=$FIRST" >> "$GITHUB_OUTPUT"
+      - name: Reassess retained evidence against latest authenticated government period
+        run: python3 -m government.operating_cycle_reassessment --output "$RUNNER_TEMP/operating-cycle-reassessment.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operating-cycle-reassessment
+          path: ${{ runner.temp }}/operating-cycle-reassessment.json
+          if-no-files-found: error
+          retention-days: 14
   publish:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: verify
