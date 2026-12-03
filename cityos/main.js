@@ -207,7 +207,7 @@ function territoryWorldPanel(ctx){
 
 async function territory(ctx){
  root.append(head('Places / evidence boundaries','Territory','Investigate geographic scope before assigning outcomes, finances or infrastructure to districts.'),note('Official district geometry and legally effective boundaries are not yet independently qualified. No schematic polygons are presented as a map.'));
- const population=section('Municipal population history','Qualified Statistics Canada annual estimates');root.append(scopePanel(population,'real'));
+ const population=section('Municipal population history','Qualified Statistics Canada annual estimates');population.id='territory-population-history';root.append(scopePanel(population,'real'));
  const compare=section('Real and AI Halifax geographic scope','No qualified common spatial comparison');compare.id='territory-comparison';compare.append(note('Actual annual population estimates and historical entity counts do not share a measured population or spatial denominator with the experimental government workloads. No district-level difference or policy effect is calculated.'));root.append(scopePanel(compare,'compare'),territoryWorldPanel(ctx));
  try{const p=await loadPopulationHistory(context(ctx));if(!active(ctx))return;
   population.append(tag('Qualified historical evidence','historical'),el('p',num(p.latestEstimate.persons)+' persons · July 1, '+p.latestEstimate.referenceDate.slice(0,4)+' · 2021 census subdivision boundaries'),table(['Reference date','Estimated persons','Release time as reported'],p.observations.map(x=>[x.referenceDate,x.persons,x.releaseTimeAsReported])),
