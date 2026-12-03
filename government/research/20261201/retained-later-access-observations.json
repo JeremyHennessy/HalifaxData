@@ -188,6 +188,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "statcan-building-permits-sep2026-raw-copy",
+      "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261112/t003a-eng.htm",
+      "result": "download_failed_no_status_available",
+      "recordedEvidence": "One direct curl raw-copy attempt: exit 6, local DNS resolution failure; no response or bytes.",
+      "observedOn": "2026-12-03",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

@@ -90,6 +90,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        permits=c["buildingPermitContext"]["record"]["proposal"]
+        self.assertEqual(permits["factCount"],6)
+        self.assertIsNone(permits["housingCompletions"])
+        self.assertFalse(permits["municipalCrosswalkVerified"])
         development=c["developmentPipelineContext"]
         self.assertEqual(development["record"]["proposal"]["factCount"],10)
         self.assertIsNone(development["record"]["proposal"]["completedUnits"])
