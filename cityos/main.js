@@ -72,17 +72,29 @@ function directory(ctx,domain){
  }
  return s;
 }
+// One verified history per active briefing render; linked periods never replace the original detailed archive.
+const commandHistories=new WeakMap();
+function commandHistory(ctx){
+ if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
+  const world=await loadOperatingWorld(context(ctx));let linked=null;
+  if(ctx.cutoff>='2026-12-03')try{const matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive briefing');}
+  return {world,linked};
+ })());
+ return commandHistories.get(ctx);
+}
 async function commandOverview(ctx){
  const host=section('City conditions and government activity','Use the shared city perspective above');host.id='command-overview';root.append(host);
  const loading=status('Checking dated city evidence and retained simulated operations…');host.append(loading);
- const [population,housing,transit,facilities,world,budget,community,homelessness]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),loadOperatingWorld(context(ctx)),loadBudgetApprovalContext(context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx))]);
+ const [population,housing,transit,facilities,world,budget,community,homelessness]=await Promise.allSettled([loadPopulationHistory(context(ctx)),loadHousingSpaContext(context(ctx)),loadEvidence('transit',context(ctx)),loadEvidence('facilities',context(ctx)),commandHistory(ctx),loadBudgetApprovalContext(context(ctx)),loadCommunityWellbeingContext(context(ctx)),loadHomelessnessCountContext(context(ctx))]);
  if(!active(ctx))return;
  loading.remove();
  const pv=population.status==='fulfilled'?population.value.latestEstimate:null;
  const h=housing.status==='fulfilled'?housing.value.record.proposal.facts.find(f=>f.measure==='units_approved_to_advance'):null;
  const t=transit.status==='fulfilled'?transit.value.bundle.reliabilityContext.currentYearTarget:null;
  const f=facilities.status==='fulfilled'?facilities.value.bundle.groups.find(g=>g.id==='never-assessed'):null;
- const w=world.status==='fulfilled'?world.value:null,p=w?.periods.at(-1),c=p?.closingState.core;
+ const history=world.status==='fulfilled'?world.value:null,w=history?.world,linked=history?.linked,latest=linked?.result.periods.at(-1);
+ const p=latest?{period:latest.period,closingState:latest.realistic.closingState,simulatedBudget:latest.realistic.budget}:w?.periods.at(-1),c=p?.closingState.core,periodCount=latest?latest.period:w?.periods.length;
+ const linkedPath=latest?'policy?matchedPeriod='+latest.period:null;
  const b=budget.status==='fulfilled'?budget.value.record.proposal:null,operating=b?.facts.find(f=>f.measure==='operating-budget');
  const communityFacts=community.status==='fulfilled'?community.value.record.proposal.facts:[],rentRatio=communityFacts.find(f=>f.measure==='average-rent-income-ratio'&&f.year===2025),lowLife=communityFacts.find(f=>f.measure==='low-life-satisfaction'&&f.year===2026);
  const pit=homelessness.status==='fulfilled'?homelessness.value.record.proposal.facts.at(-1):null;
@@ -97,11 +109,11 @@ async function commandOverview(ctx){
   ['Homelessness count',pit?num(pit.count):'Unknown',pit?'Minimum people enumerated on '+pit.countDate+' · not current population or total housing need':'Published count unavailable','services?department=planning',pit?'Historical':'Unknown']
  ];
  const simulated=[
-  ['Government operating period',p?String(p.period)+' / '+w.periods.length:'Unknown',p?'Latest retained simulated period; not elapsed real time':'No retained simulated period available','policy',p?'Simulated':'Unknown'],
-  ['Housing workload remaining',c?num(c.housingEligible):'Unknown','Modeled eligible units; not actual housing need','services?department=planning',c?'Simulated':'Unknown'],
-  ['Transit service equivalents',c?num(c.transitOnTime)+' / '+num(w.registeredAssumptions.coreProfile.mobility.observations):'Unknown','Modeled on-time equivalents / assumed observations','services?department=mobility',c?'Simulated':'Unknown'],
-  ['Government allocations',p?money(p.simulatedBudget.allocatedCents):'Unknown','Hypothetical allocation; no public funds spent','money',p?'Simulated':'Unknown'],
-  ['Facility assessments remaining',c?num(c.facilityRemaining):'Unknown','Modeled remaining buildings; not actual backlog','services?department=works',c?'Simulated':'Unknown']
+  ['Government operating period',p?String(p.period)+' / '+periodCount:'Unknown',latest?'Realistic authority · latest verified linked period; not elapsed real time':p?'Original retained realistic history; linked continuation unavailable at this cutoff or failed verification':'No retained simulated period available',linkedPath??'policy',p?'Simulated':'Unknown'],
+  ['Housing workload remaining',c?num(c.housingEligible):'Unknown','Modeled eligible units; not actual housing need',linkedPath??'services?department=planning',c?'Simulated':'Unknown'],
+  ['Transit service equivalents',c?num(c.transitOnTime)+' / '+num(w.registeredAssumptions.coreProfile.mobility.observations):'Unknown','Modeled on-time equivalents / assumed observations',linkedPath??'services?department=mobility',c?'Simulated':'Unknown'],
+  ['Government allocations',p?money(p.simulatedBudget.allocatedCents):'Unknown','Hypothetical allocation; no public funds spent',linkedPath??'money',p?'Simulated':'Unknown'],
+  ['Facility assessments remaining',c?num(c.facilityRemaining):'Unknown','Modeled remaining buildings; not actual backlog',linkedPath??'services?department=works',c?'Simulated':'Unknown']
  ];
  const picker=$('command-perspective');
  const panel=el('div');panel.id='command-perspective-content';
@@ -165,8 +177,19 @@ async function briefing(ctx){
  root.append(section('Work on an evidence-backed decision').appendChild(el('p','The policy desk evaluates an autonomous synthetic portfolio and offers optional scenario comparisons; observed evidence remains separate from simulated outcomes.')).parentElement,link('Open policy desk','policy'));
  const execution=section('Government execution summary','Latest retained executed synthetic period, not a live municipal report');execution.id='command-execution';root.append(scopePanel(execution,'ai'));
  try{
-  const w=await loadOperatingWorld(context(ctx));if(!active(ctx))return;
+  const {world:w,linked}=await commandHistory(ctx);if(!active(ctx))return;
   const p=w.periods.at(-1),c=p.closingState.core,denominator=w.registeredAssumptions.coreProfile.mobility.observations;
+  if(linked){
+   const latest=linked.result.periods.at(-1),q=latest.realistic,d=q.closingState.core;
+   const summary=append(el('div'),el('h3','Latest verified linked government period '+latest.period),tag('Realistic authority · simulated','synthetic'),
+    el('p',q.window.startInclusive+' to '+q.window.endExclusive+' (simulated dates)'),
+    table(['Government measure','Latest linked simulated period'],[['Modeled allocations',money(q.budget.allocatedCents)],['Assumed annual funding envelope',money(q.budget.annualEnvelopeCents)],['Facility assessment cohort remaining',num(d.facilityRemaining)],['Modeled on-time equivalents',num(d.transitOnTime)+' of '+num(denominator)+' assumed observations'],['Modeled eligible housing units remaining',num(d.housingEligible)]]),
+    note('Linked summary only; no new detailed decision or program ledger inferred. Not actual spending or elapsed real time.'),
+    link('Inspect latest matched government period','policy?matchedPeriod='+latest.period),
+    disclose('Exact linked execution identity',{periodId:q.recordId,priorPeriodId:q.priorPeriodId,projectionId:linked.projectionId,resultId:linked.resultId,execution:linked.execution}));
+   summary.id='command-linked-execution';execution.append(summary);
+  }else execution.append(note('Linked continuation unavailable at selected cutoff or verification failed; showing original retained history only.'));
+  execution.append(el('h3','Original three-period decision archive'));
   execution.append(tag('Executed hypothetical government','synthetic'),
    el('p','Retained simulated period '+p.period+' of '+w.periods.length+' · '+p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates)'),
    table(['Government measure','Latest retained simulated period'],[
@@ -896,12 +919,12 @@ function actualDecisionPanel(ctx){
  }).catch(()=>{if(active(ctx))out.replaceChildren(note('Reported budget approval unavailable at selected cutoff. No actual decision or amount inferred.'));});
  return s;
 }
-function matchedAuthorityPanel(ctx){
+function matchedAuthorityPanel(ctx,initialPeriod=null){
  const s=section('Alternative government authority','Matched synthetic government histories'),st=status('Checking retained matched execution…'),out=el('div');s.id='matched-authority';s.append(st,out);
  (async()=>{const real=await loadOperatingWorld(context(ctx)),p=await loadMatchedAuthority(context(ctx),real);if(!active(ctx))return;
   const r=p.result,periods=[...r.periods];let linked=null;
   try{linked=await loadLinkedGovernment(context(ctx),p);if(!active(ctx))return;for(const x of linked.result.periods)periods.push({period:x.period,window:x.realistic.window,realisticPeriodId:x.realistic.recordId,integratedPeriodId:x.integrated.recordId,realisticClosingState:x.realistic.closingState,integratedClosingState:x.integrated.closingState,realisticSimulatedBudget:x.realistic.budget,integratedSimulatedBudget:x.integrated.budget});}catch{if(!active(ctx))return;}
-  const picker=select('matched-authority-period',periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value='3';
+  const picker=select('matched-authority-period',periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value=periods.some(x=>String(x.period)===initialPeriod)?initialPeriod:String(periods.at(-1).period);
   const detail=el('div');detail.id='matched-authority-detail';
   const show=()=>{const x=periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState,proof=x.period>3?linked:p;
    detail.replaceChildren(el('h3','Matched simulated period '+x.period),table(['Simulated allocation (CAD)','Realistic AI','Integrated AI'],[['Annual envelope',money(x.realisticSimulatedBudget.annualEnvelopeCents),money(x.integratedSimulatedBudget.annualEnvelopeCents)],['Allocated',money(x.realisticSimulatedBudget.allocatedCents),money(x.integratedSimulatedBudget.allocatedCents)]]),
@@ -916,7 +939,7 @@ async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));
- root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(matchedAuthorityPanel(ctx),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
+ root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(matchedAuthorityPanel(ctx,params.get('matchedPeriod')),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
  const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(scopePanel(s,'ai'));
  let n=null;

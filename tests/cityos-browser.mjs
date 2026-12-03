@@ -16,6 +16,7 @@ export async function cityosJourneys(browser,out,report){
    await page.locator('#agenda-tier').selectOption('1');assert.equal(await page.getByText('Establish housing supply, need and affordability',{exact:true}).count(),1);await page.locator('#agenda-tier').selectOption('all');
    await page.getByText('Executed hypothetical government',{exact:true}).waitFor();
    const command=await page.locator('#command-execution').innerText();
+   const linkedSummary=page.locator('#command-linked-execution');assert.match(await linkedSummary.innerText(),/Latest verified linked government period 5/);assert.match(await linkedSummary.innerText(),/1,595,000/);assert.match(await linkedSummary.innerText(),/Modeled eligible housing units remaining\s+9/);assert.match(await linkedSummary.innerText(),/8,680 of 10,000 assumed observations/);assert.equal(await linkedSummary.getByRole('link',{name:'Inspect latest matched government period'}).getAttribute('href'),'#/policy?matchedPeriod=5');assert.match(command,/Original three-period decision archive/);
    assert.match(command,/Retained simulated period 3 of 3/);
    assert.match(command,/1,946,500/);
    assert.match(command,/7,960 of 10,000 assumed observations/);
