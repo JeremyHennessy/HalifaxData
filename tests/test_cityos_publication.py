@@ -105,6 +105,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        labour=c["labourMarketContext"]["record"]["proposal"]
+        self.assertEqual([x["displayedValue"] for x in labour["facts"]],[317600,299300,18300,58,320600,303200,17400,54])
+        self.assertEqual([x["displayedDifference"] for x in labour["descriptiveChanges"]],[3000,3900,-900,-4])
+        self.assertEqual(labour["averagingMonths"],3)
+        self.assertFalse(labour["modelAdmissionAllowed"])
+        self.assertIsNone(labour["currentEmployment"])
         proximity=c["housingTransitAccessContext"]["record"]["proposal"]
         self.assertEqual([x["displayedTenthsPercent"] for x in proximity["facts"]],[835,201,812,169])
         self.assertTrue(all(x["denominatorCount"] is None for x in proximity["facts"]))
