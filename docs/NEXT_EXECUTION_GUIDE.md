@@ -143,6 +143,13 @@ Intake observation, December 3, 2026 (not a permanent baseline):
 
 For each subsequent meaningful checkpoint record: UTC timestamp; exact current main and candidate SHA/tree/PR; tested scope and CI/run links; verified deployed SHA/manifest/hosted job and visual evidence when available; real source requests/captures/admissions/holds; state/decision/period changes and authority scope; affected workstream status; precise blocker and independent next work; exact rollback. Never update a status to complete without its specific evidence. Do not create commit churn for unchanged checks; preserve genuine operational receipts via established journals.
 
+### December 3 UTC rolling checkpoint
+
+- W01: main observed `83d3926591291227f268d73e8b1a666de2f0e1a5`; last verified hosted `7339d89a1dea429567c770f294e891478020a2ef`, workflow 47159734161, 120 assertions, checked screenshot archive 15754252993. PR155 browser 47162729390 failed at Services navigation; PR157 candidate gate 47165243865 pending. Do not promote either until exact qualification and prior hosted gate.
+- W03/W05/W08: independent period-six execution receipt verified (47160180265); both hypothetical allocations CAD 665000, closing housing 5, modeled transit 8560/10000, no actual or recurring result. Native publication remains candidate only.
+- W09: PR157 retains owner guide and resident-first disclosure; pending exact resident journeys and actual visual acceptance.
+- W02/W10: observed schedule 47161030777 blocked by existing shared endpoint hold, zero requests/admissions. Material archive successor adds original #21/#22 (753 components; 17 agenda components; 37 holds); #23/#24 no-change remain original journal only. One archived scheduled evidence check-in is not scheduled government advancement. Full workstreams remain incomplete.
+
 ## 7. Short reusable restart instruction
 
 Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.
