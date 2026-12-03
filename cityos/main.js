@@ -183,13 +183,36 @@ async function briefing(ctx){
    append(el('div','','toolbar'),link('Inspect policy decisions','policy'),link('Inspect departmental implementation','services'),link('Inspect experimental budgets','money'),link('Inspect actual operations evidence','assurance'),link('Track modeled implementation','delivery')));
  }catch{if(active(ctx))execution.append(note('Executed government history unavailable at selected evidence cutoff. No simulated or actual values inferred.'));}
 }
+function territoryWorldPanel(ctx){
+ const s=section('Experimental city-state geography','Executed municipal-scale state; no district allocation');s.id='territory-ai-state';
+ const st=status('Verifying retained city-state transitions…'),out=el('div');s.append(st,out);
+ loadOperatingWorld(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  const picker=select('territory-ai-period',r.periods.map(p=>[String(p.period),'Period '+p.period+' · '+p.window.startInclusive+' to '+p.window.endExclusive]));
+  picker.value=String(r.periods.at(-1).period);
+  const detail=el('div');detail.id='territory-ai-detail';
+  const show=()=>{
+   const p=r.periods.find(x=>String(x.period)===picker.value),a=p.openingState.core,b=p.closingState.core;
+   detail.replaceChildren(tag('Executed synthetic state','synthetic'),el('h3','Simulated period '+p.period),
+    table(['Modeled municipal-scale workload','Opening','Closing'],[['Facility assessments remaining',num(a.facilityRemaining),num(b.facilityRemaining)],['Eligible housing workload',num(a.housingEligible),num(b.housingEligible)],['On-time observation equivalents',num(a.transitOnTime),num(b.transitOnTime)]]),
+    note('No official district geometry, simulated district allocation, population forecast, actual workload or geographic policy effect is established. These are hypothetical program states, not measurements of Halifax.'),
+    append(el('div','','toolbar'),link('Inspect this period’s decision','policy?period='+p.period),link('Inspect this period’s allocation','money?period='+p.period),link('Inspect this period’s implementation','delivery?period='+p.period)),
+    disclose('Exact state and execution provenance',{periodId:p.periodId,priorPeriodId:p.priorPeriodId,snapshotId:p.snapshotId,agendaId:p.agendaId,projectionId:r.projectionId,execution:r.execution}));
+  };
+  picker.addEventListener('change',show);st.textContent='Retained city-state history: '+r.periods.length+' linked simulated periods verified.';
+  out.append(field('Simulated city-state period',picker),detail);show();
+ }).catch(()=>{if(active(ctx)){st.textContent='Executed city-state history unavailable at selected cutoff.';out.replaceChildren(note('No modeled geographic state inferred.'));}});
+ return scopePanel(s,'ai');
+}
+
 async function territory(ctx){
  root.append(head('Places / evidence boundaries','Territory','Investigate geographic scope before assigning outcomes, finances or infrastructure to districts.'),note('Official district geometry and legally effective boundaries are not yet independently qualified. No schematic polygons are presented as a map.'));
- const population=section('Municipal population history','Qualified Statistics Canada annual estimates');root.append(population);
+ const population=section('Municipal population history','Qualified Statistics Canada annual estimates');root.append(scopePanel(population,'real'));
+ const compare=section('Real and AI Halifax geographic scope','No qualified common spatial comparison');compare.id='territory-comparison';compare.append(note('Actual annual population estimates and historical entity counts do not share a measured population or spatial denominator with the experimental government workloads. No district-level difference or policy effect is calculated.'));root.append(scopePanel(compare,'compare'),territoryWorldPanel(ctx));
  try{const p=await loadPopulationHistory(context(ctx));if(!active(ctx))return;
   population.append(tag('Qualified historical evidence','historical'),el('p',num(p.latestEstimate.persons)+' persons · July 1, '+p.latestEstimate.referenceDate.slice(0,4)+' · 2021 census subdivision boundaries'),table(['Reference date','Estimated persons','Release time as reported'],p.observations.map(x=>[x.referenceDate,x.persons,x.releaseTimeAsReported])),
     el('p','Change across the observed series: '+num(p.changePersons)+' persons. Exact source capture: '+p.capturedAt+'.'),note('Current population and district population remain unknown. These are annual estimates, not census counts or a forecast.'),el('p',p.attribution,'muted'),disclose('Population evidence provenance and machine qualification',p));
-  const model=section('Population model benchmark','Retrospective estimate validation and scenario sensitivity');root.append(model);
+  const model=section('Population model benchmark','Retrospective estimate validation and scenario sensitivity');root.append(scopePanel(model,'real'));
   try{const v=await loadPopulationBenchmark(context(ctx),p);if(!active(ctx))return;
    const labels={persistence:'Persistence',mean_increment:'Mean annual increment',latest_increment:'Latest annual increment',linear_least_squares:'Linear trend'};
    const h=v.retrospective.heldOut,f=v.latestForecast;
@@ -203,11 +226,11 @@ async function territory(ctx){
     note('Constant-increment sensitivity cases, not probability intervals or forecasts. No defensible 30-day population estimate from annual data.'),disclose('Exact model, capture identities and forecast comparison history',v));
   }catch{if(active(ctx))model.append(note('Population benchmark unavailable; no modeled population inferred.'));}
  }catch{if(active(ctx))population.append(note('Qualified population evidence unavailable at selected cutoff. No estimate inferred.'));}
- if(!active(ctx))return;root.append(reportedEntityPanel(ctx));
+ if(!active(ctx))return;root.append(scopePanel(reportedEntityPanel(ctx),'real'));
  const s=section('Council district index','16 unqualified administrative slots'),grid=el('div','','districts'),detail=el('div');
  for(let i=1;i<=16;i++){const b=button('District '+i,()=>{for(const n of grid.children)n.setAttribute('aria-pressed',String(n===b));detail.replaceChildren(el('h3','District '+i+' · evidence status'),tag('Geometry unavailable','unknown'),el('p','Official name, polygon, effective interval, population, district spending, asset locations and service capacity are not established in this snapshot. No municipality-wide value is allocated here.'));});b.setAttribute('aria-pressed','false');b.append(el('small','Unqualified'));grid.append(b);}
- s.append(grid,detail);root.append(s,section('Geographic evidence needed').appendChild(el('p','Acquire and independently review the original final order and revised digital maps, dated boundary versions, CRS, topology, official identifiers and geographic crosswalks. Current source restrictions remain in force.')).parentElement,link('Inspect source inventory',docPath('sources','references')));
- if(document.querySelector('meta[name="cityos-runtime"]')?.content==='static'){root.append(note('Unadmitted district source research is not published in this public release. Official district geometry remains unavailable.'));}else if(ctx.cutoff>='2026-12-02'){const research=section('Separate research docket · not admitted');root.append(research);try{const [p,g]=await Promise.all([loadResearch('government/research/20261201/population.json',context(ctx)),loadResearch('government/research/20261201/district-authority.json',context(ctx))]);if(!active(ctx))return;research.append(tag('Research only','unknown'),el('p','The earlier population transcriptions and district authority research remain unadmitted. Qualified population history is separately bound to the original Statistics Canada API capture; official district geometry is still unverified.'),table(['July 1 estimate date','Transcribed persons'],p.estimateRows.map(r=>[r.date,r.persons])),disclose('Unqualified legal research and limits',g));}catch{if(active(ctx))research.append(note('Research docket unavailable.'));}}else root.append(note('December 1 research transcriptions are withheld at this cutoff. They remain unadmitted even at a later cutoff.'));
+ s.append(grid,detail);root.append(scopePanel(s,'real'),section('Geographic evidence needed').appendChild(el('p','Acquire and independently review the original final order and revised digital maps, dated boundary versions, CRS, topology, official identifiers and geographic crosswalks. Current source restrictions remain in force.')).parentElement,link('Inspect source inventory',docPath('sources','references')));
+ if(document.querySelector('meta[name="cityos-runtime"]')?.content==='static'){root.append(scopePanel(note('Unadmitted district source research is not published in this public release. Official district geometry remains unavailable.'),'real'));}else if(ctx.cutoff>='2026-12-02'){const research=section('Separate research docket · not admitted');root.append(scopePanel(research,'real'));try{const [p,g]=await Promise.all([loadResearch('government/research/20261201/population.json',context(ctx)),loadResearch('government/research/20261201/district-authority.json',context(ctx))]);if(!active(ctx))return;research.append(tag('Research only','unknown'),el('p','The earlier population transcriptions and district authority research remain unadmitted. Qualified population history is separately bound to the original Statistics Canada API capture; official district geometry is still unverified.'),table(['July 1 estimate date','Transcribed persons'],p.estimateRows.map(r=>[r.date,r.persons])),disclose('Unqualified legal research and limits',g));}catch{if(active(ctx))research.append(note('Research docket unavailable.'));}}else root.append(scopePanel(note('December 1 research transcriptions are withheld at this cutoff. They remain unadmitted even at a later cutoff.'),'real'));
 }
 function bars(rows){const c=el('div','','chart');for(const r of rows){const tr=el('div','','bar-row'),track=el('div','','track'),bar=el('div','','bar');bar.style.width=Math.max(0,Math.min(100,r.value))+'%';bar.setAttribute('aria-hidden','true');track.append(bar);tr.append(el('span',r.yearAsReported),track,el('span',r.value+'%'));c.append(tr);}return c;}
 function libraryEvidenceNodes(r){
@@ -924,7 +947,7 @@ const perspectiveLabel=el('label','City perspective');perspectiveLabel.htmlFor=s
 $('cutoff').previousElementSibling.before(perspectiveLabel,sharedPerspective,scopeNote);
 function updatePerspective(key){
  root.dataset.perspective=sharedPerspective.value;
- scopeNote.textContent=['briefing','services','money','delivery','policy'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
+ scopeNote.textContent=['briefing','territory','services','money','delivery','policy'].includes(key)?'Perspective filters city summaries and labelled evidence / experimental panels.':'Perspective retained; this workspace keeps its own labelled evidence or experimental scope.';
 }
 sharedPerspective.addEventListener('change',()=>{try{sessionStorage.setItem('cityos-perspective-v1',sharedPerspective.value);}catch{}updatePerspective((location.hash.replace(/^#\/?/,'')||'briefing').split(/[/?]/)[0]);});
 $('cutoff').addEventListener('change',render);
