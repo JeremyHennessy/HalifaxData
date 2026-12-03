@@ -500,3 +500,14 @@ export async function loadSupportiveHousingContext(opts){
  check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Supportive housing context identity mismatch');
  return r;
 }
+
+export async function loadMatchedAuthority(opts,real){
+ const p=isStatic()?(await publishedContext()).matchedAuthority:await fetch(new URL('api/matched-authority',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Matched authority unavailable');return x.json();});
+ const r=p?.result,canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-matched-authority-v1'&&dateString(p.availableByDate)&&p.availableByDate<=opts.cutoff&&p.periodSemanticReplayPassed===true&&r?.sourceProjectionId===real.projectionId&&r.realisticCampaignId===real.campaignId&&r.integratedCampaignId!==r.realisticCampaignId,'Matched authority scope or cutoff mismatch');
+ check(r.actualOutcomes===null&&r.actualLedgerPostings.length===0&&r.realWorldActionAllowed===false&&r.empiricalModelValidated===false&&r.scheduledCycleExecutionEstablished===false&&r.collectionAuthorized===false&&r.privateDatabaseExported===false&&r.privateRecordCount===8&&r.periods.length===3,'Matched authority boundary mismatch');
+ const {projectionId,...body}=p,hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))));
+ check(await hash(body)===projectionId&&await hash(r)===p.resultId,'Matched receipt hash mismatch');
+ check(r.periods.every((x,i)=>x.period===i+1&&x.realisticPeriodId===real.periods[i].periodId&&canonical(x.window)===canonical(real.periods[i].window)&&canonical(x.realisticClosingState)===canonical(real.periods[i].closingState)&&canonical(x.realisticSimulatedBudget)===canonical(real.periods[i].simulatedBudget)),'Matched realistic history mismatch');
+ return p;
+}

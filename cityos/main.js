@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -891,11 +891,25 @@ function actualDecisionPanel(ctx){
  }).catch(()=>{if(active(ctx))out.replaceChildren(note('Reported budget approval unavailable at selected cutoff. No actual decision or amount inferred.'));});
  return s;
 }
+function matchedAuthorityPanel(ctx){
+ const s=section('Alternative government authority','Matched three-period synthetic experiment'),st=status('Checking retained matched execution…'),out=el('div');s.id='matched-authority';s.append(st,out);
+ (async()=>{const real=await loadOperatingWorld(context(ctx)),p=await loadMatchedAuthority(context(ctx),real);if(!active(ctx))return;
+  const r=p.result,picker=select('matched-authority-period',r.periods.map(x=>[String(x.period),'Period '+x.period+' · '+x.window.startInclusive]));picker.value='3';
+  const detail=el('div');detail.id='matched-authority-detail';
+  const show=()=>{const x=r.periods.find(v=>String(v.period)===picker.value),a=x.realisticClosingState,b=x.integratedClosingState;
+   detail.replaceChildren(el('h3','Matched simulated period '+x.period),table(['Simulated allocation (CAD)','Realistic AI','Integrated AI'],[['Annual envelope',money(x.realisticSimulatedBudget.annualEnvelopeCents),money(x.integratedSimulatedBudget.annualEnvelopeCents)],['Allocated',money(x.realisticSimulatedBudget.allocatedCents),money(x.integratedSimulatedBudget.allocatedCents)]]),
+    table(['Modeled closing state','Realistic AI','Integrated AI'],[['Facility workload remaining',num(a.core.facilityRemaining),num(b.core.facilityRemaining)],['Eligible housing workload',num(a.core.housingEligible),num(b.core.housingEligible)],['On-time observation equivalents',num(a.core.transitOnTime),num(b.core.transitOnTime)],...Object.keys(a.supplemental).map(k=>[k+' workload remaining',num(a.supplemental[k]),num(b.supplemental[k])])]),
+    note('Both columns are simulated, not Real Halifax. Program workloads have different units and must not be summed. No empirical benefit or actual policy effect is established.'),
+    disclose('Exact matched execution provenance',{resultId:p.resultId,projectionId:p.projectionId,receiptSha256:p.receiptSha256,execution:p.execution,realisticPeriodId:x.realisticPeriodId,integratedPeriodId:x.integratedPeriodId}));
+  };picker.addEventListener('change',show);st.textContent='Three matched simulated periods verified; same starting evidence and assumptions, different hypothetical authority only.';out.append(field('Matched simulated period',picker),detail);show();
+ })().catch(()=>{if(active(ctx)){st.textContent='Matched authority execution unavailable at selected cutoff.';out.replaceChildren(note('No alternative outcome inferred.'));}});
+ return s;
+}
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));
- root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
+ root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(matchedAuthorityPanel(ctx),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
  const s=section('Facility assessment capacity','Existing bounded deterministic arithmetic'),st=status('Checking historical assessment evidence…'),form=el('form'),grid=el('div','','form-grid'),budget=input('scenario-budget','text'),cost=input('scenario-cost','text'),cap=input('scenario-capacity','number'),out=el('div'),run=el('button','Compare alternatives','primary');budget.inputMode=cost.inputMode='decimal';cap.min='0';cap.max='1000000';cap.step='1';for(const x of [budget,cost,cap])x.required=true;run.disabled=true;
  const example=button('Load synthetic example',()=>{budget.value='250000';cost.value='5000';cap.value='60';out.replaceChildren();});append(grid,field('Assumed budget (CAD)',budget),field('Assumed cost per assessment (CAD)',cost),field('Assumed staff capacity',cap));form.append(grid,append(el('div','','toolbar'),example,run));s.append(st,form,out);root.append(scopePanel(s,'ai'));
  let n=null;
