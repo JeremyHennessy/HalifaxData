@@ -9,7 +9,7 @@ from code_bundles import digest, bundle_id
 
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
-from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context
+from government import source_admission, transfer_context, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, housing_construction_context
 
 CODE_FILES=(
     "cityos/catalog.js","cityos/evidence.js","cityos/main.js","cityos/policy-cycle.js",
@@ -100,6 +100,8 @@ def safe_context(root):
     need(entities["record"]["proposal"]["modelAdmissionAllowed"] is False and entities["privateHistoryPublished"] is False and entities["realWorldActionAllowed"] is False,"Unsafe reported entity context")
     planningReview=planning_decision_review.public_projection(root)
     need(planningReview["realWorldActionAllowed"] is False and planningReview["privateHistoryPublished"] is False and planningReview["record"]["proposal"]["newCapitalCommitmentAllowed"] is False,"Unsafe planning review")
+    housingConstruction=housing_construction_context.public_projection(root)
+    need(housingConstruction["modelAdmissionAllowed"] is False and housingConstruction["privateHistoryPublished"] is False and housingConstruction["realWorldActionAllowed"] is False,"Unsafe construction context")
     buildingPermits=building_permit_context.public_projection(root)
     need(buildingPermits["modelAdmissionAllowed"] is False and buildingPermits["privateHistoryPublished"] is False and buildingPermits["realWorldActionAllowed"] is False,"Unsafe permit context")
     developmentPipeline=development_pipeline_context.public_projection(root)
@@ -122,7 +124,7 @@ def safe_context(root):
     need(operationsHistory["chainReplayPassed"] is True and operationsHistory["privateHistoryPublished"] is False and operationsHistory["realWorldActionAllowed"] is False,"Unsafe operations history")
     return {"schemaVersion":"cityos-public-context-v1","classification":"navigation_metadata_and_replayed_retained_public_evidence",
             "map":{"departments":departments,"mapping":refs,"collections":collections},
-            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"populationHistory":population,"citywideExperiment":citywide,"populationBenchmark":benchmark,"citywideFrontier":frontier,"citywideTrajectory":cityTrajectory,"sourceOperations":sourceOperations,"operatingAgenda":agenda,"operatingWorld":world,"matchedAuthority":matchedAuthority,"linkedGovernment":linkedGovernment,"evidenceCheckins":operationsHistory,"libraryServiceEvidence":libraries,"reportedEntityContext":entities,"housingSpaContext":housingSpa,"budgetApprovalContext":budgetApproval,"communityWellbeingContext":community,"homelessnessCountContext":homelessness,"supportiveHousingContext":supportiveHousing,"planningRequirementsContext":planningRequirements,"developmentPipelineContext":developmentPipeline,"planningDecisionReview":planningReview,"buildingPermitContext":buildingPermits,"collectionAuthorized":False,"realWorldActionAllowed":False}
+            "authority":authority,"transferReport":t,"autonomousExperiment":experiment,"longitudinalExperiment":trajectory,"populationHistory":population,"citywideExperiment":citywide,"populationBenchmark":benchmark,"citywideFrontier":frontier,"citywideTrajectory":cityTrajectory,"sourceOperations":sourceOperations,"operatingAgenda":agenda,"operatingWorld":world,"matchedAuthority":matchedAuthority,"linkedGovernment":linkedGovernment,"evidenceCheckins":operationsHistory,"libraryServiceEvidence":libraries,"reportedEntityContext":entities,"housingSpaContext":housingSpa,"budgetApprovalContext":budgetApproval,"communityWellbeingContext":community,"homelessnessCountContext":homelessness,"supportiveHousingContext":supportiveHousing,"planningRequirementsContext":planningRequirements,"developmentPipelineContext":developmentPipeline,"planningDecisionReview":planningReview,"buildingPermitContext":buildingPermits,"housingConstructionContext":housingConstruction,"collectionAuthorized":False,"realWorldActionAllowed":False}
 def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
