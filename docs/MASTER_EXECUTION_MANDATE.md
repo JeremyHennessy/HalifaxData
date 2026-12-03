@@ -2,6 +2,11 @@
 
 Effective owner mandate: December 1, 2026. This is the canonical operational restatement and implementation register for that mandate, not a claim that the full mandate is complete. Preserve the full owner's original conversation specification, November 30 government mandate, December 1 clean-slate reconstruction mandate, and [autonomous-experiment amendment](AUTONOMOUS-EXPERIMENT-MANDATE.md). The latest owner mandate governs conflicts. This document records requirements, gates and exact evidence, and is updated at verified checkpoints.
 
+
+## December 3 owner clarification — council-grade decision-support requirements
+
+Owner clarified that HalifaxData should seek better simulated budgets, public outreach, infrastructure planning, traffic and project/service outcomes, using the freshest feasible lawful real-Halifax evidence including news, town halls and council proceedings; aim for analysis useful to Mayor, Regional Council and municipal staff. [Council-grade execution supplement](COUNCIL_GRADE_EXECUTION_GUIDE.md) defines C0–C7 nested under W01–W10, with an intake audit, source queue, decision-support deliverables and acceptance tests. Status: requirements specified; implementation and release not established by this documentation. Preserve the previous register, source restrictions, independent nonpartisan posture, no official authority or endorsement and single custodian. Reconcile actual live state and active candidate chain before promotion.
+
 ## Transformation controlling specification — December 2, 2026
 
 The exact [Master Product Transformation, Reconstruction, Engineering and Continuous Operations Mandate](PRODUCT-TRANSFORMATION-MANDATE-2026-12-02.md) now controls. Its Git blob is `4348c15ea01fc797e0e42810862e5b6746067f46`, matched to the owner's original attachment. The earlier owner specifications, existing requirements and historical checkpoints are retained below. Prior visual preservation instructions are superseded only for the authorized product transformation; preserve immutable evidence, source restrictions, scientific findings, functioning capabilities or their verified migrations, and exact rollback checkpoints. Do not infer completion from candidate or release success.

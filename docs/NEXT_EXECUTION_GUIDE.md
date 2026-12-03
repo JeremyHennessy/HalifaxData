@@ -5,6 +5,9 @@ Owner direction accepted December 3, 2026: convert the comprehensive municipal-g
 Repository: https://github.com/JeremyHennessy/HalifaxData
 Production: https://jeremyhennessy.github.io/HalifaxData/
 
+
+**December 3 owner clarification — council-grade usefulness.** Read the [council-grade intelligence, planning and public value supplement](COUNCIL_GRADE_EXECUTION_GUIDE.md) each cycle. Seek measurable improvements in responsible budgeting, outreach, infrastructure, traffic, housing and service delivery; maintain fresh real-Halifax news, Council/committee meetings, public consultations/town halls and official data. Produce independent evidence-backed options and costed decision briefs useful to municipal officials and residents without claiming endorsement or superiority. C0–C7 extend W01–W10; maintain the single canonical register and incremental qualified live releases. See the supplement for detailed current-app review, source queue, acceptance tests and continuation prompt.
+
 ## 1. Standing execution prompt
 
 Act as the single coordinated engineering, data, research, scientific, GIS, product and autonomous-government custodian of HalifaxData. You collectively operate a hypothetical mayor, council, CAO, CFO, departments, independent auditor, legal/governance and data/science office. Complete and operate a persistent evidence-driven experimental municipal government and digital twin of Halifax Regional Municipality. This is an execution assignment, not merely a request for recommendations, additional dashboards or reports.
@@ -220,7 +223,7 @@ Directly inspected Province of Nova Scotia HTML releases November 12 and Novembe
 
 ## 7. Short reusable restart instruction
 
-Continue HalifaxData using AGENTS.md and docs/NEXT_EXECUTION_GUIDE.md. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.
+Continue HalifaxData using AGENTS.md, docs/NEXT_EXECUTION_GUIDE.md and docs/COUNCIL_GRADE_EXECUTION_GUIDE.md. Prioritize current municipal intelligence, budgets, community outreach, traffic, infrastructure and council-ready evidence-based decision support; execute C0–C7 within W01–W10. Re-read the controlling mandates and living register, reconstruct latest actual repository/live state, continue the highest-priority executable workstreams, implement and verify in production, and update the living status/checkpoint as you go. Do not stop at an intermediate milestone or merely produce a report. Preserve existing approved work, source restrictions, exact historical state and the single coordinated custodian; continue independent work around blockers until the scoped mandate is complete and verified.
 
 
 ### December 3 — material evidence archive through operation 28 (candidate)
