@@ -155,6 +155,17 @@
         "sourceBytesRetained": false,
         "retryAllowed": false,
         "collectionAuthorized": false
+      },
+      {
+        "id": "hrm-2023-housing-needs-report-render",
+        "url": "https://cdn.halifax.ca/sites/default/files/documents/business/planning-development/final-hrm-municipal-report-clean-23nov28.pdf",
+        "result": "research_renderer_unavailable",
+        "recordedEvidence": "PR142 comment 7370306915; document renderer Internal Error; no original bytes or status.",
+        "observedOn": "2026-12-03",
+        "httpStatus": null,
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "collectionAuthorized": false
       }
   ],
   "priorRestrictionsPreserved": true,

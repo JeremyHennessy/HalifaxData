@@ -72,7 +72,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         a=self.receipt()
         b=self.receipt(run="123456790",event="schedule",when="2026-12-03T00:00:00+00:00",previous=a,checkpoint=tomorrow)
         self.assertNotEqual(a["body"]["checkpoint"]["snapshotId"],b["body"]["checkpoint"]["snapshotId"])
-        self.assertEqual(tomorrow["sourceStatus"]["laterResearchRestrictionCount"],14)
+        self.assertEqual(tomorrow["sourceStatus"]["laterResearchRestrictionCount"],15)
         self.assertEqual(b["body"]["status"],"source_or_agenda_changed")
         self.assertEqual(b["body"]["changes"],{"retainedEvidence":False,"agenda":False,"sourceStatus":True})
         self.assertFalse(b["body"]["simulatedDecisionAdopted"])
