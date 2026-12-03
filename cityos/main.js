@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -170,6 +170,22 @@ async function recentEvidenceDevelopments(ctx,target=root){
   }else host.append(el('p','No change after the initial checkpoint is recorded at this cutoff.'));
   host.append(note('This is archived evidence processing, not newly collected city observations, actual municipal developments or government policy implementation. '+num(h.scheduledCount)+' archived schedule-triggered check-in(s).'),link('Inspect operating receipt history','assurance'));
  }catch{if(active(ctx))host.append(note('Archived evidence developments unavailable or verification failed.'));}
+}
+function operatingReassessmentPanel(ctx){
+ const s=section('Government reassessment','Recorded candidate operation, not a recurring government decision');s.id='operating-reassessment';
+ loadOperatingReassessment(context(ctx)).then(r=>{
+  if(!active(ctx))return;
+  const p=r.receipt.review.body;
+  s.append(tag('Archived candidate workflow · no adoption','synthetic'),
+   el('h3','New evidence retained; government state unchanged'),
+   el('p','Reviewed '+p.observedAt+' · after simulated period '+p.parent.period+'.'),
+   table(['Review measure','Recorded result'],[['Retained evidence components',num(p.retainedCheckpoint.evidenceComponentCount)+' → '+num(p.currentCheckpoint.evidenceComponentCount)],['Model-facing components',num(p.frozenModelFacingComponentCount)+' → '+num(p.currentModelFacingComponentCount)],['New simulated periods',num(p.newSimulatedPeriods)],['New source requests',num(p.sourceRequestsDuringReview)],['Policy adoption','None']]),
+   el('p','Next action: retain the current government state and qualify decision inputs.'),
+   note('This was a pull-request workflow, not a scheduled government cycle. Evidence component counts are not newly acquired city observations or calibrated model parameters. No real or simulated policy was adopted during the review.'),
+   append(el('div','','toolbar'),link('Government history','policy?matchedPeriod=7'),link('Evidence and operational readiness','assurance')),
+   disclose('Exact archived reassessment provenance',{receipt:r.receipt,receiptSha256:r.receiptSha256,receiptGitBlob:r.receiptGitBlob,sourceTree:r.sourceTree,workflowArtifactId:r.workflowArtifactId,workflowArtifactZipSha256:r.workflowArtifactZipSha256,projectionId:r.projectionId}));
+ }).catch(()=>{if(active(ctx))s.append(note('Archived government reassessment unavailable at selected cutoff.'));});
+ return s;
 }
 function planningReviewPanel(ctx){
  const s=section('Planning decision readiness','Experimental evidence review, not adopted policy');s.id='planning-decision-review';
@@ -1118,6 +1134,7 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
+ root.append(scopePanel(operatingReassessmentPanel(ctx),'ai'));
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
  const comparison=section('Actual and AI decisions','Distinct decision populations, mandates and financial scopes');comparison.id='government-comparison';comparison.append(note('The reported council budget approval is not comparable to a simulated program portfolio. No actual-versus-simulated voting, financial or policy-effect difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(scopePanel(executedWorldPanel(ctx,params.get('period')),'ai'),scopePanel(matchedAuthorityPanel(ctx,params.get('matchedPeriod')),'ai'),scopePanel(autonomousPanel(ctx),'ai'));
@@ -1197,6 +1214,7 @@ async function assurance(ctx){
   }
  }catch{if(active(ctx))checkins.append(note('Archived evidence check-ins unavailable or verification failed.'));}
  if(!active(ctx))return;
+ root.append(operatingReassessmentPanel(ctx));
  const ar=section('Hypothetical institutional authority');root.append(ar);try{const {authority}=await loadResponsibilityIndex(context(ctx));if(!active(ctx))return;ar.append(table(['Role','Responsibility','Execution'],authority.roles.map(r=>[r.id,r.responsibility,'Blocked'])),table(['Domain','Authorizer as researched','Operator','Review state'],authority.register.map(r=>[r.domain,r.authorizer,r.operator,r.status])),note('Preliminary research only. Verify action-specific legislation and authority; no real execution.'));}catch{if(active(ctx))ar.append(note('Exact authority research unavailable.'));}if(active(ctx))root.append(directory(ctx,'assurance'));
 }
 async function render(){

@@ -104,6 +104,11 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(detail["simulatedBudget"]["allocatedCents"],88500000)
             self.assertEqual(detail["closingState"]["core"]["housingEligible"],4)
             self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8680)
+        reassessment=c["operatingReassessment"]
+        self.assertEqual(reassessment["receipt"]["workflowEvent"],"pull_request")
+        self.assertEqual(reassessment["receipt"]["review"]["body"]["currentCheckpoint"]["evidenceComponentCount"],794)
+        self.assertEqual(reassessment["receipt"]["review"]["body"]["newSimulatedPeriods"],0)
+        self.assertFalse(reassessment["recurringGovernmentCycleEstablished"])
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
         self.assertEqual(checkins["recordCount"],28)

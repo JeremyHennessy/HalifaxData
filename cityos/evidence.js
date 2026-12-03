@@ -767,3 +767,14 @@ export async function loadPriceIndexContext(opts){
  const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')),hash=async v=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(v))));
  const {projectionId,...body}=r;check(await hash(body)===projectionId&&await hash(p)===r.record.id,'Price-index context hash mismatch');return r;
 }
+
+export async function loadOperatingReassessment(opts){
+ const r=isStatic()?(await publishedContext()).operatingReassessment:await fetch(new URL('api/operating-reassessment',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Reassessment unavailable');return x.json();});
+ check(r?.schemaVersion==='public-retained-operating-reassessment-v1'&&r.availableByDate==='2026-12-03'&&r.availableByDate<=opts.cutoff&&r.classification==='archived_candidate_reassessment_not_scheduled_execution'&&r.privateHistoryPublished===false&&r.collectionAuthorized===false&&r.realWorldActionAllowed===false&&r.recurringGovernmentCycleEstablished===false,'Reassessment unavailable at cutoff');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')),hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+ const {projectionId,...body}=r,p=r.receipt.review.body;
+ check(await hash(encoded(body))===projectionId&&r.receiptSha256==='36c4ef27a9b5c417fdb3fcdd63dc5ec46057fe2151e9eb0bf6dcf4f3854b4c9b'&&await hash(encoded(r.receipt)+'\n')===r.receiptSha256&&r.receipt.review.reviewId==='44499e4c3d2f3426ddd0c7dd3cf154a9c8fb2be0d92a75373463c1f5b3baa64a'&&await hash(encoded(p))===r.receipt.review.reviewId,'Reassessment identity mismatch');
+ check(r.receipt.workflowEvent==='pull_request'&&r.receipt.workflowRunId==='47195719934'&&p.parent.period===7&&p.nextExplicitPeriod===8&&p.retainedCheckpoint.sequence===28&&p.retainedCheckpoint.evidenceComponentCount===772&&p.currentCheckpoint.evidenceComponentCount===794&&p.currentModelFacingComponentCount===684&&p.frozenModelFacingIdentity===p.currentModelFacingIdentity&&p.reviewDisposition==='retained_context_changed_without_model_parameter_admission'&&p.newSimulatedPeriods===0&&p.sourceRequestsDuringReview===0&&p.observationsAdmittedDuringReview===0&&p.simulatedDecisionAdopted===false&&p.actualDecisionAdopted===false&&p.modelRecalibrated===false&&p.newModelParameterAdmissionEstablished===false&&p.realWorldActionAllowed===false,'Unsafe reassessment scope');
+ return r;
+}

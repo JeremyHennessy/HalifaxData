@@ -174,6 +174,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    assert.match(await receipt.innerText(),/46909061350/);await receipt.locator('summary').click();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.screenshot({path:out+'/published-cityos-evidence-checkins-'+width+'.png',fullPage:true});
+   const reassessment=page.locator('#operating-reassessment');await reassessment.getByText('New evidence retained; government state unchanged',{exact:true}).waitFor();assert.match(await reassessment.innerText(),/772 → 794/);assert.match(await reassessment.innerText(),/684 → 684/);assert.match(await reassessment.innerText(),/pull-request workflow, not a scheduled government cycle/);report.assertions.push('Archived operating reassessment distinguishes retained and model-facing evidence '+width);
    report.assertions.push('Published evidence check-ins '+width+': actual archived workflow identity and operation boundary');
    report.assertions.push('Published Assurance '+width+': qualified population, retained labour hold and responsive layout');
    if(width===1440){
