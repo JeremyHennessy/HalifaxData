@@ -20,6 +20,9 @@ CODE_FILES=(
     "app/water-projects.js","app/water-approvals.js",
 )
 GENERATED="cityos/public-context.js"
+# This replayed public projection grows independently of static module size.
+# Keep generation and retention aligned; do not raise the static-code limit.
+MAX_GENERATED_CONTEXT=1_048_576
 PINNED={
     "government/source-map.json":"a51a338929182a2222e269aa972b88829c0d1b9a",
     "government/authority.json":"5ebd5112789b9320f8660e0ab59dfe56eb6028bb",
@@ -116,6 +119,7 @@ def workbench_assets(root,validated):
     bodies={p:read(root,p,512000) for p in CODE_FILES}
     context=safe_context(root)
     bodies[GENERATED]=("export default "+json.dumps(context,ensure_ascii=True,separators=(",",":"))+";\n").encode()
+    need(0<len(bodies[GENERATED])<=MAX_GENERATED_CONTEXT,"Generated public context exceeds retention limit")
     for path,raw in bodies.items():
         if not path.endswith(".js"):continue
         for dep in re.findall(r"""(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]""",raw.decode()):

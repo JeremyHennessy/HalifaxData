@@ -11,7 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from code_bundles import bundle_id, digest
 from retain_code import BASE, retain, one_transient_retention_retry
-from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, MANIFEST,
+from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, MANIFEST, MAX_FILE,
+                                 GENERATED, MAX_GENERATED_CONTEXT, file_limit,
                                  assemble_workbenches, prior_entries, validate_entry)
 
 def release(paths, marker):
@@ -109,3 +110,46 @@ class WorkbenchRetention(unittest.TestCase):
         with patch("workbench_retention.MAX_TOTAL", 1), self.assertRaisesRegex(ValueError,"size"):
             retain(self.root,lambda url,limit: json.dumps(m).encode() if "/release.json?" in url
                    else self.assets[url.removeprefix(BASE)])
+
+    def test_retains_generated_context_at_observed_release_size_and_reassembles(self):
+        bodies = {p: p.encode() for p in CURRENT_PATHS}
+        # PR141 production artifact 15686746752: exact observed size 516755.
+        bodies[GENERATED] = b"x" * 516755
+        files = {p: digest(b) for p,b in bodies.items()}
+        entry = {"id": bundle_id(files), "files": files}
+        assets = {f"workbench/{entry['id']}/{p}": b for p,b in bodies.items()}
+        m = manifest([entry], assets)
+        seen = {}
+        def fetch(url, limit):
+            if "/release.json?" in url:
+                return json.dumps(m).encode()
+            path = url.removeprefix(BASE)
+            seen[path] = limit
+            body = assets[path]
+            if len(body) > limit:
+                raise ValueError("Retained public response exceeds limit")
+            return body
+        retain(self.root, one_transient_retention_retry(fetch))
+        self.assertGreater(len(bodies[GENERATED]), MAX_FILE)
+        self.assertEqual(seen[f"workbench/{entry['id']}/{GENERATED}"], MAX_GENERATED_CONTEXT)
+        self.assertTrue(all(seen[f"workbench/{entry['id']}/{p}"] == MAX_FILE for p in bodies if p != GENERATED))
+        combined = dict(self.new_assets)
+        self.assertEqual(assemble_workbenches(self.root, self.current, combined), [self.current, entry])
+        self.assertEqual(combined, {**self.new_assets, **assets})
+
+    def test_generated_exception_does_not_relax_static_or_aggregate_limits(self):
+        self.assertEqual(file_limit("cityos/main.js"), 512000)
+        self.assertEqual(file_limit(GENERATED), 1048576)
+        for name, size in [(GENERATED, MAX_GENERATED_CONTEXT + 1), ("cityos/main.js", MAX_FILE + 1)]:
+            with self.subTest(name=name):
+                bodies = {p: p.encode() for p in CURRENT_PATHS}
+                bodies[name] = b"x" * size
+                files = {p: digest(b) for p,b in bodies.items()}
+                entry = {"id": bundle_id(files), "files": files}
+                assets = {f"workbench/{entry['id']}/{p}": b for p,b in bodies.items()}
+                m = manifest([entry], assets)
+                # Even if a custom fetch ignores its limit, retention must fail.
+                with self.assertRaisesRegex(ValueError, "checksum or size mismatch"):
+                    retain(self.root, lambda url,limit: json.dumps(m).encode() if "/release.json?" in url
+                           else assets[url.removeprefix(BASE)])
+                self.assertFalse((self.root/"retained-code"/MANIFEST).exists())

@@ -2,7 +2,7 @@
 import json
 import re
 from code_bundles import MAX_RELEASES, bundle_id, digest
-from cityos_publication import CODE_FILES, GENERATED, read
+from cityos_publication import CODE_FILES, GENERATED, MAX_GENERATED_CONTEXT, read
 
 # Explicit supported release shapes; do not allow an arbitrary source path.
 CURRENT_PATHS = frozenset((*CODE_FILES, GENERATED))
@@ -11,6 +11,9 @@ SUPPORTED_PATHS = (ORIGINAL_PATHS, CURRENT_PATHS)
 MAX_FILE = 512_000
 MAX_TOTAL = 32_000_000
 MANIFEST = "workbench-manifest.json"
+
+def file_limit(name):
+    return MAX_GENERATED_CONTEXT if name == GENERATED else MAX_FILE
 
 def validate_entry(entry):
     if not isinstance(entry, dict) or set(entry) != {"id", "files"}:
@@ -74,10 +77,14 @@ def retain_workbenches(root, manifest, fetch, base):
     for entry in entries:
         for name, sha in entry["files"].items():
             path = relative(entry, name)
-            body = fetch(base + path, MAX_FILE)
+            limit = file_limit(name)
+            try:
+                body = fetch(base + path, limit)
+            except ValueError as error:
+                raise ValueError(f"Prior workbench fetch failed for {path}: {error}") from error
             total += len(body)
-            if not 0 < len(body) <= MAX_FILE or total > MAX_TOTAL or digest(body) != sha:
-                raise ValueError("Prior workbench checksum or size mismatch")
+            if not 0 < len(body) <= limit or total > MAX_TOTAL or digest(body) != sha:
+                raise ValueError(f"Prior workbench checksum or size mismatch: {path}")
             target = destination
             parts = path.split("/")
             for part in parts[:-1]:
@@ -111,7 +118,7 @@ def assemble_workbenches(root, current, assets):
             entries.append(entry)
             for name, sha in entry["files"].items():
                 path = relative(entry, name)
-                body = read(root, "retained-code/" + path, MAX_FILE)
+                body = read(root, "retained-code/" + path, file_limit(name))
                 total += len(body)
                 if total > MAX_TOTAL or digest(body) != sha:
                     raise ValueError("Retained workbench checksum or size mismatch")

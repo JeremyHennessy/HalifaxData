@@ -2,6 +2,7 @@ import json
 import pathlib
 import sys
 import unittest
+from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 from cityos_publication import workbench_assets,default_entry,is_retired_workbench_path,registry,safe_context,CODE_FILES,GENERATED
@@ -148,3 +149,9 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(new.replace(b'<script>if(!location.hash||location.hash==="#"){location.replace(new URL("cityos/"+location.search,location.href));}</script>',b''),old)
         self.assertTrue(is_retired_workbench_path("workbench/"+"a"*64+"/cityos/main.js"))
         self.assertFalse(is_retired_workbench_path("workbench/"+"a"*64+"/private.json"))
+
+    def test_generated_public_context_has_explicit_retention_compatible_bound(self):
+        with patch("cityos_publication.MAX_GENERATED_CONTEXT", 1), \
+             patch("cityos_publication.safe_context", return_value={"bounded": True}):
+            with self.assertRaisesRegex(ValueError, "Generated public context exceeds retention limit"):
+                workbench_assets(ROOT, self.paths())
