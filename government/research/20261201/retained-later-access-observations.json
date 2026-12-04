@@ -330,7 +330,7 @@
       "retryAllowed": false,
       "sourceBytesRetained": false,
       "url": "https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report",
-      "recordedEvidence": "Pinned provincial budget engagement 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer Internal Error, no HTTP status or source bytes."
+      "recordedEvidence": "Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes."
     }
   ],
   "priorRestrictionsPreserved": true,
