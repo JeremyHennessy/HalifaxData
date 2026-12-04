@@ -13,7 +13,7 @@ PAGE_BYTE_LIMIT=32000
 MAX_PAGES=8
 CLASSIFICATION="archived_evidence_checkins_not_live_monitor_or_policy"
 FOLDER="government/evidence/evidence-checkpoints-v1"
-HEAD="a0fe9644115b40efec7d1d5782b6910191e01b35"
+HEAD="2727cc5e884b4a75a33f39c40e958b3e584f0c01"
 PINS={
     "scope.json":("9d1be00bd0cc0e66c2fb163a88881a38e0678da0",346),
     "receipts/000001.json":("91ca32fec008a7a873c6296b2c4d20b95d4e137c",2521),
@@ -52,6 +52,9 @@ PINS={
     "receipts/000034.json":("08970337e34157dc4805936f5b4d2ae03fadacff",2931),
     "receipts/000035.json":("8b4f8efaf4b58bff444086605c65990acc56ff47",2907),
     "receipts/000036.json":("0b6c593443c7ba6b058b0f035a2aa1515d30ad8b",2907),
+    "receipts/000037.json":("1fa9f4fd99d99b92b1493065835dd3cfff58cc36",2931),
+    "receipts/000038.json":("15f6fe5bcd3c24c5f018b7ddd7bb899b5cd6532b",2931),
+    "receipts/000039.json":("c68f9447bb78af415606bfb9dc577b4a047ac2f9",2907),
 }
 def need(ok,msg):state.require(ok,msg)
 
