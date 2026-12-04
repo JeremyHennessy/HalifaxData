@@ -1536,3 +1536,17 @@ export async function loadExecutiveAgenda(opts){
  if(opts.signal?.aborted)throw new DOMException('Cancelled','AbortError');
  return assembleExecutiveAgenda(opts.cutoff,results);
 }
+
+
+export async function loadSchoolTravelResearch(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).schoolTravelResearch:await fetch(new URL('api/school-travel-research',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'School-travel research unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-school-travel-research-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&Array.isArray(r.actualLedgerPostings)&&r.actualLedgerPostings.length===0,'School-travel authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='d868747809d8d769584bc599c6afe061623a2cf4'&&r.sourceRecordSha256==='30b9f07b6692ecb1fb581380d3eea18e14b6cabc201547e3eebe5ae46b9ade4e'&&r.canonicalRecordSha256==='3f7a21a15fad28d12f304fc131f9bdf080dc179dd8ef689bae627c2950adaf69'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(d))))===r.canonicalRecordSha256,'School-travel identity mismatch');
+ check(d.knownOn===r.availableByDate&&d.classification==='manually_reviewed_aggregate_engagement_not_measured_traffic_or_policy'&&["originalSourceBytesRetained","broadReuseLicenceEstablished","sourceContentPublicationAllowed","personalDataRetained","participantRecordsRetained","representativeEngagementEstablished","empiricalTrafficValidationEstablished","collectionAuthorized","automatedCollectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted"].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0&&d.proposedResponse.selectedOption===null&&d.proposedResponse.currentApprovedBudgetCents===null&&d.sources.award.actualPaidCents===null&&d.sources.award.currentAvailableImplementationFundingCents===null,'School-travel evidence or funding mismatch');
+ return r;
+}

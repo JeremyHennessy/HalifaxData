@@ -171,6 +171,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(costs["modelAdmissionAllowed"])
         self.assertIsNone(costs["record"]["currentProjectCost"])
         self.assertFalse(costs["record"]["projectComparabilityVerified"])
+        school=c["schoolTravelResearch"]
+        self.assertEqual(school["sourceGitBlob"],"d868747809d8d769584bc599c6afe061623a2cf4")
+        self.assertEqual(school["canonicalRecordSha256"],"3f7a21a15fad28d12f304fc131f9bdf080dc179dd8ef689bae627c2950adaf69")
+        self.assertEqual(school["record"]["engagement"]["trafficSafety"]["validResponses"],817)
+        self.assertIsNone(school["record"]["proposedResponse"]["currentApprovedBudgetCents"])
+        self.assertFalse(school["modelAdmissionAllowed"])
         follow=c["engagementFollowup"]
         self.assertEqual(follow["availableByDate"],"2026-12-04")
         self.assertEqual(follow["sourceGitBlob"],"f809b27fe826e9ef8a432c4990d344c544f9f6f2")
