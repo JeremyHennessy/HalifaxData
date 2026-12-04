@@ -199,6 +199,13 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(rates["accountingPerimeter"],"halifax_water")
         self.assertIsNone(rates["actualHouseholdBill"])
         self.assertFalse(rates["modelAdmissionAllowed"])
+        nov=c["novemberLabourRelease"]
+        self.assertEqual(nov["sourceGitBlob"],"619690351a644666ad86b8e991402f244b40cb35")
+        self.assertEqual(nov["record"]["source"]["underlyingTable"],"14-10-0459-02")
+        self.assertEqual([x["november"] for x in nov["record"]["facts"]],[467300,322400,305200,17200,690,53,653])
+        self.assertFalse(nov["record"]["heldWdsEndpointRetried"])
+        self.assertFalse(nov["record"]["statisticalSignificanceEstablished"])
+        self.assertIsNone(nov["record"]["currentHrmUnemploymentRate"])
         labour=c["labourMarketContext"]["record"]["proposal"]
         self.assertEqual([x["displayedValue"] for x in labour["facts"]],[317600,299300,18300,58,320600,303200,17400,54])
         self.assertEqual([x["displayedDifference"] for x in labour["descriptiveChanges"]],[3000,3900,-900,-4])
