@@ -9,7 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
-from government import source_admission
+from government import source_admission, council_grade_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "government/research/20261201"
@@ -194,7 +194,7 @@ def inspect(root=ROOT):
     pop, dh=read(root,"population.json")
     original=source_admission.inspect(root)
     later_doc,later_hash=read(root,"retained-later-access-observations.json")
-    later=later_restrictions(later_doc)
+    later=council_grade_checkpoint.verify_restrictions(root,later_restrictions(later_doc))
     legacy=restriction_overlay(original,access)
     all_urls=sorted(set(legacy["reviewRequiredBeforeAnyRetryURLs"])|{x["url"] for x in later})
     return {"schemaVersion":"evidence-recovery-review-v1","classification":"offline_research_review_not_operational_admission",

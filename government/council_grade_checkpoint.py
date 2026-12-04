@@ -1,0 +1,67 @@
+"""Register qualified presentation context and access holds in offline check-ins.
+
+No new observation, transport, parameter admission, government adoption or ledger
+write follows from this registration. Preserve the prior checkpoint semantics
+through the exact last archived operation.
+"""
+from government import city_state as state, council_intelligence_leads, budget_direction_context
+from government import adaptive_signal_context, council_decision_briefs, engagement_calendar
+from government.statcan_journal import timestamp
+
+# Conservative version boundary, one microsecond after actual receipt #32.
+# This is a lower bound for the new checkpoint contract, not a claim that the
+# software was deployed or a source observed at that instant.
+REGISTER_NOT_BEFORE = "2026-12-04T00:23:09.799124+00:00"
+SIGNAL_HOLD = "hrm-adaptive-signal-project-render"
+ROBIE_HOLD = "hrm-robie-2025-staff-report-render"
+REGISTERED_HOLD_IDS = frozenset((SIGNAL_HOLD, ROBIE_HOLD))
+CONTEXTS = (
+    ("council-leads", council_intelligence_leads, "collectionAuthorized"),
+    ("budget-direction", budget_direction_context, "collectionAuthorized"),
+    ("adaptive-signal", adaptive_signal_context, "collectionAuthorized"),
+    ("decision-briefs", council_decision_briefs, "sourceCollectionAuthorized"),
+    ("engagement-calendar", engagement_calendar, "sourceCollectionAuthorized"),
+)
+
+def stable_components(root, observed_at):
+    observed = timestamp(observed_at)
+    if observed < timestamp(REGISTER_NOT_BEFORE):
+        return {}
+    components = {}
+    for key, module, collection_flag in CONTEXTS:
+        projection = module.public_projection(root)
+        state.require(projection["availableByDate"] <= observed.date().isoformat()
+                      and projection[collection_flag] is False
+                      and projection["modelAdmissionAllowed"] is False
+                      and projection["realWorldActionAllowed"] is False
+                      and projection.get("actualLedgerPostings", []) == [],
+                      "Council-grade context boundary mismatch")
+        identity = projection["projectionId"]
+        state.require(identity == state.identity({k:v for k,v in projection.items() if k != "projectionId"})
+                      and projection["sourceGitBlob"] == module.BLOB,
+                      "Council-grade context identity mismatch")
+        components["council-grade:" + key] = identity
+    return components
+
+def verify_restrictions(root, rows):
+    """Bind the two added exact-URL restrictions to the existing frozen observations."""
+    signal, _ = adaptive_signal_context.transcription(root)
+    briefs, _ = council_decision_briefs.transcription(root)
+    sources = {SIGNAL_HOLD:signal["accessObservation"],
+               ROBIE_HOLD:next(h for h in briefs["holds"] if h["result"] == "research_renderer_unavailable")}
+    for key, source in sources.items():
+        matches = [row for row in rows if row["id"] == key]
+        state.require(len(matches) == 1, "Missing or duplicate council-grade restriction")
+        row = matches[0]
+        state.require(all(row[k] == source[k] for k in ("url","observedOn","result","httpStatus","retryAllowed"))
+                      and row["retryAllowed"] is False and row["httpStatus"] is None
+                      and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                      "Council-grade restriction must remain held")
+    return rows
+
+def restrictions_at(rows, observed_at):
+    observed = timestamp(observed_at)
+    cutoff = observed.date().isoformat()
+    registered = observed >= timestamp(REGISTER_NOT_BEFORE)
+    return [row for row in rows if row["observedOn"] <= cutoff
+            and (registered or row["id"] not in REGISTERED_HOLD_IDS)]

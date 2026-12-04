@@ -199,6 +199,28 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-adaptive-signal-project-render",
+      "url": "https://www.halifax.ca/transportation/transportation-projects/adaptive-traffic-signals-pilot-project",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned prior research transcription 73ec7184b4f035c2bd53e4d405e02bd45a88cee4; no HTTP status.",
+      "observedOn": "2026-12-03",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-robie-2025-staff-report-render",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250424tsc1311revised.pdf",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned prior research transcription b2a98046255ac466320802f9ceb9ade1431ff7d9; no HTTP status.",
+      "observedOn": "2026-12-03",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

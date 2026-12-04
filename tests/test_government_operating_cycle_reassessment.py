@@ -17,7 +17,7 @@ class OperatingCycleReassessment(unittest.TestCase):
 
     def test_exact_retained_parent_and_context_only_review(self):
         # Fixed cutoff is a fixture, not evidence of an executed scheduled run.
-        result=review.review(state.ROOT,"2026-12-03T23:59:59+00:00")
+        result=review.review(state.ROOT,"2026-12-03T20:00:00+00:00")
         p=result["body"]
         self.assertEqual(result["reviewId"],state.identity(p))
         self.assertEqual(p["parent"]["pairId"],progression.PAIR)
@@ -36,3 +36,26 @@ class OperatingCycleReassessment(unittest.TestCase):
         for key in ("newModelParameterAdmissionEstablished","modelRecalibrated","simulatedDecisionAdopted",
                     "actualDecisionAdopted","privateHistoryPublished","realWorldActionAllowed","recurringGovernmentCycleEstablished"):
             self.assertIs(p[key],False)
+
+    def test_registered_council_context_changes_retained_checkpoint_only(self):
+        from government import council_grade_checkpoint as registered
+        from government import evidence_checkpoint_public as archive
+        from government import evidence_checkpoint_journal as journal
+        rows=journal.inspect(archive.archive())
+        prior=rows[-1]["body"]
+        self.assertEqual(prior["sequence"],32)
+        self.assertEqual(journal.checkpoint(state.ROOT,prior["observedAt"]),prior["checkpoint"])
+        same=review.review(state.ROOT,prior["observedAt"])["body"]
+        self.assertEqual(same["reviewDisposition"],"no_material_retained_change")
+        p=review.review(state.ROOT,registered.REGISTER_NOT_BEFORE)["body"]
+        self.assertEqual(p["retainedCheckpoint"]["sequence"],32)
+        self.assertEqual(p["currentCheckpoint"]["evidenceComponentCount"],799)
+        self.assertEqual(p["currentCheckpoint"]["sourceStatus"]["laterResearchRestrictionCount"],20)
+        self.assertEqual(p["retainedChanges"],{"retainedEvidence":True,"agenda":False,"sourceStatus":True})
+        self.assertEqual(p["modelFacingContextDelta"],{"added":[],"removed":[],"changed":[]})
+        self.assertEqual(p["reviewDisposition"],"retained_context_changed_without_model_parameter_admission")
+        self.assertEqual(p["newSimulatedPeriods"],0)
+        self.assertEqual(p["actualLedgerPostings"],[])
+        self.assertEqual(p["sourceRequestsDuringReview"],0)
+        self.assertEqual(p["observationsAdmittedDuringReview"],0)
+        self.assertFalse(p["simulatedDecisionAdopted"])

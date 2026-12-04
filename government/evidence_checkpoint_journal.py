@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import tempfile
 from government import city_state as state, evidence_cycle, operating_agenda, operational_source_status, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, housing_construction_context, housing_transit_access_context, labour_market_context, utility_rate_context, development_value_context, price_index_context
+from government import council_grade_checkpoint
 from government.simulation_receipts import git
 from government.statcan_journal import timestamp
 
@@ -129,6 +130,10 @@ def checkpoint(root, observed_at):
     for key,value in building_permit_context.stable_components(root,wrapper).items():
         need(key not in facts,"Duplicate permit component")
         facts[key]=value
+    # Register bounded council-grade research packets, never model-facing inputs.
+    for key,value in council_grade_checkpoint.stable_components(root,observed_at).items():
+        need(key not in facts,"Duplicate council-grade checkpoint component")
+        facts[key]=value
     report=operational_source_status.report(root)
     need(report["sourceRequestsDuringReport"]==0 and report["unrestrictedCollectionAuthorized"] is False
          and report["realWorldActionAllowed"] is False and report["actualLedgerPostings"]==[],
@@ -139,7 +144,7 @@ def checkpoint(root, observed_at):
         need(timestamp(q["finishedAt"])<=observed,"Same-day future source receipt")
         scopes.append({k:q[k] for k in ("sourceId","journalHead","attemptId","status","observationsAdmitted","availableByDate")})
     scopes.sort(key=lambda q:q["sourceId"])
-    later=[x for x in report["laterResearchRestrictions"] if x["observedOn"]<=cutoff]
+    later=council_grade_checkpoint.restrictions_at(report["laterResearchRestrictions"],observed_at)
     source_status={"scopes":scopes,"legacyRestrictionURLCount":report["inventory"]["retainedRestrictionURLCount"],
                    "laterResearchRestrictionCount":len(later),"laterResearchRestrictionsIdentity":digest(later)}
     return {"snapshotId":wrapper["id"],"agendaId":a["id"],
