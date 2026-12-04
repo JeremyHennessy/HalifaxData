@@ -35,3 +35,6 @@
 /* Mobile comparison shortcuts preserve both complete groups and the shared route. */
 .command-jump{display:none}.command-group>h3[tabindex="-1"]:focus{outline:3px solid var(--focus);outline-offset:3px;scroll-margin-top:1rem}
 @media(max-width:700px){.command-jump{display:inline-block;margin:0 0 .65rem;min-height:44px;max-width:100%}}
+
+/* Mill Cove funding comparisons must expose the amounts alongside their labels on phones. Keep native table semantics. */
+@media(max-width:700px){#mill-cove-funding .table-wrap table{min-width:0;table-layout:fixed;font-size:.75rem}#mill-cove-funding .table-wrap th,#mill-cove-funding .table-wrap td{padding:.45rem .3rem;overflow-wrap:anywhere}}
