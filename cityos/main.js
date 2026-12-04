@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -709,6 +709,8 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    if(actualServices.developmentValues)development.append(...developmentValueNodes(actualServices.developmentValues));else development.append(note('Reported development values unavailable at selected cutoff.'));
    const prices=el('div');prices.id='department-price-indices';prices.append(el('h3','Reported consumer and new housing prices'));real.append(prices);
    if(actualServices.priceIndices)prices.append(...priceIndexNodes(actualServices.priceIndices));else prices.append(note('Reported price indices unavailable at selected cutoff.'));
+   const market=el('div');market.id='department-market-stock';market.append(el('h3','Business activity, new condo prices and housing stock'));real.append(market);
+   try{const r=await loadMarketStockContext(context(ctx));if(active(ctx))market.append(...marketStockNodes(r));}catch{if(active(ctx))market.append(note('Reported market and stock context unavailable or verification failed.'));}
   }
   if(['planning','works','mobility','water'].includes(id)){
    const project=el('div');project.id='department-development-pipeline';project.append(el('h3','Reported Highway 102 development pipeline'));real.append(project);
@@ -1074,6 +1076,7 @@ function askHalifax(ctx){
   ['building-permits','What recent building permit values were reported for Halifax CMA?'],
   ['development-values','What building permit sector values and construction investment were reported in September 2026?'],
   ['price-indices','How did reported consumer prices and new housing prices change in October 2026?'],
+  ['market-stock','What do reported business growth, condo prices and housing stock tell us?'],
   ['finance','What do we know about municipal finances?'],
   ['transit-finance','What historical revenue and costs did Halifax Transit report?'],
   ['water-closeouts','What historical project costs did Halifax Water report?'],
@@ -1129,6 +1132,8 @@ function askHalifax(ctx){
     const r=await loadEvidence('transit-finance',context(ctx));title='Historical transit financial context';nodes.push(...transitFinancialNodes(r),link('Inspect Mobility department','services?department=mobility'),el('span',' · '),link('Inspect Treasury','money'));
    }else if(topic==='water-closeouts'){
     const r=await loadEvidence('water-projects',context(ctx));title='Historical Halifax Water project closeouts';nodes.push(...waterCloseoutNodes(r),link('Inspect Utility coordination department','services?department=water'),el('span',' · '),link('Inspect project delivery','delivery'));
+   }else if(topic==='market-stock'){
+    title='Reported business, condo and housing stock context';nodes.push(...marketStockNodes(await loadMarketStockContext(context(ctx))),link('Inspect Planning department','services?department=planning'),link('Inspect Economic Development department','services?department=economy'));
    }else if(topic==='price-indices'){
     const r=await loadPriceIndexContext(context(ctx));title='Reported consumer and new housing prices';nodes.push(...priceIndexNodes(r),link('Inspect Planning department','services?department=planning'),link('Inspect Economic Development department','services?department=economy'));
    }else if(topic==='development-values'){
@@ -1472,3 +1477,14 @@ $('cutoff').addEventListener('change',render);
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('workspace').focus();});
 window.addEventListener('hashchange',()=>{render();$('workspace').focus();window.scrollTo(0,0);});
 render();
+
+function marketStockNodes(r){
+ if(!r)return [note('Reported market and housing stock evidence unavailable at selected cutoff.')];
+ const d=r.record,labels={'business-cma-year':'Active businesses','business-ns-year':'Active businesses','business-canada-year':'Active businesses','business-ns-count':'Active business count','business-ns-month':'Active businesses','condo-halifax-year':'New condo selling-price index','condo-halifax-2017':'New condo selling-price index','stock-ns-count':'Housing stock','stock-ns-quarter':'Housing stock','stock-ns-year':'Housing stock','stock-ns-per1000':'Housing stock per 1,000 residents'};
+ const format=f=>f.unit==='hundredths_percent'?(f.value>0?'+':'')+(f.value/100).toFixed(2)+'%':f.unit==='tenths_units_per_1000_residents'?(f.value/10).toFixed(1):num(f.value);
+ const groups=[['business','Business activity · August 2026'],['condo','New condominium prices · Q3 2026'],['stock','Provincial housing stock · Q3 2026']];
+ const nodes=[tag('Dated reported statistics, not current HRM conditions','historical'),el('p','These three series measure different things and cover different geographies. They cannot be combined to estimate current municipal tax revenue or housing availability.')];
+ for(const [id,title] of groups){const s=d.sources.find(x=>x.id===id);nodes.push(el('h4',title),table(['Measure','Reported geography','Compared with','Reported value'],d.facts.filter(f=>f.sourceId===id).map(f=>[labels[f.id],f.geography,f.comparisonPeriod??'Level in reference period',format(f)])),el('p','Published '+s.publishedOn+' · Statistics Canada table '+s.tables.join(', ')),disclose('Exact source and statistical scope',s));}
+ const detail=el('details');detail.append(el('summary','How to use this evidence'),...d.limitations.map(s=>el('p',s)),el('p','Before making budget or housing decisions, qualify current HRM assessment, tax, vacancy, completions, affordability and household data. No intervention benefit or current municipal amount is inferred.'),el('p',d.attribution),disclose('Evidence identity',{sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,projectionId:r.projectionId,knownOn:r.availableByDate}));nodes.push(detail);
+ return nodes;
+}

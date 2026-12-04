@@ -128,6 +128,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        market=c["marketStockContext"]
+        self.assertEqual(market["availableByDate"],"2026-12-04")
+        self.assertEqual(market["sourceGitBlob"],"06a9ede4ba4ad5f272858249a8c35628c600987c")
+        self.assertEqual([x["value"] for x in market["record"]["facts"]],[260,190,33,21522,37,-10,2070,506844,32,140,4593])
+        self.assertFalse(market["modelAdmissionAllowed"])
+        self.assertIsNone(market["record"]["currentHrmHousingStock"])
         prices=c["priceIndexContext"]["record"]["proposal"]
         self.assertEqual([x["changeTenthsPercent"] for x in prices["facts"]],[58,59,31,5,4,2,-2,14])
         self.assertIsNone(prices["currentRent"])
