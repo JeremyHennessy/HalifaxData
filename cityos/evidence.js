@@ -1173,3 +1173,40 @@ export async function loadNovemberLabourRelease(opts){
  check(d.schemaVersion==='november-labour-release-v1'&&d.classification==='reported_cma_survey_release_not_current_municipal_conditions'&&d.knownOn===r.availableByDate&&d.geography==='Halifax, Nova Scotia CMA as reported'&&d.averagingMonths===3&&d.seasonalAdjustment==='seasonally_adjusted'&&d.referenceMonth==='2026-11'&&d.comparisonMonth==='2026-10'&&d.source.underlyingTable==='14-10-0459-02'&&d.source.standardErrorMeaning==='average_standard_error_of_change_between_consecutive_months'&&["originalSourceBytesRetained","sourceContentPublicationAllowed","bulkCollectionAuthorized","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted","municipalCrosswalkVerified","heldWdsEndpointRetried","heldHistoricalCsvRetried","statisticalSignificanceEstablished"].every(k=>d[k]===false)&&["currentHrmEmployment","currentHrmUnemploymentRate","currentOfficialPopulation","currentMunicipalRevenue","causalPolicyEffect"].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0&&JSON.stringify(d.facts.map(x=>keys.map(k=>x[k])))===JSON.stringify(expected),'November labour scope or facts mismatch');
  return r;
 }
+
+// Prospective, same-service gross lifecycle cost arithmetic in one real CAD price basis.
+export function capitalLifecycleOptions({scope,baseYear,discountBp,assumeEqualService,options}){
+ const ids=['maintain','renew','new_capacity'],horizons=[1,5,10,25];
+ const amount=x=>Number.isSafeInteger(x)&&x>=0&&x<=99999999999;
+ check(typeof scope==='string'&&scope.trim().length>0&&scope.trim().length<=120&&Number.isSafeInteger(baseYear)&&baseYear>=2000&&baseYear<=2100,'Enter one common service scope and price base year');
+ check(assumeEqualService===true,'Explicit comparable-service assumption required for cost comparison');
+ check(Number.isSafeInteger(discountBp)&&discountBp>=0&&discountBp<=2000,'Real discount rate must be 0 to 20 percent');
+ check(Array.isArray(options)&&options.length===3&&options.every((o,i)=>o?.id===ids[i]),'Exactly three named prospective alternatives required');
+ const normalized=options.map(o=>{
+  const {id,initialCapitalCents,contingencyCents,annualOperatingCents,renewalCents,renewalIntervalYears}=o;
+  check([initialCapitalCents,contingencyCents,annualOperatingCents,renewalCents].every(amount)&&Number.isSafeInteger(renewalIntervalYears)&&renewalIntervalYears>=0&&renewalIntervalYears<=25,'Explicit bounded CAD costs and renewal interval 0–25 years required');
+  check((renewalCents===0)===(renewalIntervalYears===0),'Enter both renewal amount and interval, or both zero');
+  return {id,initialCapitalCents,contingencyCents,annualOperatingCents,renewalCents,renewalIntervalYears};
+ });
+ const pv=(c,t)=>{
+  const numerator=BigInt(c)*10000n**BigInt(t),denominator=BigInt(10000+discountBp)**BigInt(t);
+  return Number((2n*numerator+denominator)/(2n*denominator));
+ };
+ const results=horizons.map(horizonYears=>{
+  const cases=normalized.map(o=>{
+   const initial=o.initialCapitalCents+o.contingencyCents;
+   let discountedOperating=0,discountedRenewals=0;const renewalYears=[];
+   for(let year=1;year<=horizonYears;year++){
+    discountedOperating+=pv(o.annualOperatingCents,year);
+    // Renewal at the end of year k enables service in year k+1.
+    if(o.renewalIntervalYears&&year<horizonYears&&year%o.renewalIntervalYears===0){
+     renewalYears.push(year);discountedRenewals+=pv(o.renewalCents,year);
+    }
+   }
+   const operating=o.annualOperatingCents*horizonYears,renewals=o.renewalCents*renewalYears.length;
+   return {id:o.id,initialCents:initial,undiscountedOperatingCents:operating,undiscountedRenewalCents:renewals,discountedOperatingCents:discountedOperating,discountedRenewalCents:discountedRenewals,undiscountedTotalCents:initial+operating+renewals,presentCostCents:initial+discountedOperating+discountedRenewals,renewalYears};
+  });
+  return {horizonYears,options:cases.map(o=>({...o,presentCostDifferenceVsMaintainCents:o.presentCostCents-cases[0].presentCostCents}))};
+ });
+ return {schemaVersion:'conditional-capital-lifecycle-options-v1',classification:'assumed_equal_service_gross_cost_comparison_not_project_estimate_or_decision',scope:scope.trim(),baseYear,currency:'CAD',priceBasis:'constant_real_base_year_dollars',discountBp,assumeEqualService:true,serviceEquivalenceVerified:false,options:normalized,results,actualProjectCostVerified:false,modelAdmissionAllowed:false,actualLedgerPostings:[],simulatedDecisionAdopted:false,realWorldActionAllowed:false,assumptions:['Prospective incremental capital and contingency at year zero; no sunk costs.','Constant real operating costs paid at each year end. Renewal costs paid at the end of each interval only if another service year remains.','Each discounted operating or renewal cash flow is rounded half-up to cents before summation.','No residual value, inflation uplift, financing, grants, taxes beyond entered amounts, demand or benefit differences modeled.','Equal service is a user assumption, not verified; lower cost does not imply higher public value or affordability.']};
+}

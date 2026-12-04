@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -1066,6 +1066,7 @@ async function treasury(ctx,params){
  root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
  root.append(scopePanel(transitDraftBudgetPanel(ctx),'real'));
  root.append(scopePanel(constructionPricePanel(ctx),'real'));
+ root.append(scopePanel(capitalLifecyclePanel(ctx),'real'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
@@ -1154,6 +1155,49 @@ function millCovePanel(ctx,compact=false){
  }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Mill Cove project context unavailable or verification failed. No figures inferred.';});
  return s;
 }
+function capitalLifecyclePanel(ctx){
+ const host=section('Capital options over time','Independent conditional cost comparison · no project selected');host.id='capital-lifecycle-options';
+ host.append(note('Compare maintaining current service, renewal and new capacity over 1, 5, 10 and 25 years. Enter prospective costs in the same base-year CAD. No actual project estimates are prefilled. Do not use this to rank options that deliver different services.'));
+ const form=el('form'),shared=el('div','','form-grid'),scope=input('capital-life-scope','text',''),year=input('capital-life-base-year','text',ctx.cutoff.slice(0,4)),discount=input('capital-life-discount','text','0');
+ scope.maxLength=120;scope.required=year.required=discount.required=true;year.inputMode='numeric';discount.inputMode='decimal';
+ shared.append(field('Common service or asset scope',scope),field('Price base year',year),field('Assumed real discount rate (%)',discount));
+ const equal=input('capital-life-equal','checkbox');equal.required=true;
+ form.append(shared,field('I assume comparable service for this cost-only exercise',equal));
+ const defs=[['maintain','Maintain current service'],['renew','Renew existing asset'],['new_capacity','New capacity']];
+ const specs=[['capital','Initial capital (CAD)'],['contingency','Initial contingency (CAD)'],['operating','Annual operations and maintenance (CAD)'],['renewal','Renewal cost each time (CAD)'],['interval','Renewal interval (years; zero if none)']];
+ const controls=defs.map(([id,label])=>{
+  const grid=el('div','','form-grid'),box=el('div'),fields={};
+  for(const [key,labelText] of specs){
+   const n=input('capital-life-'+id+'-'+key,'text','');n.required=true;n.inputMode=key==='interval'?'numeric':'decimal';fields[key]=n;grid.append(field(labelText,n));
+  }
+  box.append(el('h3',label),grid);form.append(box);return {id,fields};
+ });
+ const result=el('div');result.id='capital-lifecycle-result';let report=null;
+ const save=button('Export conditional lifecycle comparison',()=>{if(report)downloadDossier(report,'halifax-conditional-capital-lifecycle.json');});save.disabled=true;
+ const invalidate=()=>{report=null;result.replaceChildren();save.disabled=true;};
+ form.addEventListener('input',invalidate);form.addEventListener('change',invalidate);
+ const sample=button('Load illustrative assumptions',()=>{
+  scope.value='Illustrative equal-service asset options';discount.value='0';equal.checked=false;
+  const example=[['0','0','500000','2000000','10'],['2000000','0','200000','1000000','10'],['5000000','0','100000','1000000','15']];
+  controls.forEach((o,i)=>specs.forEach(([key],k)=>o.fields[key].value=example[i][k]));invalidate();
+ });
+ form.append(sample,el('button','Compare lifecycle costs','primary'));host.append(form,result,save);
+ form.addEventListener('submit',ev=>{
+  ev.preventDefault();invalidate();
+  try{
+   const whole=x=>{if(!/^(0|[1-9][0-9]{0,3})$/.test(x.value))throw Error('Enter a whole-number year or interval');return Number(x.value);};
+   const options=controls.map(({id,fields:f})=>({id,initialCapitalCents:cents(f.capital.value),contingencyCents:cents(f.contingency.value),annualOperatingCents:cents(f.operating.value),renewalCents:cents(f.renewal.value),renewalIntervalYears:whole(f.interval)}));
+   const q=capitalLifecycleOptions({scope:scope.value,baseYear:whole(year),discountBp:cents(discount.value),assumeEqualService:equal.checked,options});
+   const labels=Object.fromEntries(defs);report=q;
+   result.append(tag('Conditional arithmetic only','simulation'),el('p',q.scope+' · constant '+q.baseYear+' CAD · '+(q.discountBp/100).toFixed(2)+'% assumed real discount'),
+    table(['Horizon','Option','Undiscounted cost','Present cost','Present cost difference vs maintain'],q.results.flatMap(h=>h.options.map(o=>[h.horizonYears+' years',labels[o.id],money(o.undiscountedTotalCents),money(o.presentCostCents),money(o.presentCostDifferenceVsMaintainCents)]))),
+    el('h3','25-year cost components'),table(['Option','Upfront incl. contingency','Present operating cost','Present renewal cost','Renewal years'],q.results.at(-1).options.map(o=>[labels[o.id],money(o.initialCents),money(o.discountedOperatingCents),money(o.discountedRenewalCents),o.renewalYears.join(', ')||'None'])),
+    note('A negative difference means lower assumed cost, not a recommended option. Equal service is not verified. Renewal at an interval end is included only if another service year remains; no residual value, grants, financing or benefit differences are modeled. Test service capacity, access, safety, costs, funding and risks before commitment.'),disclose('Calculation assumptions and exact scope',q.assumptions));
+   save.disabled=false;
+  }catch(e){result.append(note(e.message));}
+ });
+ return host;
+}
 function constructionPricePanel(ctx){
  const s=section('Building construction cost pressure','Reported Q3 2026 contractor-price changes · historical comparison');s.id='construction-price-context';
  const st=status('Checking retained construction-price evidence…'),out=el('div');s.append(st,out);
@@ -1184,6 +1228,7 @@ async function delivery(ctx,params){
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(millCovePanel(ctx),'real'));
  root.append(scopePanel(constructionPricePanel(ctx),'real'));
+ root.append(scopePanel(capitalLifecyclePanel(ctx),'real'));
  root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
  root.append(scopePanel(municipalRoadAdvisoryPanel(ctx),'real'));
  root.append(scopePanel(developmentPipelinePanel(ctx),'real'));
