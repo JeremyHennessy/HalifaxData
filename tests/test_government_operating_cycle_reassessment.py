@@ -42,7 +42,7 @@ class OperatingCycleReassessment(unittest.TestCase):
         from government import evidence_checkpoint_public as archive
         from government import evidence_checkpoint_journal as journal
         rows=journal.inspect(archive.archive())
-        prior=rows[-1]["body"]
+        prior=rows[31]["body"]
         self.assertEqual(prior["sequence"],32)
         self.assertEqual(journal.checkpoint(state.ROOT,prior["observedAt"]),prior["checkpoint"])
         same=review.review(state.ROOT,prior["observedAt"])["body"]
@@ -59,3 +59,10 @@ class OperatingCycleReassessment(unittest.TestCase):
         self.assertEqual(p["sourceRequestsDuringReview"],0)
         self.assertEqual(p["observationsAdmittedDuringReview"],0)
         self.assertFalse(p["simulatedDecisionAdopted"])
+        latest=rows[32]["body"]
+        self.assertEqual(journal.checkpoint(state.ROOT,latest["observedAt"]),latest["checkpoint"])
+        post=review.review(state.ROOT,latest["observedAt"])["body"]
+        self.assertEqual(post["retainedCheckpoint"]["sequence"],33)
+        self.assertEqual(post["reviewDisposition"],"no_material_retained_change")
+        self.assertEqual(post["modelFacingContextDelta"],{"added":[],"removed":[],"changed":[]})
+        self.assertFalse(post["simulatedDecisionAdopted"])
