@@ -295,7 +295,7 @@ function provincialBudgetEngagementPanel(ctx){
 function engagementCalendarPanel(ctx){
  const s=section('Community engagement calendar','Dated municipal notices · not a live consultation feed');s.id='engagement-calendar';
  const st=status('Checking retained engagement notices…'),out=el('div');s.append(st,out);
- Promise.all([loadEngagementCalendar(context(ctx)),loadEngagementFollowup(context(ctx)).then(value=>({value,failed:false})).catch(()=>({value:null,failed:true}))]).then(([r,follow])=>{
+ Promise.all([loadEngagementCalendar(context(ctx)),loadEngagementFollowup(context(ctx)).then(value=>({value,failed:false})).catch(()=>({value:null,failed:true})),loadSchoolTravelResearch(context(ctx)).then(value=>({value,failed:false})).catch(()=>({value:null,failed:true}))]).then(([r,follow,school])=>{
   if(!active(ctx)||!s.isConnected)return;
   if(!r){st.textContent='Engagement calendar unavailable at selected cutoff.';return;}
   const d=r.record,extra=follow.value;
@@ -305,7 +305,8 @@ function engagementCalendarPanel(ctx){
   out.append(note('Public notice metadata only. Dates do not establish attendance, survey results, representative views, extensions or current availability. Confirm details with the publisher before participating.'));
   if(extra)out.append(note('Community outreach follow-up · Observed '+extra.availableByDate+' · announced dates and independent research questions, not live monitoring or adopted projects.'));
   if(follow.failed)out.append(note('Additional engagement notices unavailable or verification failed; no deadline inferred.'));
-  if(ctx.cutoff>='2026-12-04')out.append(link('Explore the school-travel engagement findings and response options','services?department=mobility'));
+  if(school.value)out.append(link('Explore the school-travel engagement findings and response options','services?department=mobility'));
+  if(school.failed)out.append(note('Separate school-travel engagement research unavailable or verification failed.'));
   const picker=select('engagement-calendar-filter',[['all','All notices'],['survey','Survey dates'],['open_house','Open houses'],['council_context','Council context'],['follow_up','Expected follow-up'],...(extra?[['past_event','Reported past events']]:[])]),rows=el('div');
   const kinds={survey:'Survey',open_house:'Open house',council_context:'Council context',follow_up:'Expected follow-up',past_event:'Reported past event'};
   const show=()=>{
@@ -315,7 +316,7 @@ function engagementCalendarPanel(ctx){
     const row=el('div','','entry'),left=el('div'),src=sources.find(x=>x.id===item.sourceId),a=el('a','View municipal notice');
     a.href=src.url;a.target='_blank';a.rel='noopener noreferrer';
     const dates=item.window??(item.startOn&&item.startOn!==item.endOn?item.startOn+' to '+item.endOn:item.endOn??'Date unknown');
-    append(left,el('strong',item.project+' · '+kinds[item.kind]),el('p',dates+(item.timeLocal?' · '+item.timeLocal+' local':'')),el('p',item.followupSupplement?engagementFollowupStatus(item,ctx.cutoff):engagementNoticeStatus(item,ctx.cutoff)),item.followupSupplement?el('p','Notice observed '+extra.availableByDate):null,item.venue?el('p',item.venue):null,el('p',item.followUp),a);
+    append(left,el('strong',item.project+' · '+kinds[item.kind]),el('p',dates+(item.timeLocal?' · '+item.timeLocal+' local':'')),el('p',item.id==='school-travel-webinar'&&school.value?'Historical notice; separate aggregate engagement report reviewed '+school.value.availableByDate:item.followupSupplement?engagementFollowupStatus(item,ctx.cutoff):engagementNoticeStatus(item,ctx.cutoff)),item.followupSupplement?el('p','Notice observed '+extra.availableByDate):null,item.venue?el('p',item.venue):null,el('p',item.followUp),a);
     return append(row,left,link('Open related department',item.route));
    }));
   };
