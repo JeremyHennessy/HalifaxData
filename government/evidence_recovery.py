@@ -9,7 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
-from government import source_admission, council_grade_checkpoint
+from government import source_admission
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "government/research/20261201"
@@ -189,6 +189,9 @@ def later_restrictions(doc):
     return rows
 
 def inspect(root=ROOT):
+    # The source transport modules import this reader during initialization.
+    # Resolve presentation-context verification only for an actual review.
+    from government import council_grade_checkpoint
     access, ah=read(root,"access-observations.json")
     profile, ph=read(root,"provincial-profile.json")
     pop, dh=read(root,"population.json")

@@ -32,3 +32,16 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
             c.verify_restrictions(state.ROOT,bad)
         with self.assertRaisesRegex(ValueError,"Missing or duplicate"):
             c.verify_restrictions(state.ROOT,rows[:-1])
+
+    def test_fresh_process_source_and_local_server_import_orders(self):
+        # Reproduce both cold-start paths that failed the original candidate.
+        # Import only: no source admission, collection, server or model execution.
+        import subprocess
+        import sys
+        for module in ("government.population_benchmark", "cityos.local_server",
+                       "government.statcan_journal", "government.evidence_recovery"):
+            with self.subTest(module=module):
+                result = subprocess.run(
+                    [sys.executable, "-c", "import " + module],
+                    cwd=state.ROOT, capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
