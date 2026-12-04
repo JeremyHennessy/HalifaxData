@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness,auditRemediationPlan} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -1698,14 +1698,58 @@ function municipalAnnualAuditNodes(r){
  if(b.schemaVersion!=='hrm-annual-audit-context-v1'||m.periodAsReported!=='2025-26'||m.recommendationDenominator!==null||m.statusObservationAsOf!==null||m.currentStatusVerified!==false||![m.resultPercent,m.targetPercent].every(x=>Number.isInteger(x)&&x>=0&&x<=100))throw Error('Annual audit measure scope mismatch');
  return [el('h3','Separate annual implementation measure'),el('p',m.periodAsReported+': '+num(m.resultPercent)+'% implemented after 18 months; reported target '+num(m.targetPercent)+'%.'),note('The denominator and exact status observation date were not reported. This is a different cohort from the October follow-up: no trend or combined completion rate is calculated.'),link('Inspect annual-report context',docPath('hrm-audit-context')),disclose('Exact annual measure provenance',{source:b.source,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limits:b.limits})];
 }
-async function municipalOversightNodes(ctx){
+
+function auditRemediationPanel(ctx,doc){
+ const host=el('div');host.id='audit-remediation-planner';
+ host.append(el('h3','Proposed audit verification work packages'),note('18 recommendations were reported incomplete in the October 2026 follow-up. Their status today is unknown. First reconfirm each item; this independent planning sequence is not an approved municipal work plan.'));
+ try{
+  const ids=doc.bundle.records.filter(x=>x.statusAsReported==='Incomplete').map(x=>x.id);
+  const all=auditRemediationPlan(doc,ctx.cutoff,ids),items=all.stages.flatMap(s=>s.items);
+  const form=el('form'),details=el('details'),grid=el('div','','form-grid'),result=el('div');result.id='audit-remediation-result';
+  details.append(el('summary','Choose historical recommendations to investigate'));
+  const choices=items.map(x=>{
+   const control=input('audit-plan-'+x.id,'checkbox');control.checked=false;
+   grid.append(field(x.auditTitle+' #'+x.sourceRecommendationNumber+' — '+x.proposedWork,control));return {id:x.id,control};
+  });
+  details.append(grid);
+  let report=null;const save=button('Export proposed verification plan',()=>{if(report&&active(ctx)&&host.isConnected)downloadDossier(report,'halifax-proposed-audit-verification.json');});save.disabled=true;
+  const invalidate=()=>{report=null;result.replaceChildren();save.disabled=true;};
+  form.addEventListener('change',invalidate);form.addEventListener('input',invalidate);
+  form.append(details,append(el('div','','toolbar'),button('Select all 18 historical items',()=>{for(const x of choices)x.control.checked=true;details.open=true;invalidate();}),button('Clear selection',()=>{for(const x of choices)x.control.checked=false;invalidate();})),el('button','Build proposed verification sequence','primary'));
+  form.addEventListener('submit',ev=>{
+   ev.preventDefault();invalidate();
+   try{
+    report=auditRemediationPlan(doc,ctx.cutoff,choices.filter(x=>x.control.checked).map(x=>x.id));
+    const rows=report.stages.flatMap(s=>s.items);
+    result.append(tag('Independent proposal only','simulation'),el('p',num(report.selectedIds.length)+' selected · '+num(report.prerequisiteIds.length)+' additional proposed prerequisites · '+num(rows.length)+' total historical items in the sequence.'),note('Current status, costs and staff effort are unknown. Stages express proposed dependency order only, not a severity ranking, timeline or allocation.'));
+    for(const s of report.stages){
+     result.append(el('h4','Sequence stage '+s.stage));
+     for(const x of s.items){
+      const row=el('div','','entry'),left=el('div'),a=el('a','Inspect original recommendation · PDF page '+x.sourcePdfPage);
+      a.href=report.source.sourceURL+'#page='+x.sourcePdfPage;a.rel='noopener noreferrer';a.target='_blank';
+      left.append(el('strong',x.auditTitle+' #'+x.sourceRecommendationNumber+' — '+x.proposedWork),el('p',x.sourceBusinessUnit+' · '+(x.explicitlySelected?'Selected':'Proposed prerequisite')),el('p',x.proposedVerificationEvidence),el('p','Historical status: '+x.sourceStatusAsReported+' · Current status: unknown'),a);
+      row.append(left);result.append(row);
+     }
+    }
+    result.append(disclose('Exact source identity, proposed dependencies and limitations',{source:report.source,stages:report.stages,limitations:report.limitations}));
+    save.disabled=false;
+   }catch(e){result.append(note(e.message));}
+  });
+  host.append(form,result,save);
+ }catch{host.append(note('Exact historical audit planning evidence unavailable. No work packages inferred.'));}
+ return host;
+}
+
+async function municipalOversightNodes(ctx,{includePlanning=false}={}){
  const [followup,annual]=await Promise.allSettled([loadEvidence('hrm-audits',context(ctx)),loadEvidence('hrm-audit-context',context(ctx))]);
  const safe=(r,fn,fallback)=>{try{return r.status==='fulfilled'?fn(r.value):[note(fallback)];}catch{return [note(fallback)];}};
- return [...safe(followup,municipalAuditFollowupNodes,'Historical municipal audit follow-up unavailable at selected cutoff. No completion inferred.'),...safe(annual,municipalAnnualAuditNodes,'Annual implementation measure unavailable at selected cutoff.')];
+ const nodes=[...safe(followup,municipalAuditFollowupNodes,'Historical municipal audit follow-up unavailable at selected cutoff. No completion inferred.'),...safe(annual,municipalAnnualAuditNodes,'Annual implementation measure unavailable at selected cutoff.')];
+ if(includePlanning&&ctx.cutoff>='2026-12-04'&&followup.status==='fulfilled')nodes.push(auditRemediationPanel(ctx,followup.value));
+ return nodes;
 }
 async function assurance(ctx){
  root.append(head('Assurance / evidence governance','Evidence and operational readiness','Trace what has been reviewed, what is unavailable, and why real operations remain blocked.'));
- const municipal=section('Municipal audit follow-up','Actual historical oversight, separate from experimental government audits');municipal.id='municipal-audit-followup';root.append(municipal);const oversight=await municipalOversightNodes(ctx);if(!active(ctx))return;municipal.append(...oversight);
+ const municipal=section('Municipal audit follow-up','Actual historical oversight, separate from experimental government audits');municipal.id='municipal-audit-followup';root.append(municipal);const oversight=await municipalOversightNodes(ctx,{includePlanning:true});if(!active(ctx))return;municipal.append(...oversight);
  const housing=section('Provincial housing procurement oversight','Historical provincial institutional audit, separate from HRM oversight');housing.id='provincial-housing-audit';root.append(housing);
  try{const r=await loadEvidence('housing-audit',context(ctx));if(!active(ctx))return;housing.append(...housingProcurementAuditNodes(r));}catch{if(!active(ctx))return;housing.append(note('Historical provincial housing audit unavailable at selected cutoff.'));}
  const s=section('Retained evidence register'),out=el('div'),st=status(CATALOG.length+' projection/receipt pairs in the exact baseline registry. Verification is available on demand.'),b=button('Verify all projection receipts',async()=>{b.disabled=true;out.replaceChildren();const rows=[];for(const e of CATALOG){if(!active(ctx))return;let v='Withheld at cutoff';if(available(e,ctx.cutoff)){try{await loadEvidence(e.id,context(ctx));v='Exact bytes and receipt binding checked';}catch{v='Unavailable or mismatch';}}rows.push([e.title,e.reviewedOn,v]);st.textContent='Checked '+rows.length+' of '+CATALOG.length+' projection entries';}if(active(ctx)){out.append(table(['Projection','Reviewed','Result'],rows));st.textContent=rows.filter(r=>r[2].startsWith('Exact')).length+' exact projection/receipt pairs checked. Tender shard coverage requires a separate archive scan.';b.disabled=false;}});s.append(b,st,out);root.append(s);

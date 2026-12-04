@@ -1272,3 +1272,185 @@ export function robieCostEffectiveness({baseYear,horizonYears,discountBp,assumeC
  });
  return {schemaVersion:'robie-conditional-cost-effectiveness-v1',classification:'assumed_discounted_incremental_inputs_not_observed_or_forecast',baseYear,horizonYears,discountBp,currency:'CAD',assumeComparableBasis:true,comparabilityVerified:false,inputsAlreadyDiscounted:true,results,preferredOption:null,empiricalModelValidated:false,actualProjectCostsVerified:false,modelAdmissionAllowed:false,simulatedPolicyAdopted:false,actualLedgerPostings:[],realWorldActionAllowed:false,limitations:['All entries are user assumptions already discounted on the same basis; the screen does not perform discounting or infer demand.','Negative person-minutes are adverse effects; no ratio when net time saving is zero or negative.','The ratio is signed incremental cost per net person-hour saved, rounded to the nearest cent; a negative ratio indicates assumed net cost savings.','No ranking, funding feasibility, safety, accessibility, displacement, heritage, equity, carbon or welfare monetization established.']};
 }
+
+
+// Original proposed verification actions; not copied recommendation text or official priorities.
+const AUDIT_REMEDIATION_TASKS=[
+ {
+  "id": "hrm-2024-diversity-inclusion-02",
+  "label": "Onboarding completion check",
+  "dependsOn": [],
+  "verificationEvidence": "Compare anonymized new-hire totals with documented training completion and exception follow-up."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-01",
+  "label": "Oversight accountability",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-03",
+   "hrm-2024-enterprise-risk-04"
+  ],
+  "verificationEvidence": "Review approved control assignments and sample evidence that assigned checks ran."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-02",
+  "label": "Governance review",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-01",
+   "hrm-2024-enterprise-risk-09"
+  ],
+  "verificationEvidence": "Compare a dated review schedule with the latest documented governance assessment."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-03",
+  "label": "Responsibility map",
+  "dependsOn": [],
+  "verificationEvidence": "Verify an approved responsibility matrix and acknowledgments at role level."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-04",
+  "label": "Framework version",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-03"
+  ],
+  "verificationEvidence": "Inspect a dated approval, change history and next review trigger."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-05",
+  "label": "Operating standards",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-03",
+   "hrm-2024-enterprise-risk-04"
+  ],
+  "verificationEvidence": "Check that approved procedures and guidance are accessible and internally consistent."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-06",
+  "label": "Risk intake",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-05"
+  ],
+  "verificationEvidence": "Sample de-identified risk records against documented intake criteria."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-07",
+  "label": "Control testing",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-06"
+  ],
+  "verificationEvidence": "Examine a restricted-to-authorized-review control test summary, exceptions and follow-up."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-09",
+  "label": "Monitoring evidence",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-01",
+   "hrm-2024-enterprise-risk-07"
+  ],
+  "verificationEvidence": "Inspect aggregate indicators, their definitions, reporting coverage and review evidence."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-13",
+  "label": "Training design",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-05"
+  ],
+  "verificationEvidence": "Review approved learning objectives and assessment criteria against role requirements."
+ },
+ {
+  "id": "hrm-2024-enterprise-risk-14",
+  "label": "Training coverage",
+  "dependsOn": [
+   "hrm-2024-enterprise-risk-13"
+  ],
+  "verificationEvidence": "Reconcile aggregate attendance, mandatory-role coverage and documented exceptions."
+ },
+ {
+  "id": "hrm-2024-business-continuity-01",
+  "label": "Corporate continuity plan",
+  "dependsOn": [
+   "hrm-2024-business-continuity-03",
+   "hrm-2024-business-continuity-04"
+  ],
+  "verificationEvidence": "Verify approval and review of a current plan without publishing sensitive service details."
+ },
+ {
+  "id": "hrm-2024-business-continuity-03",
+  "label": "Programme milestones",
+  "dependsOn": [],
+  "verificationEvidence": "Obtain an approved milestone register, accountable roles and resourcing assumptions."
+ },
+ {
+  "id": "hrm-2024-business-continuity-04",
+  "label": "Continuity standards",
+  "dependsOn": [
+   "hrm-2024-business-continuity-03"
+  ],
+  "verificationEvidence": "Inspect approved versioned procedures and their distribution records."
+ },
+ {
+  "id": "hrm-2024-business-continuity-05",
+  "label": "Staff readiness",
+  "dependsOn": [
+   "hrm-2024-business-continuity-04"
+  ],
+  "verificationEvidence": "Review aggregate training coverage and assessment results."
+ },
+ {
+  "id": "hrm-2024-business-continuity-06",
+  "label": "Council reporting",
+  "dependsOn": [
+   "hrm-2024-business-continuity-01",
+   "hrm-2024-business-continuity-03"
+  ],
+  "verificationEvidence": "Match scheduled reporting obligations with dated, publicly releasable progress summaries."
+ },
+ {
+  "id": "hrm-2024-business-continuity-07",
+  "label": "Exercise assurance",
+  "dependsOn": [
+   "hrm-2024-business-continuity-05",
+   "hrm-2024-business-continuity-10"
+  ],
+  "verificationEvidence": "Verify aggregate exercise coverage, remediation tracking and evidence of retesting."
+ },
+ {
+  "id": "hrm-2024-business-continuity-10",
+  "label": "Unit plan coverage",
+  "dependsOn": [
+   "hrm-2024-business-continuity-01",
+   "hrm-2024-business-continuity-04"
+  ],
+  "verificationEvidence": "Reconcile aggregate unit coverage with authorized evidence of plan reviews and exceptions."
+ }
+];
+export function auditRemediationPlan(doc,cutoff,selectedIds){
+ check(dateString(cutoff)&&cutoff>='2026-12-04','Audit planning research unavailable at selected cutoff');
+ check(doc?.entry?.id==='hrm-audits'&&doc.entry.artifactGitBlob==='b9fe4ea521fb06d9a403c6ed518f0ad04922e89a'&&doc.entry.receiptGitBlob==='7b53d14f8b88960c907444ff336d72f018c8db92'&&doc.artifactSha256==='f9171cfa466d09389976cb38172b735ea22488ac161db77463b726f1f7c893a4'&&doc.receipt?.status==='accepted'&&doc.receipt.evidenceId==='hrm-follow-up-independent-review-20261111'&&doc.receipt.bundleSha256===doc.artifactSha256&&/^[a-f0-9]{64}$/.test(doc.receiptSha256),'Exact reviewed audit evidence required');
+ const b=doc.bundle;
+ check(b?.schemaVersion==='hrm-audit-followup-status-v1'&&b.reportMonth==='2026-10'&&b.statusObservationAsOf===null&&b.assurance?.level==='limited assurance'&&Array.isArray(b.records)&&b.records.length===32&&Array.isArray(b.audits)&&b.audits.length===3&&new Set(b.records.map(x=>x.id)).size===32&&b.records.every(x=>['Completed','Incomplete'].includes(x.statusAsReported)&&x.currentStatusVerified===false),'Historical audit scope mismatch');
+ const recordMap=new Map(b.records.map(x=>[x.id,x]));
+ const audits=new Map(b.audits.map(x=>[x.id,x]));
+ check(audits.size===3&&b.records.every(x=>audits.has(x.auditId)),'Audit identity mismatch');
+ for(const a of b.audits){
+  const rows=b.records.filter(x=>x.auditId===a.id),complete=rows.filter(x=>x.statusAsReported==='Completed').map(x=>x.recommendationNumber).sort((x,y)=>x-y);
+  check(rows.length===a.reportedTotal&&new Set(rows.map(x=>x.recommendationNumber)).size===rows.length&&complete.length===a.reportedCompleted&&JSON.stringify(complete)===JSON.stringify(a.completedRecommendationNumbers),'Audit cohort mismatch');
+ }
+ const incomplete=b.records.filter(x=>x.statusAsReported==='Incomplete'),tasks=new Map(AUDIT_REMEDIATION_TASKS.map(x=>[x.id,x]));
+ check(incomplete.length===18&&b.reportedSummary.recommendations===32&&b.reportedSummary.completed===14&&tasks.size===18&&incomplete.every(x=>tasks.has(x.id))&&AUDIT_REMEDIATION_TASKS.every(x=>recordMap.get(x.id)?.statusAsReported==='Incomplete'&&x.dependsOn.every(id=>id!==x.id&&tasks.has(id))&&new Set(x.dependsOn).size===x.dependsOn.length),'Proposed package coverage must match the entire historical incomplete cohort');
+ check(Array.isArray(selectedIds)&&selectedIds.length>=1&&selectedIds.length<=18&&new Set(selectedIds).size===selectedIds.length&&selectedIds.every(id=>tasks.has(id)),'Select one or more distinct historical incomplete recommendations');
+ const chosen=new Set(selectedIds),closure=new Set(),visiting=new Set(),levels=new Map();
+ const visit=id=>{
+  if(levels.has(id))return levels.get(id);
+  check(!visiting.has(id),'Cyclic proposed dependencies');
+  visiting.add(id);
+  const t=tasks.get(id),level=1+Math.max(0,...t.dependsOn.map(visit));
+  visiting.delete(id);closure.add(id);levels.set(id,level);return level;
+ };
+ for(const id of selectedIds)visit(id);
+ const rows=AUDIT_REMEDIATION_TASKS.filter(x=>closure.has(x.id)).map(x=>{
+  const src=recordMap.get(x.id),audit=audits.get(src.auditId);
+  return {id:x.id,auditId:src.auditId,auditTitle:audit.auditTitle,sourceRecommendationNumber:src.recommendationNumber,sourcePdfPage:src.pdfPage,sourceStatusAsReported:src.statusAsReported,sourceBusinessUnit:audit.businessUnitAsReported,currentStatus:null,currentStatusVerified:false,proposedWork:x.label,proposedVerificationEvidence:x.verificationEvidence,proposedDependencies:[...x.dependsOn],sequenceStage:levels.get(x.id),explicitlySelected:chosen.has(x.id),estimatedStaffHours:null,estimatedCostCents:null,completionVerified:false};
+ });
+ const stages=[...new Set(rows.map(x=>x.sequenceStage))].sort((a,b)=>a-b).map(stage=>({stage,items:rows.filter(x=>x.sequenceStage===stage)}));
+ return {schemaVersion:'conditional-audit-remediation-plan-v1',classification:'independent_proposed_verification_sequence_not_current_backlog_or_approved_work',knownOn:'2026-12-04',cutoff,source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,reviewId:doc.receipt.evidenceId,reportMonth:b.reportMonth,statusObservationAsOf:null,assurance:b.assurance.level,sourceURL:b.sourceURL},historicalCohort:{recommendations:32,reportedCompleted:14,reportedIncomplete:18},selectedIds:rows.filter(x=>x.explicitlySelected).map(x=>x.id),prerequisiteIds:rows.filter(x=>!x.explicitlySelected).map(x=>x.id),stages,actualCurrentBacklogCount:null,totalEstimatedCostCents:null,totalEstimatedStaffHours:null,actualCompletionEstablished:false,sourceCollectionAuthorized:false,modelAdmissionAllowed:false,actualLedgerPostings:[],simulatedPolicyAdopted:false,realWorldActionAllowed:false,limitations:['First reconfirm whether each historical item still needs work. The source is a limited-assurance review, not a current compliance assessment.','Sequence stages are logical dependencies proposed by HalifaxData, not source requirements, priority scores, dates, durations or official commitments.','Completed historical rows are not assumed effective today. Cost, capacity, severity, legal obligations and actual completion require evidence.','Verification evidence is a proposal; do not publish personal records or sensitive operational details. No municipal action or expenditure authorized.']};
+}
