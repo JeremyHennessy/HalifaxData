@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -926,6 +926,48 @@ function historicalCapitalPanel(ctx,id,title,description,nodes){
  loadEvidence(sourceId,context(ctx)).then(r=>{if(active(ctx))out.replaceChildren(...nodes(r));}).catch(()=>{if(active(ctx))out.replaceChildren(note('Historical capital evidence unavailable at selected cutoff. No amount inferred.'));});
  return scopePanel(s,'real');
 }
+function serviceBenefitLedgerPanel(){
+ const host=el('div');host.id='service-benefit-ledger';
+ host.append(el('h3','Build a service-review benefit ledger'),note('Independent hypothetical portfolio. A reported potential financial impact is not cash. Enter only assumptions you can later check against funded budget lines, service baselines and implementation evidence. Avoided costs and staff hours do not close the cash gap.'));
+ const form=el('form'),target=input('benefit-target','text','12000000');target.inputMode='decimal';target.required=true;
+ form.append(field('Assumed recurring cash target (CAD)',target));
+ const list=el('div'),result=el('div'),controls=el('div');result.id='service-benefit-result';
+ const rows=[];let next=0,report=null;
+ const exportButton=button('Export hypothetical benefit ledger',()=>{if(report)downloadDossier(report,'halifax-hypothetical-benefit-ledger.json');});exportButton.disabled=true;
+ function invalidate(){report=null;result.replaceChildren();exportButton.disabled=true;}
+ const add=button('Add initiative',()=>makeRow());
+ function makeRow(){
+  if(rows.length>=10)return;
+  const n=++next,prefix='benefit-'+n+'-',box=el('div','','entry'),body=el('div'),grid=el('div','','form-grid');
+  const id=input(prefix+'id','text',''),scope=input(prefix+'scope','text',''),kind=select(prefix+'kind',[['cash_reduction','Cash expenditure reduction'],['incremental_revenue','Incremental revenue'],['avoided_cost','Avoided future cost'],['staff_capacity','Released staff capacity (hours)']]),amount=input(prefix+'amount','text','0'),recurring=input(prefix+'recurring','text','0'),implementation=input(prefix+'implementation','text','0'),realization=input(prefix+'realization','text','100');
+  for(const x of [id,scope,amount,recurring,implementation,realization])x.required=true;
+  id.maxLength=100;scope.maxLength=100;
+  for(const x of [amount,recurring,implementation,realization])x.inputMode='decimal';
+  const amountField=field('Assumed annual benefit (CAD)',amount),amountLabel=amountField.querySelector('label');
+  const refresh=()=>{amountLabel.textContent=kind.value==='staff_capacity'?'Assumed annual released hours (whole hours)':'Assumed annual benefit (CAD)';realization.disabled=kind.value==='staff_capacity'||kind.value==='avoided_cost';};
+  kind.addEventListener('change',()=>{amount.value='0';refresh();invalidate();});refresh();
+  grid.append(field('Initiative ID',id),field('Distinct budget line / benefit scope ID',scope),field('Benefit type',kind),amountField,field('Annual recurring cost (CAD)',recurring),field('One-time implementation cost (CAD)',implementation),field('First-year cash benefit realized (%)',realization));
+  const row={box,id,scope,kind,amount,recurring,implementation,realization};
+  const remove=button('Remove initiative '+n,()=>{if(rows.length<=1)return;rows.splice(rows.indexOf(row),1);box.remove();sync();invalidate();});
+  row.remove=remove;body.append(el('h4','Initiative '+n),grid,remove);box.append(body);list.append(box);rows.push(row);sync();invalidate();
+ }
+ function sync(){add.disabled=rows.length>=10;for(const r of rows)r.remove.disabled=rows.length<=1;}
+ form.append(list,controls);controls.append(add,el('button','Calculate benefit ledger','primary'));host.append(form,result,exportButton);
+ form.addEventListener('input',invalidate);
+ form.addEventListener('submit',ev=>{
+  ev.preventDefault();invalidate();
+  try{
+   const data=rows.map(r=>{const capacity=r.kind.value==='staff_capacity';const amount=r.amount.value;const hours=capacity&&/^(0|[1-9][0-9]{0,7})$/.test(amount)?Number(amount):capacity?NaN:0;
+    return {id:r.id.value,scope:r.scope.value,kind:r.kind.value,annualAmountCents:capacity?0:cents(amount),annualHours:hours,recurringCostCents:cents(r.recurring.value),implementationCostCents:cents(r.implementation.value),firstYearBenefitBp:r.realization.disabled?0:cents(r.realization.value)};
+   });
+   const v=serviceBenefitLedger(cents(target.value),data);report=v;
+   const gap=x=>x>=0?'Remaining assumed gap':'Above assumed target';
+   result.append(tag('Hypothetical arithmetic','simulation'),table(['Annual measure','Assumed value'],[['Gross expenditure reduction',money(v.annualCashReductionCents)],['Incremental revenue',money(v.annualRevenueCents)],['Avoided future cost (not cash)',money(v.annualAvoidedCostCents)],['Released staff capacity (not cash)',num(v.annualReleasedHours)+' hours'],['Recurring costs',money(v.annualRecurringCostCents)],['One-time implementation costs',money(v.oneTimeImplementationCostCents)],['Recurring net cash effect',money(v.conditionalRecurringNetCashCents)],['First-year net cash effect',money(v.conditionalFirstYearNetCashCents)],[gap(v.conditionalRecurringGapCents)+' (recurring)',money(Math.abs(v.conditionalRecurringGapCents))],[gap(v.conditionalFirstYearGapCents)+' (first year)',money(Math.abs(v.conditionalFirstYearGapCents))]]),el('h4','Initiative-level cash effects'),table(['Initiative / scope','Recurring net','First-year net'],v.rows.map(r=>[r.id+' / '+r.scope,money(r.conditionalRecurringNetCashCents),money(r.conditionalFirstYearNetCashCents)])),note('Not verified savings or an adopted budget. Costs are charged in full in year one; only cash benefits are phased. Unique identifiers do not prove non-overlap. Require actual budget-line reconciliation, independent evidence, service-level safeguards and measured outcomes before recognizing savings.'));
+   exportButton.disabled=false;
+  }catch(e){result.append(note(e.message));}
+ });
+ makeRow();return host;
+}
 function budgetDirectionPanel(ctx,compact=false){
  const s=section('2027/28 budget direction and options','Reported planning figures · independent conditional analysis');s.id='budget-direction-options';
  const st=status('Checking attributed budget direction…'),out=el('div');s.append(st,out);
@@ -945,6 +987,7 @@ function budgetDirectionPanel(ctx,compact=false){
   const inputs=Object.fromEntries(specs.map(([id,label,value])=>{const v=input('fiscal-'+id,'text',value);v.inputMode='decimal';v.required=true;grid.append(field(label+' (CAD)',v));return [id,v];}));
   const submit=el('button','Calculate conditional package','primary');form.append(grid,submit);out.append(form,result);
   form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{const v=fiscalOptions({targetCents:cents(inputs.target.value),recurringSavingsCents:cents(inputs.gross.value),recurringCostsCents:cents(inputs.cost.value),oneTimeSavingsCents:cents(inputs.once.value),implementationCostsCents:cents(inputs.implementation.value)});const label=x=>x>=0?'Remaining gap':'Above assumed target';result.append(tag('Conditional arithmetic','simulation'),table(['Measure','Assumed CAD'],[['Recurring net savings',money(v.recurringNetCents)],['First-year net savings',money(v.firstYearNetCents)],[label(v.recurringGapCents)+' (recurring)',money(Math.abs(v.recurringGapCents))],[label(v.firstYearGapCents)+' (first year)',money(Math.abs(v.firstYearGapCents))]]),note('No new policy, verified savings, budget balance or individual tax rate inferred. Negative net savings represent additional cost.'));}catch(e){result.append(note(e.message));}});
+  out.append(serviceBenefitLedgerPanel());
  }).catch(()=>{if(active(ctx))st.textContent='Budget direction unavailable or verification failed. No figures inferred.';});
  const calendar=el('div');calendar.id='budget-calendar-context';s.append(calendar);
  loadBudgetCalendarContext(context(ctx)).then(r=>{

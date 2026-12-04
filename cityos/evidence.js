@@ -1115,3 +1115,34 @@ export function municipalRoadAdvisoryStatus(n,cutoff){
  check(n.endBasis==='approximate_horizon'&&n.endOn===null&&(n.startOn===null||dateString(n.startOn)),'Approximate horizon cannot establish exact end');
  return 'Approximate reported horizon; current closure and completion unverified';
 }
+
+// Conditional service-review portfolio. Amounts are explicit assumptions, never recognized actual savings.
+export function serviceBenefitLedger(targetCents,initiatives){
+ const bounded=x=>Number.isSafeInteger(x)&&x>=0&&x<=99999999999;
+ const key=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=100?x.trim().replace(/\s+/g,' ').toLowerCase():null;
+ const kinds=['cash_reduction','incremental_revenue','avoided_cost','staff_capacity'];
+ check(bounded(targetCents)&&Array.isArray(initiatives)&&initiatives.length>=1&&initiatives.length<=10,'Assumed target and 1–10 initiatives required');
+ const ids=new Set(),scopes=new Set();
+ const result={annualCashReductionCents:0,annualRevenueCents:0,annualAvoidedCostCents:0,annualReleasedHours:0,annualRecurringCostCents:0,oneTimeImplementationCostCents:0,firstYearCashReductionCents:0,firstYearRevenueCents:0};
+ const rows=[];
+ for(const r of initiatives){
+  check(r&&typeof r==='object'&&!Array.isArray(r),'Valid initiative required');
+  const id=key(r.id),scope=key(r.scope);
+  check(id&&scope&&!ids.has(id)&&!scopes.has(scope),'Unique initiative and budget line / scope required; overlapping scope must be consolidated');
+  check(kinds.includes(r.kind)&&bounded(r.annualAmountCents)&&Number.isSafeInteger(r.annualHours)&&r.annualHours>=0&&r.annualHours<=10000000&&bounded(r.recurringCostCents)&&bounded(r.implementationCostCents)&&Number.isSafeInteger(r.firstYearBenefitBp)&&r.firstYearBenefitBp>=0&&r.firstYearBenefitBp<=10000,'Bounded nonnegative assumptions required; first-year benefit 0–100%');
+  check(r.kind==='staff_capacity'?r.annualAmountCents===0:r.annualHours===0,'Staff hours and CAD benefit are distinct units');
+  ids.add(id);scopes.add(scope);
+  const first=Math.floor((r.annualAmountCents*r.firstYearBenefitBp+5000)/10000);
+  const gross=r.kind==='cash_reduction'||r.kind==='incremental_revenue'?r.annualAmountCents:0;
+  const firstCash=gross?first:0;
+  if(r.kind==='cash_reduction'){result.annualCashReductionCents+=gross;result.firstYearCashReductionCents+=firstCash;}
+  if(r.kind==='incremental_revenue'){result.annualRevenueCents+=gross;result.firstYearRevenueCents+=firstCash;}
+  if(r.kind==='avoided_cost')result.annualAvoidedCostCents+=r.annualAmountCents;
+  if(r.kind==='staff_capacity')result.annualReleasedHours+=r.annualHours;
+  result.annualRecurringCostCents+=r.recurringCostCents;result.oneTimeImplementationCostCents+=r.implementationCostCents;
+  rows.push({id:r.id.trim(),scope:r.scope.trim(),kind:r.kind,annualAmountCents:r.annualAmountCents,annualHours:r.annualHours,recurringCostCents:r.recurringCostCents,implementationCostCents:r.implementationCostCents,firstYearBenefitBp:r.firstYearBenefitBp,conditionalRecurringNetCashCents:gross-r.recurringCostCents,conditionalFirstYearNetCashCents:firstCash-r.recurringCostCents-r.implementationCostCents});
+ }
+ const recurring=result.annualCashReductionCents+result.annualRevenueCents-result.annualRecurringCostCents;
+ const first=result.firstYearCashReductionCents+result.firstYearRevenueCents-result.annualRecurringCostCents-result.oneTimeImplementationCostCents;
+ return {schemaVersion:'conditional-service-benefit-ledger-v1',classification:'user_assumptions_not_verified_savings_or_adopted_budget',targetCents,...result,conditionalRecurringNetCashCents:recurring,conditionalFirstYearNetCashCents:first,conditionalRecurringGapCents:targetCents-recurring,conditionalFirstYearGapCents:targetCents-first,rows,actualLedgerPostings:[],verifiedSavingsCents:null,nonOverlapVerified:false,adopted:false,realWorldActionAllowed:false,assumptions:['Cash reductions and incremental revenue are the only assumed cash offsets.','Avoided cost and staff hours are tracked separately and never counted toward the cash target.','All recurring and implementation costs are charged in full in year one; first-year realization applies only to assumed cash benefits.','Unique entered identifiers do not prove the underlying initiatives are independent.','No source admission, actual budget, verified savings, policy adoption or external action.']};
+}
