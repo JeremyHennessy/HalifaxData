@@ -1,18 +1,28 @@
-# HalifaxData
+# HalifaxData — independent municipal intelligence and experimental government
 
-A new, independent public watchdog for Halifax and Nova Scotia.
+HalifaxData is an independent research and decision-support institution for Halifax Regional Municipality, Nova Scotia, not an official municipal service. Its purpose is to help residents and municipal decision-makers understand the city, assess alternatives and test whether proposed policies can improve measurable outcomes. The original watchdog and fiscal accountability work remains an essential evidence foundation.
 
-**Investigate first. Explain clearly. Prove what can be proven. Show what remains unanswered.**
-
-This repository starts from an empty history. Its application, evidence contracts and interface are written anew. It is separate from HalifaxSourced.
+**Public application:** [Municipal workbench](https://jeremyhennessy.github.io/HalifaxData/cityos/) · [Original evidence archive](https://jeremyhennessy.github.io/HalifaxData/)
 
 ## Mission
 
-Trace public revenue, budget requests, approvals, government decisions, contracts, vendors, amendments, disclosed payments, delivery and outcomes. Identify reproducible accountability questions without treating anomalies as proof of misconduct.
+Maintain a trustworthy, dated picture of real Halifax; integrate permitted municipal finances, services, infrastructure, planning, transport, community engagement and Council decisions; then operate a persistent, explicitly hypothetical municipal government with transparent choices, budgets, delivery, evaluation and independent assurance.
 
-The implementation is intentionally bounded: a transparent 139-reference source register, 29 source-linked fiscal facts, a neutral budget comparison, 33,670 reviewed tender observations, a 71-label supplier subset, 555 historical municipal operating records, and a reviewed unresolved reporting question. Later bounded collections add historical audit follow-up, captured budget tables, federal transfer program traces, exact government-decision links, institutional statements, supplemental authorizations, a cash/accrual explanation and a separate historical municipal capital-assets table. These are different record types—not a complete financial ledger or 139 working integrations. The source register derives collection scope, count units, review dates and refresh limits from matching accepted receipts.
+- **Real Halifax:** attributable observations, official decisions, reported context and explicit unknowns. Budget, authorization, award, payment and delivered outcome are different stages.
+- **AI Halifax:** simulated decisions and state transitions under published authority, resource and model assumptions. No real authority, public spending or binding actions.
+- **Compare:** meaningful like-for-like comparisons only; otherwise explain incompatible scopes and missing evidence. No claim of superior government without validated results.
 
-Each collection has an exact-byte independent review receipt and explicit limitations. Application tests, hosted browser checks and live asset verification are separate gates; a local implementation is not a claim of deployed functionality.
+The intended public outputs are a concise current intelligence briefing, source-linked council decision briefs, balanced costed alternatives, validated mobility and capital studies, community issue-to-response records, and independently reproducible implementation and reassessment. These are objectives, not assertions of completed features, municipal endorsement or continuous operations.
+
+## Start here
+
+- [Agent operating instructions](AGENTS.md)
+- [Current execution guide](docs/NEXT_EXECUTION_GUIDE.md) — workstreams W01–W10, resident journeys and exact continuation checkpoints.
+- [Council-grade execution supplement](docs/COUNCIL_GRADE_EXECUTION_GUIDE.md) — C0–C7, decision-readiness and evidence requirements.
+- [Living master requirements register](docs/MASTER_EXECUTION_MANDATE.md) — dated acceptance evidence and outstanding work.
+- [Controlling owner mandate](docs/PRODUCT-TRANSFORMATION-MANDATE-2026-12-02.md)
+
+Current repository, candidate, production and source states may differ; read the living register and verify actual release receipts. The implementation notes below describe retained historical capabilities and their original limits. They are not a current completeness inventory or a claim that collection is active.
 
 ## Evidence principles
 
@@ -36,9 +46,9 @@ The public application uses native JavaScript modules and CSS. The offline publi
 
 Original raw captures and private investigations must remain outside this repository. CI must pass before deployment. A local build is not a verified live release.
 
-## Long-term scope
+## Retained original watchdog scope (historical roadmap)
 
-Investigation and case review; financial reconciliation; procurement and vendor evidence; government decisions; all 16 Halifax districts with valid-time representation; provincial healthcare and public-service investigations. Validated policy simulations come later, after the investigative foundation.
+Investigation and case review; financial reconciliation; procurement and vendor evidence; government decisions; district representation; provincial healthcare and public-service investigations. These remain valuable evidence capabilities within the expanded municipal-government mandate. Current experimental government coverage and qualification are recorded in the living execution guide, not inferred from this historical roadmap.
 
 ## Exact-reference coverage and procurement context
 
