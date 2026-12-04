@@ -47,8 +47,9 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),29)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),48)
+        self.assertEqual(len(report["laterResearchRestrictions"]),30)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),49)
+        self.assertIn("https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/bayersroad",report["allResearchRestrictionURLs"])
         self.assertIn("https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3933",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifaxwater.ca/notice/traffic-advisory-kempt-road-2",report["allResearchRestrictionURLs"])
