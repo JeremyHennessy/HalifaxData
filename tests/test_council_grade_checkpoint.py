@@ -34,9 +34,11 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T11:34:46.733441+00:00"),rows[:-3])
         self.assertEqual(c.restrictions_at(rows,c.MILL_COVE_NOT_BEFORE),rows[:-2])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:14.999999+00:00"),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,c.COUNCIL_DOCKET_NOT_BEFORE),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:21:16.999999+00:00"),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,c.UTILITY_NOTICE_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:15+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:21:17+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:21:23.564706+00:00"),rows[:-2])
+        self.assertEqual(c.COUNCIL_DOCKET_NOT_BEFORE,c.UTILITY_NOTICE_NOT_BEFORE)
+        self.assertEqual(c.restrictions_at(rows,c.COUNCIL_DOCKET_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8):
             bad=copy.deepcopy(rows)
@@ -86,21 +88,21 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
 
-    def test_docket_registration_changes_only_source_status(self):
+    def test_pending_holds_preserve_original_operation_38(self):
+        # Original journal c918dcc9cb8f42c112ab1c59df138682bd17b59f, receipt #38
+        # dd8015c0778b4a10f12f15586e90250aa9894259b0b453dbee0665aa18a13f49
         from government import evidence_checkpoint_journal as journal
-        prior=journal.checkpoint(state.ROOT,"2026-12-04T14:12:14.999999+00:00")
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T15:21:23.564706+00:00")
         after=journal.checkpoint(state.ROOT,c.COUNCIL_DOCKET_NOT_BEFORE)
         self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],25)
-        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],26)
-        self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
-        self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
-        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
-
-    def test_utility_notice_registration_changes_only_source_status(self):
-        from government import evidence_checkpoint_journal as journal
-        prior=journal.checkpoint(state.ROOT,"2026-12-04T14:21:16.999999+00:00")
-        after=journal.checkpoint(state.ROOT,c.UTILITY_NOTICE_NOT_BEFORE)
-        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],26)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionsIdentity"],"001fc85f743dbd5ca88c987aa2777ce6829b2c0fa0b2a783616597c0d04242e4")
+        self.assertEqual(prior["sourceStatusIdentity"],"008aaab592615b0bfc6fe41b0fae743401bbefb4f1bd22b4f09f16da6875b291")
+        self.assertEqual(prior["snapshotId"],"b3d70e4da4257b571e4757d095848797fa908993c32b220f862be56a5092575e")
+        self.assertEqual(prior["agendaId"],"20cc4cb194ea8bb6a572ce8c030761da3ef2c18465f80d8ceff3c1b5c6aa86db")
+        self.assertEqual(prior["evidenceIdentity"],"9e5b68a5a396e2b99e3a36fd850c6a30dcfae13db1d655d194024ee665332d36")
+        self.assertEqual(prior["agendaIdentity"],"58202aacc7952ab6ad304a32257452a202bd8b2f91b3717f9526f8b5f98ec1c6")
+        self.assertEqual(prior["evidenceComponentCount"],799)
+        self.assertEqual(prior["agendaComponentCount"],17)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],27)
         self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])

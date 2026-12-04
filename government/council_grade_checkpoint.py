@@ -33,11 +33,12 @@ TRANSIT_DRAFT_HOLD = "hrm-transit-draft-2026-27-page-render"
 # Preserve the last actual operation (#35); this is a contract boundary, not an access timestamp.
 MILL_COVE_NOT_BEFORE = "2026-12-04T11:34:46.733442+00:00"
 MILL_COVE_HOLD = "hrm-mill-cove-project-update-render"
-# Review invocation lower bound, not a claimed exact source-access timestamp.
-COUNCIL_DOCKET_NOT_BEFORE = "2026-12-04T14:12:15+00:00"
+# Both pending holds enter the same checkpoint contract after actual receipt #38.
+# This is a conservative lower bound, not an access timestamp or deployment claim.
+COUNCIL_DOCKET_NOT_BEFORE = "2026-12-04T15:21:23.564707+00:00"
 COUNCIL_DOCKET_HOLD = "civic-lens-dec1-english-index-render"
-# Review invocation lower bound, not an exact source-access timestamp.
-UTILITY_NOTICE_NOT_BEFORE = "2026-12-04T14:21:17+00:00"
+# Preserve original operations made before the pending holds were registered.
+UTILITY_NOTICE_NOT_BEFORE = "2026-12-04T15:21:23.564707+00:00"
 UTILITY_NOTICE_HOLD = "halifax-water-kempt-dec3-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
