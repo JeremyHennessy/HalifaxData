@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify retained source and receipt preflight
+        run: python3 -m government.release_preflight
       - name: Verify autonomous simulation and durable receipt contracts
         run: |
           python3 -m unittest discover -s tests -p 'test_government_autonomous_simulation.py'

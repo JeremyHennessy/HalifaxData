@@ -16,18 +16,17 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  verify:
-    # Playwright 1.56.1 supports 24.04; do not drift with ubuntu-latest.
+  test:
+    # Separate the cumulative 35-minute budget after observed cancellation
+    # in 47373166702. No full regression or downstream gate is omitted.
     runs-on: ubuntu-24.04
-    # Full immutable-history replay and all resident suites run in this job.
-    # Main run 47185215482 exhausted the 25-minute aggregate job budget:
-    # 1084s automated tests plus approximately 600s resident journeys in
-    # adjacent successful candidates, and setup/build/retention/upload.
-    # Bound aggregate runner time to 35 minutes; individual browser, source,
-    # model, artifact and hosted verification requirements are unchanged.
     timeout-minutes: 35
+    outputs:
+      tested_sha: ${{ steps.tested.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - name: Enforce explicitly requested deployment identity
         if: github.event_name == 'workflow_dispatch' && inputs.expected_commit != ''
         env:
@@ -40,9 +39,47 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify exact checkout and retained evidence preflight
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m government.release_preflight
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: node --check app/main.js
+      - name: Record exact successful test checkout
+        id: tested
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: test
+    # The browser/build stage is still required, on the same tested commit.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Enforce explicitly requested deployment identity
+        if: github.event_name == 'workflow_dispatch' && inputs.expected_commit != ''
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: test "$GITHUB_REF" = refs/heads/main && test "$GITHUB_SHA" = "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require the exact successful full-test checkout
+        env:
+          TESTED_SHA: ${{ needs.test.outputs.tested_sha }}
+        run: |
+          test -n "$TESTED_SHA"
+          test "$TESTED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$TESTED_SHA"
+      - run: npm ci --ignore-scripts
       - name: Retain prior verified code-only bundles
         run: python3 scripts/retain_code.py
       - run: npm run build
