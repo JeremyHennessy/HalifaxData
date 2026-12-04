@@ -1241,3 +1241,34 @@ export async function loadWindsorExchangeContext(opts){
  check(g.reference==='278-2026-2027-Q2-00059'&&g.agreementNumber===null&&g.recipientPerimeter==='halifax-water'&&g.recipient==='Halifax Regional Water Commission'&&g.linkedAnnouncementId==='bcsf'&&g.amount===d.funding[2].amount&&g.countAsAdditionalFunding===false&&g.transactionIdentityVerified===false&&g.agreementStart==='2026-09-28'&&g.agreementEnd==='2031-12-31'&&g.housingUnitsExpectedToBeServed===5000&&g.housingUnitPrecision==='approximate_expected_service_not_completions','Windsor disclosure scope mismatch');
  return r;
 }
+
+
+export async function loadRobieCorridorReadiness(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).robieCorridorReadiness:await fetch(new URL('api/robie-corridor-readiness',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Robie research unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-robie-corridor-readiness-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Robie authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='3c5b6958b6432a66a7066e47cb1a78a0962b130b'&&r.sourceRecordSha256==='e4d1ae607b8fd5e65dc81a283485a04d85695243fd8861eac557ddf6ee2773ea'&&r.canonicalRecordSha256==='661669eed65b0e5281528facd77b61cb36ebafddbe0d45f90693846f676778e6'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(d))))===r.canonicalRecordSha256,'Robie identity mismatch');
+ const p=d.predecessor,h=d.hold,q=d.readiness;
+ check(d.id==='robie-corridor-options-readiness-2026-12-04'&&d.knownOn===r.availableByDate&&d.classification==='unadmitted_research_successor_not_a_decision'&&['collectionAuthorized','modelAdmissionAllowed','originalSourceBytesRetained','realWorldActionAllowed','simulatedPolicyAdopted','nativePublicationEstablished'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0&&p.id==='robie-transit-engagement-2026-12-03'&&p.revision===1&&p.blob==='b2a98046255ac466320802f9ceb9ade1431ff7d9'&&h.status==='retained_existing_no_retry'&&h.retried===false&&h.indexedExtractAdmitted===false,'Robie predecessor or hold mismatch');
+ check(d.alternatives.map(x=>x.id).join(',')==='A0,A1,A2,A3'&&d.inputs.length===14&&d.inputs.every(x=>x.required===true&&x.value===null)&&new Set(d.inputs.map(x=>x.id)).size===14&&q.alternativesSpecified===4&&q.requiredInputs===14&&q.qualifiedInputs===0&&q.empiricalModelValidated===false&&q.actualDecisionAuthenticated===false&&q.costedComparisonEstablished===false&&q.preferredOption===null&&d.claims.every(x=>x.useInModel!==true),'Robie decision readiness mismatch');
+ return r;
+}
+
+export function robieCostEffectiveness({baseYear,horizonYears,discountBp,assumeComparableBasis,options}){
+ const ids=['A0','A1','A2','A3'],bounded=n=>Number.isSafeInteger(n)&&Math.abs(n)<=999999999999;
+ check(Number.isInteger(baseYear)&&baseYear>=2000&&baseYear<=2100&&Number.isInteger(horizonYears)&&horizonYears>=1&&horizonYears<=50&&Number.isInteger(discountBp)&&discountBp>=0&&discountBp<=2000&&assumeComparableBasis===true,'Explicit common price year, horizon, discount and comparison basis required');
+ check(Array.isArray(options)&&options.length===4&&options.every((x,i)=>x?.id===ids[i]&&[x.incrementalPresentCostCents,x.transitPersonMinutesSaved,x.otherModePersonMinutesSaved].every(bounded)),'Exactly four named options with bounded signed integer inputs required');
+ check(options[0].incrementalPresentCostCents===0&&options[0].transitPersonMinutesSaved===0&&options[0].otherModePersonMinutesSaved===0,'A0 must be the exact zero incremental reference');
+ const results=options.map(x=>{
+  const {id,incrementalPresentCostCents,transitPersonMinutesSaved,otherModePersonMinutesSaved}=x;
+  const net=transitPersonMinutesSaved+otherModePersonMinutesSaved;
+  let ratio=null;
+  if(net>0){const n=BigInt(incrementalPresentCostCents)*60n,d=BigInt(net),a=n<0n?-n:n;ratio=Number((2n*a+d)/(2n*d))*(n<0n?-1:1);if(ratio===0)ratio=0;}
+  return {id,incrementalPresentCostCents,transitPersonMinutesSaved,otherModePersonMinutesSaved,netDiscountedPersonMinutesSaved:net,costChangePerNetPersonHourCents:ratio};
+ });
+ return {schemaVersion:'robie-conditional-cost-effectiveness-v1',classification:'assumed_discounted_incremental_inputs_not_observed_or_forecast',baseYear,horizonYears,discountBp,currency:'CAD',assumeComparableBasis:true,comparabilityVerified:false,inputsAlreadyDiscounted:true,results,preferredOption:null,empiricalModelValidated:false,actualProjectCostsVerified:false,modelAdmissionAllowed:false,simulatedPolicyAdopted:false,actualLedgerPostings:[],realWorldActionAllowed:false,limitations:['All entries are user assumptions already discounted on the same basis; the screen does not perform discounting or infer demand.','Negative person-minutes are adverse effects; no ratio when net time saving is zero or negative.','The ratio is signed incremental cost per net person-hour saved, rounded to the nearest cent; a negative ratio indicates assumed net cost savings.','No ranking, funding feasibility, safety, accessibility, displacement, heritage, equity, carbon or welfare monetization established.']};
+}

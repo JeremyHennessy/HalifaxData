@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -328,6 +328,47 @@ function engagementCalendarPanel(ctx){
 
  return s;
 }
+
+function robieOptionsPanel(ctx,compact=false){
+ const s=section('Robie Street — decision readiness','December 4 independent research follow-up · no adopted or costed option');s.id='robie-corridor-readiness';
+ const st=status('Checking the retained corridor study…'),out=el('div');s.append(st,out);
+ loadRobieCorridorReadiness(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Robie options research unavailable at selected cutoff.';return;}
+  const d=r.record,q=d.readiness;
+  st.textContent='Research follow-up '+r.availableByDate+' · '+q.qualifiedInputs+' of '+q.requiredInputs+' measured-comparison inputs qualified';
+  out.append(el('p','Four options specified. No verified cost comparison, measured traffic effect, official follow-up date or selected option. The original December 3 brief remains unchanged.'),el('h3','What the reporting establishes'));
+  for(const src of d.sources){const a=el('a',src.publisher+' · '+src.publishedOn);a.href=src.url;a.rel='noopener noreferrer';a.target='_blank';out.append(append(el('p'),a),append(el('ul'),...src.facts.map(x=>el('li',x))));}
+  out.append(note('These are secondary reports and attributed projections, not authenticated property records, observed displacement, project estimates of verified scope, or representative public opinion. Reports may share interview sources. None of the figures is used in the comparison.'),el('h3','Options against the same reference'));
+  for(const x of d.alternatives)out.append(el('h4',x.id+' · '+x.label),el('p',x.definition));
+  const missing=el('details');missing.append(el('summary','Inspect 14 missing evidence inputs'),table(['Required evidence','Required unit or scope','Qualified value'],d.inputs.map(x=>[x.id.replaceAll('_',' '),x.unit,'Unknown'])));out.append(missing,el('p',d.evaluation.nextAction));
+  out.append(disclose('Exact study identity and preserved source hold',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,predecessor:d.predecessor,hold:d.hold,readiness:q,evaluation:d.evaluation}),button('Export Robie research follow-up',()=>{if(active(ctx)&&s.isConnected)downloadDossier(r,'halifax-robie-readiness-2026-12-04.json');}));
+  if(compact){out.append(link('Explore conditional corridor options','services?department=mobility'));return;}
+  out.append(el('h3','Test conditional cost and travel-time effects'),note('Enter your own incremental present costs and already-discounted person-minutes saved relative to A0. Include adverse time effects on other modes and diverted trips as negative values. Use one price year, horizon, discount convention and matched reference exposure. No reported project estimate is prefilled.'));
+  const form=el('form'),grid=el('div','','form-grid'),year=input('robie-base-year','text',ctx.cutoff.slice(0,4)),horizon=input('robie-horizon','text',''),discount=input('robie-discount','text',''),equal=input('robie-comparable','checkbox');
+  for(const x of [year,horizon,discount])x.required=true;equal.required=true;year.inputMode=horizon.inputMode='numeric';discount.inputMode='decimal';
+  grid.append(field('Real CAD price year',year),field('Common horizon (years)',horizon),field('Assumed real discount rate (%)',discount));form.append(grid,field('I assume all entries are already discounted on the same basis and matched to A0',equal),note('A0 is fixed at zero incremental cost and time change. Enter explicit zero only when you assume zero.'));
+  const controls=d.alternatives.slice(1).map(x=>{
+   const row=el('div','','form-grid'),cost=input('robie-'+x.id+'-cost','text',''),transit=input('robie-'+x.id+'-transit','text',''),other=input('robie-'+x.id+'-other','text','');
+   for(const n of [cost,transit,other])n.required=true;
+   cost.inputMode='decimal';transit.inputMode=other.inputMode='text';row.append(field('Incremental present cost (CAD)',cost),field('Transit person-minutes saved',transit),field('Other-mode person-minutes saved',other));form.append(el('h4',x.id+' · '+x.label),row);return {id:x.id,cost,transit,other};
+  });
+  const result=el('div');result.id='robie-conditional-result';let report=null;const save=button('Export conditional corridor comparison',()=>{if(report&&active(ctx)&&s.isConnected)downloadDossier({researchProjectionId:r.projectionId,...report},'halifax-robie-conditional-comparison.json');});save.disabled=true;
+  const invalidate=()=>{report=null;result.replaceChildren();save.disabled=true;};form.addEventListener('input',invalidate);form.addEventListener('change',invalidate);
+  const signedInt=x=>{if(!/^-?(0|[1-9][0-9]{0,11})$/.test(x.value))throw Error('Enter an explicit signed whole number');return Number(x.value);};
+  const signedCost=x=>{if(!/^-?(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/.test(x.value))throw Error('Enter an explicit signed CAD amount to cents');return x.value.startsWith('-')?-cents(x.value.slice(1)):cents(x.value);};
+  form.append(el('button','Compare assumed corridor options','primary'));out.append(form,result,save);
+  form.addEventListener('submit',ev=>{
+   ev.preventDefault();invalidate();try{
+    const options=[{id:'A0',incrementalPresentCostCents:0,transitPersonMinutesSaved:0,otherModePersonMinutesSaved:0},...controls.map(x=>({id:x.id,incrementalPresentCostCents:signedCost(x.cost),transitPersonMinutesSaved:signedInt(x.transit),otherModePersonMinutesSaved:signedInt(x.other)}))];
+    report=robieCostEffectiveness({baseYear:signedInt(year),horizonYears:signedInt(horizon),discountBp:cents(discount.value),assumeComparableBasis:equal.checked,options});
+    result.append(tag('Assumed comparison only','simulation'),el('p',report.horizonYears+' years · constant '+report.baseYear+' CAD · '+(report.discountBp/100).toFixed(2)+'% assumed discount'),table(['Option','Incremental present cost','Transit minutes saved','Other-mode minutes saved','Net person-minutes saved','Cost change per net person-hour saved'],report.results.map(x=>[x.id,money(x.incrementalPresentCostCents),num(x.transitPersonMinutesSaved),num(x.otherModePersonMinutesSaved),num(x.netDiscountedPersonMinutesSaved),x.costChangePerNetPersonHourCents===null?'Not applicable':money(x.costChangePerNetPersonHourCents)])),note('No preferred option or validated project outcome. Negative minutes are adverse effects. No ratio for zero or negative net savings; a negative ratio means assumed cost savings. Unresolved safety, access, housing and heritage risks are not zero.'),disclose('Exact calculation limitations',report.limitations));save.disabled=false;
+   }catch(e){result.append(note(e.message));}
+  });
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Robie research unavailable or verification failed. No comparison inferred.';});
+ return s;
+}
+
 function councilDecisionBriefsPanel(ctx){
  const s=section('Independent council decision briefs','Dated research and proposed follow-up · no adopted policy');s.id='council-decision-briefs';
  const st=status('Checking the retained briefs…'),out=el('div');s.append(st,out);
@@ -344,6 +385,7 @@ function councilDecisionBriefsPanel(ctx){
    if(b.facts.length)detail.append(table(['Reported measure','Value','Source'],b.facts.map(x=>[labels[x.id],x.unit==='count'?num(x.value):'$'+num(x.value)+' / year (source dollars)',sourceNames(x.sourceIds)])),note('The potential financial range is not verified recurring cash savings. Earlier proposal and revised work-plan figures are not additive.'));
    detail.append(el('h3','Considerations'),table(['Perspective','Consideration'],b.considerations.map(x=>[x.label,x.text])),el('h3','Options for evaluation'),table(['Option','Independent assessment'],b.options.map(x=>[x.label,x.assessment])),el('h3','Proposed next research action'),el('p',b.proposedNextAction),el('p',(b.followUp.window?'Reported follow-up window: '+b.followUp.window+' · not a completion date. ':'No official follow-up date established. ')+b.followUp.trigger),el('h3','Evidence still needed'),append(el('ul'),...b.requiredEvidence.map(x=>el('li',x))),note(b.limitations.join(' ')),link('Open related workspace',b.route));
    for(const id of b.sourceIds){const src=d.sources.find(x=>x.id===id),a=el('a',src.publisher+' · '+src.publishedOn);a.href=src.url;a.rel='noopener noreferrer';a.target='_blank';detail.append(append(el('p'),a));}
+   if(b.id==='robie-transit-engagement-2026-12-03'&&ctx.cutoff>='2026-12-04')detail.append(robieOptionsPanel(ctx,true));
    detail.append(disclose('Exact brief provenance and research restrictions',{projectionId:r.projectionId,sourceRecordSha256:r.sourceRecordSha256,sourceGitBlob:r.sourceGitBlob,briefId:b.id,revision:b.revision,holds:d.holds,actualDecisionAuthenticated:b.actualDecisionAuthenticated,simulatedPolicyAdopted:b.simulatedPolicyAdopted}));
   };
   selector.addEventListener('change',render);
@@ -759,6 +801,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
   }
   if(id==='mobility'){
    real.append(adaptiveSignalPanel(ctx,true));
+   real.append(robieOptionsPanel(ctx));
    real.append(transitReliabilityBenchmarkPanel(actualServices.transit));
    real.append(transitDraftBudgetPanel(ctx,true));
    real.append(millCovePanel(ctx,true));

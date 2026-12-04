@@ -199,6 +199,13 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(rates["accountingPerimeter"],"halifax_water")
         self.assertIsNone(rates["actualHouseholdBill"])
         self.assertFalse(rates["modelAdmissionAllowed"])
+        robie=c["robieCorridorReadiness"]
+        self.assertEqual(robie["sourceGitBlob"],"3c5b6958b6432a66a7066e47cb1a78a0962b130b")
+        self.assertEqual(robie["record"]["predecessor"]["blob"],"b2a98046255ac466320802f9ceb9ade1431ff7d9")
+        self.assertEqual(robie["record"]["readiness"]["qualifiedInputs"],0)
+        self.assertEqual(len(robie["record"]["inputs"]),14)
+        self.assertIsNone(robie["record"]["readiness"]["preferredOption"])
+        self.assertFalse(robie["modelAdmissionAllowed"])
         windsor=c["windsorExchangeContext"]
         self.assertEqual(windsor["sourceGitBlob"],"e6a13fdc1ebeb921cc1cb2a47f464addafe82f6f")
         self.assertEqual(windsor["displayedAnnouncementAmountSum"],64650000)
