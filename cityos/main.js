@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,commandDecisionAgenda} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -352,9 +352,45 @@ function councilDecisionBriefsPanel(ctx){
  }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Decision briefs unavailable or verification failed. No outcomes inferred.';});
  return s;
 }
+function commandDecisionAgendaPanel(ctx){
+ const s=section('Upcoming decisions and public participation','Dated research and practical next steps');s.id='command-decision-agenda';
+ const st=status('Checking the retained decision calendar…'),out=el('div');s.append(st,out);
+ Promise.allSettled([loadBudgetCalendarContext(context(ctx)),loadEngagementCalendar(context(ctx)),loadEngagementFollowup(context(ctx)),loadCouncilCapitalDocket(context(ctx))]).then(results=>{
+  if(!active(ctx)||!s.isConnected)return;
+  const [budget,engagement,followup,docket]=results.map(x=>x.status==='fulfilled'?x.value:null);
+  const q=commandDecisionAgenda({cutoff:ctx.cutoff,budget,engagement,followup,docket});
+  const retained=q.sources.filter(x=>x.status==='retained'),unavailable=q.sources.filter(x=>x.status==='unavailable');
+  st.textContent='As of '+q.cutoff+' · '+retained.length+' of '+q.sources.length+' retained source groups eligible and available.';
+  out.append(note('Confirm dates and participation arrangements with the municipality. This is not an official schedule or live feed. Research questions below are independent and no outcome or policy adoption is inferred.'));
+  if(unavailable.length)out.append(note('Unavailable or verification failed: '+unavailable.map(x=>x.label).join('; ')+'. No missing dates inferred.'));
+  const renderRow=item=>{
+   const row=el('div','','entry'),body=el('div');
+   row.dataset.agendaId=item.id;
+   const dates=item.window??(item.startOn&&item.startOn!==item.endOn?item.startOn+' to '+item.endOn:item.endOn??'No exact date');
+   body.append(el('strong',item.title),el('p',dates+(item.timeLocal?' · '+item.timeLocal+' local':'')+' · '+item.status),el('p',item.basis+' · '+item.publisher+' · retained '+item.knownOn,'muted'),el('p','Before a decision: '+item.nextAction));
+   row.append(body,link('Inspect related workspace',item.route));return row;
+  };
+  out.append(el('h3','Next reported dates'));
+  const next=el('div');next.id='command-agenda-next';next.append(...q.upcoming.slice(0,5).map(renderRow));
+  if(!q.upcoming.length)next.append(note('No eligible retained upcoming dates at this cutoff; this is not evidence that no events exist.'));
+  out.append(next);
+  if(q.upcoming.length>5){const more=el('details');more.id='command-agenda-more';more.append(el('summary','Other reported future dates ('+(q.upcoming.length-5)+')'),...q.upcoming.slice(5).map(renderRow));out.append(more);}
+  if(q.council.length){const pending=el('div');pending.id='command-agenda-council';pending.append(el('h3','Council outcomes to verify'),...q.council.map(renderRow));out.append(pending);}
+  if(q.past.length||q.undated.length){
+   const later=el('details');later.id='command-agenda-followup';
+   later.append(el('summary','Past and undated follow-up ('+(q.past.length+q.undated.length)+')'));
+   if(q.past.length)later.append(el('h3','Past dates and reported closures'),...q.past.map(renderRow));
+   if(q.undated.length)later.append(el('h3','No exact follow-up date'),...q.undated.map(renderRow));
+   out.append(later);
+  }
+  out.append(disclose('Agenda source coverage and limits',{sources:q.sources,limitations:q.limitations}),button('Export retained decision agenda',()=>downloadDossier(q,'halifax-retained-decision-agenda.json')));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Decision agenda unavailable or verification failed. No dates inferred.';});
+ return s;
+}
 async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
+ root.append(scopePanel(commandDecisionAgendaPanel(ctx),'real'));
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
  root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
  root.append(scopePanel(municipalRoadAdvisoryPanel(ctx),'real'));

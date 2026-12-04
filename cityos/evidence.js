@@ -1224,3 +1224,63 @@ export async function loadProvincialBudgetEngagement(opts){
  check(d.schemaVersion==='provincial-budget-engagement-v1'&&d.classification==='reported_provincial_engagement_context_not_municipal_mandate'&&d.geography==='Nova Scotia'&&d.budgetYear==='2027/28'&&d.knownOn===r.availableByDate&&d.source.url==='https://news.novascotia.ca/en/2026/12/04/building-our-budget-together-report-released'&&d.source.publishedOn===r.availableByDate&&["originalSourceBytesRetained","sourceContentPublicationAllowed","bulkCollectionAuthorized","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted","representativeHrmEngagementEstablished","uniqueParticipantCountVerified","pollingMethodVerified","participantResponsesRetained","personalDataRetained"].every(k=>d[k]===false)&&["uniqueHrmParticipants","actualConsultationExpenditure","currentMunicipalBudgetEffect","pollingMarginOfError"].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0&&JSON.stringify(d.facts.map(x=>keys.map(k=>x[k])))===JSON.stringify(expected)&&d.accessObservation.url==='https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report'&&d.accessObservation.retryAllowed===false&&d.accessObservation.collectionAuthorized===false&&d.accessObservation.httpStatus===null,'Provincial engagement facts or boundaries mismatch');
  return r;
 }
+
+
+ // Assemble a navigation agenda from already-verified projections, never a new event feed.
+export function commandDecisionAgenda({cutoff,budget=null,engagement=null,followup=null,docket=null}){
+ check(dateString(cutoff),'Valid evidence date required');
+ const groups=[
+  ['budget',budget,'2026-12-04','budget-calendar-context-v1','Reported budget timetable'],
+  ['engagement',engagement,'2026-12-03','engagement-calendar-transcription-v1','Municipal engagement notices'],
+  ['followup',followup,'2026-12-04','community-engagement-followup-v1','Municipal engagement follow-up'],
+  ['docket',docket,'2026-12-04','council-capital-docket-context-v1','Reported Council capital proposals']
+ ];
+ const upcoming=[],past=[],undated=[],council=[],seen=new Set(),sources=[];
+ const safeText=x=>typeof x==='string'&&x.trim().length>0&&x.length<=2000;
+ const routes=['money','delivery','services?department=mobility','services?department=planning','services?department=environment','services?department=culture'];
+ function add(group,p,row){
+  check(safeText(row.id)&&safeText(row.title)&&safeText(row.nextAction)&&safeText(row.status)&&safeText(row.basis)&&safeText(row.publisher)&&routes.includes(row.route)&&!seen.has(group+':'+row.id),'Decision agenda row identity or scope mismatch');
+  check((row.startOn===null||dateString(row.startOn))&&(row.endOn===null||dateString(row.endOn))&&(row.startOn===null||row.endOn===null||row.startOn<=row.endOn),'Invalid retained agenda date window');
+  const item={...row,id:group+':'+row.id,sourceRecordId:row.id,knownOn:p.availableByDate,projectionId:p.projectionId,sourceGitBlob:p.sourceGitBlob,actualOutcome:null};
+  seen.add(item.id);
+  if(group==='docket')council.push(item);
+  else if(item.endOn===null)undated.push(item);
+  else if(item.reportedClosed||item.endOn<cutoff)past.push(item);
+  else upcoming.push(item);
+ }
+ for(const [key,p,knownOn,schema,label] of groups){
+  if(p===null||p===undefined){sources.push({key,label,knownOn,status:cutoff<knownOn?'not_yet_known':'unavailable',projectionId:null,sourceGitBlob:null});continue;}
+  check(p.availableByDate===knownOn&&knownOn<=cutoff&&p.record.knownOn===knownOn&&p.record.schemaVersion===schema&&p.modelAdmissionAllowed===false&&p.realWorldActionAllowed===false&&Array.isArray(p.actualLedgerPostings)&&p.actualLedgerPostings.length===0&&/^[a-f0-9]{64}$/.test(p.projectionId)&&/^[a-f0-9]{40}$/.test(p.sourceGitBlob),'Agenda source must be eligible and non-authoritative');
+  const d=p.record;
+  sources.push({key,label,knownOn,status:'retained',projectionId:p.projectionId,sourceGitBlob:p.sourceGitBlob});
+  const publisher=ids=>{check(Array.isArray(ids)&&ids.length>0&&ids.every(id=>d.sources.some(s=>s.id===id)),'Missing retained agenda source');return ids.map(id=>d.sources.find(s=>s.id===id).publisher).join(' and ');};
+  if(key==='budget'){
+   check(d.primaryScheduleVerified===false&&d.actualDecisionAdopted===false&&d.events.length===8,'Budget agenda source mismatch');
+   for(const e of d.events)add(key,p,{id:e.id,title:e.label,startOn:e.startOn,endOn:e.endOn,window:null,timeLocal:e.timeLocal,status:budgetCalendarStatus(e,cutoff),basis:e.sourceIds.length>1?'Secondary timetable · cross-reported; official schedule unverified':'Secondary timetable · one publication; official schedule unverified',publisher:publisher(e.sourceIds),nextAction:e.decisionPrerequisite,route:'money',reportedClosed:false});
+  }else if(key==='engagement'){
+   check(d.items.length===7&&d.representativeEngagementEstablished===false,'Engagement agenda source mismatch');
+   for(const e of d.items){
+    check(e.outcome===null,'Engagement outcome must remain unverified');
+    add(key,p,{id:e.id,title:e.project+' · '+({survey:'Survey',open_house:'Open house',council_context:'Council context',follow_up:'Expected follow-up'}[e.kind]??e.kind),startOn:e.startOn,endOn:e.endOn,window:e.window,timeLocal:e.timeLocal,status:engagementNoticeStatus(e,cutoff),basis:e.basis==='indexed_deadline_not_visible_in_opened_text'?'Indexed publisher deadline; confirmation required':'Municipal notice metadata',publisher:publisher([e.sourceId]),nextAction:e.followUp,route:e.route,reportedClosed:e.reportedClosed});
+   }
+  }else if(key==='followup'){
+   check(d.items.length===4&&d.representativeEngagementEstablished===false,'Engagement follow-up source mismatch');
+   for(const e of d.items){
+    check(e.outcome===null,'Engagement follow-up outcome must remain unverified');
+    add(key,p,{id:e.id,title:e.title,startOn:null,endOn:e.deadlineOn??e.eventOn,window:e.expectedWindow,timeLocal:null,status:engagementFollowupStatus(e,cutoff),basis:'Municipal notice metadata',publisher:publisher([e.sourceId]),nextAction:e.independentNextStep,route:e.route,reportedClosed:false});
+   }
+  }else{
+   check(d.proposals.length===2&&d.primaryCouncilResolutionVerified===false&&d.primaryAwardVerified===false&&dateString(d.meetingOn)&&d.meetingOn<=cutoff,'Council agenda source mismatch');
+   for(const e of d.proposals){
+    check(e.adopted===null,'Council outcome must remain unverified');
+    add(key,p,{id:e.id,title:e.project+' · item '+e.locator,startOn:d.meetingOn,endOn:d.meetingOn,window:null,timeLocal:null,status:'Reported proposal; official resolution unverified',basis:'Secondary agenda index; not an authenticated decision',publisher:publisher([e.sourceId]),nextAction:e.decisionQuestion,route:e.route,reportedClosed:false});
+   }
+  }
+ }
+ const dateKey=r=>r.startOn===null?r.endOn:r.startOn<cutoff?cutoff:r.startOn;
+ upcoming.sort((a,b)=>dateKey(a).localeCompare(dateKey(b))||a.id.localeCompare(b.id));
+ past.sort((a,b)=>b.endOn.localeCompare(a.endOn)||a.id.localeCompare(b.id));
+ undated.sort((a,b)=>a.id.localeCompare(b.id));
+ council.sort((a,b)=>a.id.localeCompare(b.id));
+ return {schemaVersion:'command-decision-agenda-v1',classification:'navigation_from_retained_context_not_official_schedule_or_decisions',cutoff,timezone:'America/Halifax',sources,upcoming,past,undated,council,actualDecisionsAuthenticated:false,monitoringEstablished:false,modelAdmissionAllowed:false,realWorldActionAllowed:false,actualLedgerPostings:[],limitations:['Dates are retained reports and notices, not live availability or an authenticated Council schedule.','Chronological ordering is not a severity, funding or policy priority score.','Follow-up questions are independent research prerequisites, not municipal commitments or implemented actions.','An unknown or elapsed date does not establish an outcome.']};
+}
