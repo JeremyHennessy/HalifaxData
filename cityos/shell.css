@@ -38,3 +38,6 @@
 
 /* Mill Cove funding comparisons must expose the amounts alongside their labels on phones. Keep native table semantics. */
 @media(max-width:700px){#mill-cove-funding .table-wrap table{min-width:0;table-layout:fixed;font-size:.75rem}#mill-cove-funding .table-wrap th,#mill-cove-funding .table-wrap td{padding:.45rem .3rem;overflow-wrap:anywhere}}
+
+/* Executive agenda: preserve all decision text and native links at phone widths. */
+@media(max-width:700px){#command-executive-agenda .entry{grid-template-columns:minmax(0,1fr);align-items:start}#command-executive-agenda .entry>a{justify-self:start}}
