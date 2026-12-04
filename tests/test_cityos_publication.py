@@ -128,6 +128,13 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        follow=c["engagementFollowup"]
+        self.assertEqual(follow["availableByDate"],"2026-12-04")
+        self.assertEqual(follow["sourceGitBlob"],"f809b27fe826e9ef8a432c4990d344c544f9f6f2")
+        self.assertEqual([x["deadlineOn"] for x in follow["record"]["items"]],["2027-01-06",None,None,None])
+        self.assertTrue(all(x["outcome"] is None for x in follow["record"]["items"]))
+        self.assertFalse(follow["modelAdmissionAllowed"])
+        self.assertFalse(follow["record"]["participantResponsesRetained"])
         market=c["marketStockContext"]
         self.assertEqual(market["availableByDate"],"2026-12-04")
         self.assertEqual(market["sourceGitBlob"],"06a9ede4ba4ad5f272858249a8c35628c600987c")
