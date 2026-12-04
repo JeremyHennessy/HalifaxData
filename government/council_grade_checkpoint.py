@@ -49,6 +49,9 @@ ROAD_ADVISORY_HOLD = "hrm-bayers-road-project-render"
 # New hold registered only after the original canonical operation #40.
 PROVINCIAL_ENGAGEMENT_NOT_BEFORE = "2026-12-04T16:39:05.012894+00:00"
 PROVINCIAL_ENGAGEMENT_HOLD = "ns-2027-28-budget-engagement-report-render"
+# Conservative review-start boundary; not source request or deployment time.
+SERVICE_REVIEW_RELEASE_NOT_BEFORE = "2026-12-04T16:57:37+00:00"
+SERVICE_REVIEW_RELEASE_HOLD = "hrm-service-review-approval-release-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -197,6 +200,16 @@ def verify_restrictions(root, rows):
                   and row["retryAllowed"] is False and row["httpStatus"] is None
                   and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                   "Provincial engagement restriction must remain held")
+    from government import road_inspection_pilot
+    pilot, _ = road_inspection_pilot.transcription(root)
+    source = pilot["accessObservation"]
+    matches = [row for row in rows if row["id"] == SERVICE_REVIEW_RELEASE_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate service-review release restriction")
+    row = matches[0]
+    state.require(all(row[k] == source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized"))
+                  and row["retryAllowed"] is False and row["httpStatus"] is None
+                  and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                  "Service-review release restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -213,4 +226,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != UTILITY_NOTICE_HOLD or observed >= timestamp(UTILITY_NOTICE_NOT_BEFORE))
             and (row["id"] != CAPITAL_PLAN_HOLD or observed >= timestamp(CAPITAL_PLAN_NOT_BEFORE))
             and (row["id"] != ROAD_ADVISORY_HOLD or observed >= timestamp(ROAD_ADVISORY_NOT_BEFORE))
-            and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))]
+            and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))
+            and (row["id"] != SERVICE_REVIEW_RELEASE_HOLD or observed >= timestamp(SERVICE_REVIEW_RELEASE_NOT_BEFORE))]

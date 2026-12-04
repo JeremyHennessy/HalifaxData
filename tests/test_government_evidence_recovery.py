@@ -47,8 +47,9 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),30)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),49)
+        self.assertEqual(len(report["laterResearchRestrictions"]),31)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),50)
+        self.assertIn("https://www.halifax.ca/home/news/halifax-regional-council-approves-work-plan-improve-services-value-residents",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/bayersroad",report["allResearchRestrictionURLs"])
         self.assertIn("https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3933",report["allResearchRestrictionURLs"])
@@ -67,12 +68,13 @@ class EvidenceRecoveryTest(unittest.TestCase):
         self.assertIn("https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/sites/default/files/documents/city-hall/elections/2024_municipalelections_projectreviewandnextelectiondocument_8.5x11-web.pdf",report["allResearchRestrictionURLs"])
         doc,_=r.read(ROOT,"retained-later-access-observations.json")
-        self.assertEqual(len(r.later_restrictions(doc)),30)
-        self.assertEqual(doc["observations"][-1]["recordedEvidence"],"Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes.")
+        self.assertEqual(len(r.later_restrictions(doc)),31)
+        self.assertEqual(doc["observations"][-2]["recordedEvidence"],"Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes.")
+        self.assertEqual(doc["observations"][-1]["recordedEvidence"],"Pinned 7705ce60e4bda0d7c9643d9fc368b0d84a45e6af; renderer error, no HTTP status or bytes.")
         oversized=copy.deepcopy(doc);oversized["observations"][-1]["recordedEvidence"]="x"*101
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(oversized)
         boundary=copy.deepcopy(doc);boundary["observations"][-1]["recordedEvidence"]="x"*100
-        self.assertEqual(len(r.later_restrictions(boundary)),30)
+        self.assertEqual(len(r.later_restrictions(boundary)),31)
         invalid=copy.deepcopy(doc);invalid["observations"][-1]["observedOn"]="2026-12-32"
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(invalid)
         doc["observations"][0]["retryAllowed"]=True

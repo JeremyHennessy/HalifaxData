@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),30)
+        self.assertEqual(len(rows),31)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -47,9 +47,11 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.CAPITAL_PLAN_NOT_BEFORE,c.ROAD_ADVISORY_NOT_BEFORE)
         self.assertEqual(c.restrictions_at(rows,c.CAPITAL_PLAN_NOT_BEFORE),rows[:29])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T16:39:05.012893+00:00"),rows[:29])
-        self.assertEqual(c.restrictions_at(rows,c.PROVINCIAL_ENGAGEMENT_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.PROVINCIAL_ENGAGEMENT_NOT_BEFORE),rows[:30])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T16:57:36.999999+00:00"),rows[:30])
+        self.assertEqual(c.restrictions_at(rows,c.SERVICE_REVIEW_RELEASE_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
-        for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11):
+        for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
             bad=copy.deepcopy(rows)
             bad[i]["retryAllowed"]=True
             with self.assertRaisesRegex(ValueError,"must remain held"):
@@ -143,6 +145,15 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(prior,expected)
         self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],29)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],30)
+        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
+        self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+
+    def test_service_review_release_registration_changes_only_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T16:57:36.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.SERVICE_REVIEW_RELEASE_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],30)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],31)
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
         self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
 
