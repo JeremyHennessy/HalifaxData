@@ -1072,3 +1072,23 @@ export function utilityTrafficNoticeStatus(n,cutoff){
  }
  throw Error('Unknown utility notice end basis');
 }
+
+export async function loadBudgetCalendarContext(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).budgetCalendarContext:
+ await fetch(new URL('api/budget-calendar-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Budget calendar context unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-budget-calendar-context-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Budget calendar authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='942d68885e1b89c5df7e41c2f2157b5aba0de11b'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Budget calendar identity mismatch');
+ check(d.schemaVersion==='budget-calendar-context-v1'&&d.classification==='dated_secondary_budget_timetable_not_official_schedule_or_decisions'&&d.knownOn===r.availableByDate&&d.fiscalLabel==='2027/28'&&d.timezone==='America/Halifax'&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','monitoringEstablished','primaryScheduleVerified','actualDecisionAdopted','simulatedDecisionAdopted','personalDataRetained'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Budget calendar scope mismatch');
+ const expected=[['capital-update','2026-12-08','2026-12-08','coast,apna'],['public-input','2027-01-26','2027-01-26','coast,apna'],['capital-plan','2027-01-27','2027-01-28','coast'],['operations','2027-02-03','2027-02-05','coast'],['public-safety','2027-02-10','2027-02-12','coast'],['corporate','2027-02-17','2027-02-18','coast'],['adjustments','2027-03-02','2027-03-05','coast'],['approval','2027-03-30','2027-03-30','coast,apna']];
+ check(d.events.length===8&&d.events.every((e,i)=>e.id===expected[i][0]&&e.startOn===expected[i][1]&&e.endOn===expected[i][2]&&e.sourceIds.join(',')===expected[i][3]&&e.outcome===null)&&d.events[1].timeLocal==='18:00'&&d.events[1].timeSourceId==='coast'&&d.sources.length===2&&d.sources.every(s=>s.role==='secondary_report_attributed_to_municipality')&&d.accessObservation.retryAllowed===false,'Budget calendar event mismatch');
+ return r;
+}
+export function budgetCalendarStatus(item,cutoff){
+ check(dateString(cutoff)&&dateString(item.startOn)&&dateString(item.endOn)&&item.startOn<=item.endOn&&item.outcome===null,'Valid unverified date window required');
+ return cutoff<item.startOn?'Reported future date; confirm official schedule':cutoff>item.endOn?'Reported window elapsed; outcome unverified':'Within reported window; event unverified';
+}
