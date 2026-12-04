@@ -98,7 +98,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),33)
+        self.assertEqual(len(rows),36)
         self.assertEqual(rows[19]["receiptId"],"94cc778b8a128604a44332f827a5bcaca976bd9c6672e8bf769ef89a0bfe7b07")
         self.assertEqual([x["receiptId"] for x in rows[20:22]],["52ab4b7a9b5281e3dc736d8aa5cffdf4eb73ed1fa61088907b3716b965f89366","3f58042a9ff74ac066d7d7647a042fb187d82253f4ab79ca30b562d207d5895d"])
         self.assertEqual([x["receiptId"] for x in rows[22:28]],[
@@ -113,11 +113,17 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertTrue(all(x["body"]["workflowEvent"]=="push" for x in rows[22:28]))
         self.assertTrue(all(x["body"]["observationsAdmittedDuringCheck"]==0 for x in rows[22:28]))
         self.assertTrue(all(x["body"]["simulatedDecisionAdopted"] is False for x in rows[22:28]))
-        self.assertEqual([x["receiptId"] for x in rows[28:]],["875deb43a296b7837890fb640ab35e696e3b1f2e34ac0fc0f6c5b5214acc5b60","1db535358bd40777041a8cc6e3424674b5c5ca0f182ccb3d3a1bca610011de25","2f2d83d216a0a5d38100a27868e5853897cb0132f6fe4816510fb1da705dfa65","ddc4314ef25346872ba2d32126d14f91923c6a6285984f875e31069df0de11ef","8fe24b5d80e3b19be68bd15791768ecf36c592e4c27154cca8309835683f37ef"])
-        self.assertEqual([x["body"]["workflowRunId"] for x in rows[28:]],["47195490059","47211390322","47217636885","47235486398","47261072978"])
-        self.assertEqual([x["body"]["checkpoint"]["evidenceComponentCount"] for x in rows[28:]],[779,794,794,794,799])
-        self.assertEqual([x["body"]["changes"]["retainedEvidence"] for x in rows[28:]],[True,True,False,False,True])
-        self.assertEqual([x["body"]["previousReceiptId"] for x in rows[28:]],[x["receiptId"] for x in rows[27:32]])
+        self.assertEqual([x["receiptId"] for x in rows[28:33]],["875deb43a296b7837890fb640ab35e696e3b1f2e34ac0fc0f6c5b5214acc5b60","1db535358bd40777041a8cc6e3424674b5c5ca0f182ccb3d3a1bca610011de25","2f2d83d216a0a5d38100a27868e5853897cb0132f6fe4816510fb1da705dfa65","ddc4314ef25346872ba2d32126d14f91923c6a6285984f875e31069df0de11ef","8fe24b5d80e3b19be68bd15791768ecf36c592e4c27154cca8309835683f37ef"])
+        self.assertEqual([x["receiptId"] for x in rows[33:]],["a6cbf92a5bdfe33e6d92b548e178eb96c7c6293c0f71b3ab9feb55d145a2e56f","0785854d7d126222632fff2097d7ed6f14ed5f26e3c4d52f57e8f4f92bdad752","514f7ff6dd4065d40409a2e68c95705a9821c589a43d3fdc85fe7b0542a2a1d9"])
+        self.assertEqual([x["body"]["checkpoint"]["sourceStatus"]["laterResearchRestrictionCount"] for x in rows[33:]],[21,24,25])
+        self.assertEqual([x["body"]["status"] for x in rows[33:]],["no_change_in_retained_evidence_or_source_status","source_or_agenda_changed","source_or_agenda_changed"])
+        self.assertEqual([x["body"]["workflowRunId"] for x in rows[33:]],["47276435148","47326083582","47333444538"])
+        self.assertEqual([x["body"]["checkpoint"]["evidenceComponentCount"] for x in rows[33:]],[799,799,799])
+        self.assertEqual([x["body"]["workflowRunId"] for x in rows[28:33]],["47195490059","47211390322","47217636885","47235486398","47261072978"])
+        self.assertEqual([x["body"]["checkpoint"]["evidenceComponentCount"] for x in rows[28:33]],[779,794,794,794,799])
+        self.assertEqual([x["body"]["changes"]["retainedEvidence"] for x in rows[28:33]],[True,True,False,False,True])
+        self.assertEqual([x["body"]["previousReceiptId"] for x in rows[28:33]],[x["receiptId"] for x in rows[27:32]])
+        self.assertEqual([x["body"]["previousReceiptId"] for x in rows[33:]],[x["receiptId"] for x in rows[32:35]])
         self.assertTrue(all(x["body"]["workflowEvent"]=="push" and x["body"]["sourceRequestsDuringCheck"]==0
                             and x["body"]["observationsAdmittedDuringCheck"]==0
                             and x["body"]["actualDecisionAdopted"] is False

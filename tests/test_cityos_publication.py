@@ -115,7 +115,7 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(reassessment["recurringGovernmentCycleEstablished"])
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
-        self.assertEqual(checkins["recordCount"],33)
+        self.assertEqual(checkins["recordCount"],36)
         self.assertEqual(checkins["schemaVersion"],"public-evidence-checkpoint-history-v2")
         self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],799)
         self.assertEqual(checkins["scheduledEvidenceCheckinCount"],1)
