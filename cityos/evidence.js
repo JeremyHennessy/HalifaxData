@@ -965,3 +965,18 @@ export function millCoveFundingCase({assumedCapitalNeed,additionalExternalContri
  const gap=assumedCapitalNeed-announced-additionalExternalContribution;
  return {classification:'conditional_funding_gap_not_project_cost_estimate',assumedCapitalNeed,assumedOriginalFunding:announced,additionalExternalContribution,uncoveredGap:Math.max(0,gap),excessAssumedFunding:Math.max(0,-gap),municipalContributionIfItCoversAllGap:municipal+Math.max(0,gap),currentCostVerified:false,currentFundingVerified:false,actualLedgerPostings:[],modelAdmissionAllowed:false,adopted:false,realWorldActionAllowed:false};
 }
+
+export async function loadMarketStockContext(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).marketStockContext:
+ await fetch(new URL('api/market-stock-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Market-stock context unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-market-stock-context-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Market-stock authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='06a9ede4ba4ad5f272858249a8c35628c600987c'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Market-stock identity mismatch');
+ check(d.schemaVersion==='reported-market-stock-transcription-v1'&&d.classification==='dated_reported_statistical_context_not_current_municipal_conditions'&&d.knownOn===r.availableByDate&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','bulkRedistributionAuthorized','actualDecisionAdopted','simulatedDecisionAdopted','municipalCrosswalkVerified'].every(k=>d[k]===false)&&['currentHrmBusinessCount','currentHrmHousingStock','currentHrmHousingAvailability','currentHrmTaxRevenue','currentHomePrices'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Market-stock scope mismatch');
+ check(d.facts.length===11&&d.facts.every(f=>Number.isSafeInteger(f.value)&&d.sources.some(s=>s.id===f.sourceId&&s.referencePeriod===f.referencePeriod)),'Market-stock facts mismatch');
+ return r;
+}
