@@ -128,6 +128,14 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        docket=c["capitalDocket"]
+        self.assertEqual(docket["availableByDate"],"2026-12-04")
+        self.assertEqual(docket["sourceGitBlob"],"52a3f2c07fc33f2f2632c3922877efa70ce7ce84")
+        self.assertEqual([x["proposedBudgetIncrease"] for x in docket["record"]["proposals"]],[675000,250000])
+        self.assertEqual([x["proposedTenderAmount"] for x in docket["record"]["proposals"]],[None,6363838])
+        self.assertTrue(all(x["adopted"] is None for x in docket["record"]["proposals"]))
+        self.assertIsNone(docket["record"]["tender"]["actualContractValue"])
+        self.assertFalse(docket["modelAdmissionAllowed"])
         costs=c["constructionPriceContext"]
         self.assertEqual(costs["availableByDate"],"2026-12-04")
         self.assertEqual(costs["sourceGitBlob"],"3913d044b438aa3e5c9bcf3f1c11a558366480eb")

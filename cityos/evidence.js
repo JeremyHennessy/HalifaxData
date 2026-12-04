@@ -1030,3 +1030,18 @@ export function constructionCostBridge({eligibleBase,excludedBase,changeBp}){
  const change=Math.floor((eligibleBase*changeBp+5000)/10000);
  return {classification:'conditional_historical_contractor_cost_bridge_not_project_estimate',eligibleBase,excludedCost:excludedBase,changeBp,change,adjustedEligibleCost:eligibleBase+change,total:eligibleBase+excludedBase+change,actualProjectCostVerified:false,forecast:false,actualLedgerPostings:[],modelAdmissionAllowed:false,realWorldActionAllowed:false};
 }
+
+export async function loadCouncilCapitalDocket(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).capitalDocket:
+ await fetch(new URL('api/council-capital-docket',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Council capital docket unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-council-capital-docket-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Council docket authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='52a3f2c07fc33f2f2632c3922877efa70ce7ce84'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Council docket identity mismatch');
+ check(d.schemaVersion==='council-capital-docket-context-v1'&&d.classification==='dated_secondary_agenda_proposals_and_primary_tender_notice_not_decisions'&&d.knownOn===r.availableByDate&&d.meetingOn==='2026-12-01'&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','primaryCouncilResolutionVerified','primaryAwardVerified','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0&&d.currencyCode===null,'Council docket scope mismatch');
+ check(d.sources.length===2&&d.sources[0].role==='primary_public_tender_notice'&&d.sources[1].role==='secondary_agenda_index_not_official_minutes'&&d.proposals.length===2&&d.proposals.every(x=>x.adopted===null&&x.sourceId==='agenda-index')&&d.proposals[0].proposedBudgetIncrease===675000&&d.proposals[0].proposedTenderAmount===null&&d.proposals[1].proposedBudgetIncrease===250000&&d.proposals[1].proposedTenderAmount===6363838&&d.tender.tenderId==='HRM-2025-0149'&&d.tender.portalStatus==='Closed'&&d.tender.closedOn==='2026-09-22'&&d.tender.actualAward===null&&d.tender.actualContractValue===null&&d.accessObservation.retryAllowed===false,'Council docket stage mismatch');
+ return r;
+}

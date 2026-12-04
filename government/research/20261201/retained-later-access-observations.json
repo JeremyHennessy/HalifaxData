@@ -276,6 +276,17 @@
       "retryAllowed": false,
       "collectionAuthorized": false,
       "recordedEvidence": "Pinned Mill Cove research 830dc40fa38e10ba12df0deae88f87156424f724; renderer error, no status."
+    },
+    {
+      "id": "civic-lens-dec1-english-index-render",
+      "url": "https://civic-lens.ca/nova-scotia/halifax/halifax/meetings/2026-12-01-halifax-regional-council",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned council docket 52a3f2c07fc33f2f2632c3922877efa70ce7ce84; renderer error.",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,
