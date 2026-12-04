@@ -287,6 +287,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "halifax-water-kempt-dec3-render",
+      "url": "https://www.halifaxwater.ca/notice/traffic-advisory-kempt-road-2",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned utility notices 748895b9da9977d54c502f1b4d4349f247efc1ce; renderer error.",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

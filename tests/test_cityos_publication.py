@@ -128,6 +128,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        notices=c["utilityTrafficNotices"]
+        self.assertEqual(notices["availableByDate"],"2026-12-04")
+        self.assertEqual(notices["sourceGitBlob"],"748895b9da9977d54c502f1b4d4349f247efc1ce")
+        self.assertEqual([x["endBasis"] for x in notices["record"]["notices"]],["announced_window","minimum_reported_impact_horizon"])
+        self.assertTrue(all(x["actualCompletionOn"] is None and not x["currentConditionsVerified"] for x in notices["record"]["notices"]))
+        self.assertFalse(notices["modelAdmissionAllowed"])
         docket=c["capitalDocket"]
         self.assertEqual(docket["availableByDate"],"2026-12-04")
         self.assertEqual(docket["sourceGitBlob"],"52a3f2c07fc33f2f2632c3922877efa70ce7ce84")

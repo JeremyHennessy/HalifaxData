@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -241,6 +241,24 @@ function councilIntelligencePanel(ctx){
  }).catch(()=>{if(active(ctx)&&s.isConnected)capital.append(note('Capital proposal context unavailable or verification failed. No decisions inferred.'));});
  return s;
 }
+function utilityTrafficNoticesPanel(ctx){
+ const s=section('Utility work and traffic notices','Dated publisher announcements · not live conditions');s.id='utility-traffic-notices';
+ const st=status('Checking retained utility notices…'),out=el('div');s.append(st,out);
+ loadUtilityTrafficNotices(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Utility traffic notices unavailable at selected cutoff.';return;}
+  const d=r.record;
+  st.textContent='Observed '+r.availableByDate+' · Halifax local dates · not a live incident feed';
+  out.append(note('These publisher notices describe expected impacts. They do not establish actual traffic conditions, outages, completion or reopening.'));
+  for(const n of d.notices){
+   const src=el('a','View Halifax Water notice');src.href=n.sourceURL;src.target='_blank';src.rel='noopener noreferrer';
+   const dates=n.endBasis==='announced_window'?n.startOn+' · '+n.dailyStartLocal+'–'+n.dailyEndLocal:'Reported impacts through at least '+n.endOn;
+   out.append(el('h3',n.street+' · '+n.community),el('p',dates),el('p',utilityTrafficNoticeStatus(n,ctx.cutoff)),el('p',n.traffic),n.trails.length?el('p','Reported trail closures: '+n.trails.join(', ')):el('p',n.sidewalks),note('Publisher expected no utility service interruption; actual status unverified.'),src);
+  }
+  out.append(el('h3','Coordination before changing project schedules'),el('p','Obtain confirmed closure updates, measured traffic and transit delays and accessible detour observations. Assess overlapping work windows before estimating network effects or proposing an alternative schedule.'),link('Inspect Transportation department','services?department=mobility'),link('Inspect Utility coordination department','services?department=water'),disclose('Source identity and research limits',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,accessObservation:d.accessObservation,limitations:d.limitations}));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Utility traffic notices unavailable or verification failed. No current conditions inferred.';});
+ return s;
+}
 function engagementCalendarPanel(ctx){
  const s=section('Community engagement calendar','Dated municipal notices · not a live consultation feed');s.id='engagement-calendar';
  const st=status('Checking retained engagement notices…'),out=el('div');s.append(st,out);
@@ -305,6 +323,7 @@ async function briefing(ctx){
  root.append(head('Municipal intelligence / experimental government','City Command Centre','Understand Halifax through dated actual evidence, hypothetical government activity and explicit uncertainty.'));
  await commandOverview(ctx);if(!active(ctx))return;
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
+ root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
  root.append(scopePanel(engagementCalendarPanel(ctx),'real'));
  root.append(scopePanel(councilDecisionBriefsPanel(ctx),'real'));
  await commandGovernmentExecution(ctx);if(!active(ctx))return;
@@ -1071,6 +1090,7 @@ async function delivery(ctx,params){
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(millCovePanel(ctx),'real'));
  root.append(scopePanel(constructionPricePanel(ctx),'real'));
+ root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
  root.append(scopePanel(developmentPipelinePanel(ctx),'real'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','2025/26 tested capital-plan sample',capitalAuditNodes));
