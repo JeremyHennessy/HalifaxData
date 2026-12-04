@@ -136,6 +136,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(all(e["outcome"] is None for e in calendar["record"]["events"]))
         self.assertFalse(calendar["record"]["primaryScheduleVerified"])
         self.assertFalse(calendar["modelAdmissionAllowed"])
+        road=c["municipalRoadAdvisory"]
+        self.assertEqual(road["sourceGitBlob"],"75cc6f582957ce55335685176898998a246461b2")
+        self.assertEqual(len(road["record"]["notices"]),4)
+        self.assertFalse(road["record"]["primaryNoticeVerified"])
+        self.assertTrue(all(n["actualCompletionOn"] is None for n in road["record"]["notices"]))
+        self.assertFalse(road["modelAdmissionAllowed"])
         notices=c["utilityTrafficNotices"]
         self.assertEqual(notices["availableByDate"],"2026-12-04")
         self.assertEqual(notices["sourceGitBlob"],"748895b9da9977d54c502f1b4d4349f247efc1ce")
