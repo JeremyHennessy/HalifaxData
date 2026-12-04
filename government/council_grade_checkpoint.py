@@ -54,6 +54,9 @@ PROVINCIAL_ENGAGEMENT_HOLD = "ns-2027-28-budget-engagement-report-render"
 FINAL_BUDGET_NOT_BEFORE = "2026-12-04T18:50:47.128907+00:00"
 FINAL_BUDGET_HOLD = "hrm-final-2026-27-budget-render"
 FINAL_BUDGET_URL = "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2026-27-budget-and-business-plan_web_final_0.pdf"
+# Preserve original operation #44; contract boundary, not request/deployment time.
+SCHOOL_TRAVEL_NOT_BEFORE = "2026-12-04T19:52:56.046664+00:00"
+SCHOOL_TRAVEL_HOLD = "hrm-school-travel-council-document-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -205,6 +208,12 @@ def verify_restrictions(root, rows):
     matches = [row for row in rows if row["id"] == FINAL_BUDGET_HOLD]
     state.require(len(matches) == 1, "Missing or duplicate final budget restriction")
     state.require(matches[0] == {"id":FINAL_BUDGET_HOLD,"url":FINAL_BUDGET_URL,"result":"research_renderer_unavailable","recordedEvidence":"Direct public research open failed; no HTTP status or PDF bytes. No retry.","observedOn":"2026-12-04","httpStatus":None,"sourceBytesRetained":False,"retryAllowed":False,"collectionAuthorized":False}, "Final budget restriction must remain held")
+    from government import school_travel_context
+    school,_=school_travel_context.transcription(root)
+    source=school["pendingNoRetryObservation"]
+    matches=[row for row in rows if row["id"]==SCHOOL_TRAVEL_HOLD]
+    state.require(len(matches)==1,"Missing or duplicate school-travel restriction")
+    state.require(all(matches[0][k]==source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized")) and matches[0]["recordedEvidence"]=="PR209 comment 7422240846; renderer error, no HTTP status or bytes. No retry." and matches[0]["retryAllowed"] is False,"School-travel restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -222,4 +231,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != CAPITAL_PLAN_HOLD or observed >= timestamp(CAPITAL_PLAN_NOT_BEFORE))
             and (row["id"] != ROAD_ADVISORY_HOLD or observed >= timestamp(ROAD_ADVISORY_NOT_BEFORE))
             and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))
-            and (row["id"] != FINAL_BUDGET_HOLD or observed >= timestamp(FINAL_BUDGET_NOT_BEFORE))]
+            and (row["id"] != FINAL_BUDGET_HOLD or observed >= timestamp(FINAL_BUDGET_NOT_BEFORE))
+            and (row["id"] != SCHOOL_TRAVEL_HOLD or observed >= timestamp(SCHOOL_TRAVEL_NOT_BEFORE))]

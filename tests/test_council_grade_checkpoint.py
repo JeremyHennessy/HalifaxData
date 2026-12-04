@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),31)
+        self.assertEqual(len(rows),32)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -52,7 +52,9 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T18:26:02.999999+00:00"),rows[:30])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T18:26:03+00:00"),rows[:30])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T18:50:47.128906+00:00"),rows[:30])
-        self.assertEqual(c.restrictions_at(rows,c.FINAL_BUDGET_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.FINAL_BUDGET_NOT_BEFORE),rows[:31])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T19:52:56.046663+00:00"),rows[:31])
+        self.assertEqual(c.restrictions_at(rows,c.SCHOOL_TRAVEL_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
             bad=copy.deepcopy(rows)
@@ -164,6 +166,17 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(before["sourceStatus"]["laterResearchRestrictionCount"],30)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],31)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"ea3cf1656494899a5912e59887a750e25c48085087f6f27276e16cf74e58621c")
+        self.assertEqual({k:v for k,v in before.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+
+    def test_school_travel_hold_preserves_original_operation_44(self):
+        import json
+        from government import evidence_checkpoint_journal as journal
+        expected=json.loads(r'''{"agendaComponentCount":17,"agendaId":"20cc4cb194ea8bb6a572ce8c030761da3ef2c18465f80d8ceff3c1b5c6aa86db","agendaIdentity":"58202aacc7952ab6ad304a32257452a202bd8b2f91b3717f9526f8b5f98ec1c6","evidenceComponentCount":799,"evidenceIdentity":"9e5b68a5a396e2b99e3a36fd850c6a30dcfae13db1d655d194024ee665332d36","heldSourceCount":4,"qualifiedSourceCount":2,"reportedContextIdentity":"159c96b865fbd4e9548427db0d6d2053a1d858e97bef24e3be44dd34d597405f","reportedEntityCount":2,"reportedFactCount":17,"snapshotId":"b3d70e4da4257b571e4757d095848797fa908993c32b220f862be56a5092575e","sourceStatus":{"laterResearchRestrictionCount":31,"laterResearchRestrictionsIdentity":"ea3cf1656494899a5912e59887a750e25c48085087f6f27276e16cf74e58621c","legacyRestrictionURLCount":19,"scopes":[{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"d20d5bd3d8e3abccb20490ae48d69d4fa5d13d28","observationsAdmitted":258,"sourceId":"boc-overnight-2025","status":"qualified_historical_context"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4","observationsAdmitted":0,"sourceId":"eccc-halifax-stanfield-2025","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"409d7904f80416b661db8ecf1de90ef8639b9a7c","observationsAdmitted":0,"sourceId":"federal-hrm-rental-grant-00058","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"191b501d9ea4982580992ddeba14f0ac2d35f767","observationsAdmitted":0,"sourceId":"statcan-census-2021-ns-csd-housing","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-01","journalHead":"8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b","observationsAdmitted":0,"sourceId":"statcan-halifax-cma-labour","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-01","journalHead":"921d894f95c14ed6c7f32527bc42834cd06ee270","observationsAdmitted":5,"sourceId":"statcan-halifax-population","status":"qualified_historical_context"}]},"sourceStatusIdentity":"014946321e5d9310840290299d9ddf89c4fa08e4a3acdebb0e2702917ae3e4f0"}''')
+        before=journal.checkpoint(state.ROOT,"2026-12-04T19:52:56.046663+00:00")
+        after=journal.checkpoint(state.ROOT,c.SCHOOL_TRAVEL_NOT_BEFORE)
+        self.assertEqual(before,expected)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],32)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"ad7a1950bff46cc5f0039dce3fd149b4057b77693e2806d0e35079c38108dae7")
         self.assertEqual({k:v for k,v in before.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
 
     def test_fresh_process_source_and_local_server_import_orders(self):
