@@ -98,7 +98,18 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),39)
+        self.assertEqual(len(rows),42)
+        self.assertEqual([x["receiptId"] for x in rows[39:42]],["06e581adc3307d36b4b79a428fc26a52534cb066e15ba8ae8fd05046bf5cbe4b","48e0db48105b2163f98a2fde393cbce72c288a213a92a59e06653eebfd347198","e82fa3a0eb8bbc9ce1454df3b21c56dd35981dff41071eceab62772b41f72135"])
+        self.assertEqual([x["body"]["previousReceiptId"] for x in rows[39:42]],[x["receiptId"] for x in rows[38:41]])
+        self.assertEqual([x["body"]["workflowEvent"] for x in rows[39:42]],["push","push","schedule"])
+        self.assertEqual([x["body"]["workflowRunId"] for x in rows[39:42]],["47377768955","47391172833","47393004230"])
+        self.assertEqual([x["body"]["observedAt"] for x in rows[39:42]],["2026-12-04T16:39:05.012893+00:00","2026-12-04T17:54:05.028996+00:00","2026-12-04T18:03:04.878282+00:00"])
+        self.assertEqual([x["body"]["sourceCommit"] for x in rows[39:42]],["160acc03fdc0489feb4d2c14898504756a1f729f","dd90111a99db2880186d52c3175988ca69f841c4","dd90111a99db2880186d52c3175988ca69f841c4"])
+        self.assertEqual([x["body"]["checkpoint"]["sourceStatus"]["laterResearchRestrictionCount"] for x in rows[39:42]],[29,30,30])
+        self.assertEqual([x["body"]["checkpoint"]["evidenceComponentCount"] for x in rows[39:42]],[799,799,799])
+        self.assertEqual([x["body"]["checkpoint"]["agendaComponentCount"] for x in rows[39:42]],[17,17,17])
+        self.assertEqual([x["body"]["changes"]["sourceStatus"] for x in rows[39:42]],[True,True,False])
+        self.assertTrue(all(not x["body"]["changes"]["retainedEvidence"] and not x["body"]["changes"]["agenda"] and x["body"]["sourceRequestsDuringCheck"]==0 and x["body"]["observationsAdmittedDuringCheck"]==0 and not x["body"]["simulatedDecisionAdopted"] and not x["body"]["actualDecisionAdopted"] and x["body"]["actualLedgerPostings"]==[] for x in rows[39:42]))
         self.assertEqual(rows[19]["receiptId"],"94cc778b8a128604a44332f827a5bcaca976bd9c6672e8bf769ef89a0bfe7b07")
         self.assertEqual([x["receiptId"] for x in rows[20:22]],["52ab4b7a9b5281e3dc736d8aa5cffdf4eb73ed1fa61088907b3716b965f89366","3f58042a9ff74ac066d7d7647a042fb187d82253f4ab79ca30b562d207d5895d"])
         self.assertEqual([x["receiptId"] for x in rows[22:28]],[
@@ -138,8 +149,8 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertTrue(all(x["body"]["workflowEvent"]=="push" and x["body"]["sourceRequestsDuringCheck"]==0
                             and x["body"]["observationsAdmittedDuringCheck"]==0
                             and x["body"]["actualDecisionAdopted"] is False
-                            and x["body"]["simulatedDecisionAdopted"] is False for x in rows[28:]))
-        self.assertEqual(sum(x["body"]["workflowEvent"]=="schedule" for x in rows),1)
+                            and x["body"]["simulatedDecisionAdopted"] is False for x in rows[28:41]))
+        self.assertEqual(sum(x["body"]["workflowEvent"]=="schedule" for x in rows),2)
         self.assertEqual([x["receiptId"] for x in rows[8:10]],[
             "49f82acc4b25f3b2c39abac914f541935c00606f962cdbbe02c63b412c83aa0e",
             "cc35d924b04fe44276be6b381ae2da9978b25e31322dde34250f3c7676b44752"])
