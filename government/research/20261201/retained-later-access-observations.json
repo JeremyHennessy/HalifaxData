@@ -298,6 +298,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "hrm-wrights-cove-capital-plan-render",
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3933",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned budget calendar 942d68885e1b89c5df7e41c2f2157b5aba0de11b; renderer error.",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

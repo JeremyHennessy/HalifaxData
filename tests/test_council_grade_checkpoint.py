@@ -21,26 +21,28 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),27)
+        self.assertEqual(len(rows),28)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
-        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:-7])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T00:49:09.999999+00:00"),rows[:-7])
-        self.assertEqual(c.restrictions_at(rows,c.TRAFFIC_NOT_BEFORE),rows[:-6])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:46:09.999999+00:00"),rows[:-6])
-        self.assertEqual(c.restrictions_at(rows,c.FREEZE_NOT_BEFORE),rows[:-4])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:52:57.999999+00:00"),rows[:-4])
-        self.assertEqual(c.restrictions_at(rows,c.TRANSIT_DRAFT_NOT_BEFORE),rows[:-3])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T11:34:46.733441+00:00"),rows[:-3])
-        self.assertEqual(c.restrictions_at(rows,c.MILL_COVE_NOT_BEFORE),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:14.999999+00:00"),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:15+00:00"),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:21:17+00:00"),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:21:23.564706+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:-8])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T00:49:09.999999+00:00"),rows[:-8])
+        self.assertEqual(c.restrictions_at(rows,c.TRAFFIC_NOT_BEFORE),rows[:-7])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:46:09.999999+00:00"),rows[:-7])
+        self.assertEqual(c.restrictions_at(rows,c.FREEZE_NOT_BEFORE),rows[:-5])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:52:57.999999+00:00"),rows[:-5])
+        self.assertEqual(c.restrictions_at(rows,c.TRANSIT_DRAFT_NOT_BEFORE),rows[:-4])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T11:34:46.733441+00:00"),rows[:-4])
+        self.assertEqual(c.restrictions_at(rows,c.MILL_COVE_NOT_BEFORE),rows[:-3])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:14.999999+00:00"),rows[:-3])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:12:15+00:00"),rows[:-3])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T14:21:17+00:00"),rows[:-3])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:21:23.564706+00:00"),rows[:-3])
         self.assertEqual(c.COUNCIL_DOCKET_NOT_BEFORE,c.UTILITY_NOTICE_NOT_BEFORE)
-        self.assertEqual(c.restrictions_at(rows,c.COUNCIL_DOCKET_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.COUNCIL_DOCKET_NOT_BEFORE),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:27:10.999999+00:00"),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,c.CAPITAL_PLAN_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
-        for i in (-1,-2,-3,-4,-5,-6,-7,-8):
+        for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9):
             bad=copy.deepcopy(rows)
             bad[i]["retryAllowed"]=True
             with self.assertRaisesRegex(ValueError,"must remain held"):
@@ -104,6 +106,16 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(prior["evidenceComponentCount"],799)
         self.assertEqual(prior["agendaComponentCount"],17)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],27)
+        self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
+        self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
+        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
+
+    def test_capital_plan_registration_changes_only_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T15:27:10.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.CAPITAL_PLAN_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],27)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],28)
         self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])

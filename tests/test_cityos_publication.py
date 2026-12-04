@@ -128,6 +128,14 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(review["taskCount"],5)
         self.assertFalse(review["newCapitalCommitmentAllowed"])
         self.assertFalse(review["decision"]["simulatedDecisionAdopted"])
+        calendar=c["budgetCalendarContext"]
+        self.assertEqual(calendar["availableByDate"],"2026-12-04")
+        self.assertEqual(calendar["sourceGitBlob"],"942d68885e1b89c5df7e41c2f2157b5aba0de11b")
+        self.assertEqual(len(calendar["record"]["events"]),8)
+        self.assertEqual([e["id"] for e in calendar["record"]["events"] if len(e["sourceIds"])==2],["capital-update","public-input","approval"])
+        self.assertTrue(all(e["outcome"] is None for e in calendar["record"]["events"]))
+        self.assertFalse(calendar["record"]["primaryScheduleVerified"])
+        self.assertFalse(calendar["modelAdmissionAllowed"])
         notices=c["utilityTrafficNotices"]
         self.assertEqual(notices["availableByDate"],"2026-12-04")
         self.assertEqual(notices["sourceGitBlob"],"748895b9da9977d54c502f1b4d4349f247efc1ce")
