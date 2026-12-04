@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -942,6 +942,7 @@ async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
  root.append(scopePanel(transitDraftBudgetPanel(ctx),'real'));
+ root.append(scopePanel(constructionPricePanel(ctx),'real'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
@@ -1030,11 +1031,36 @@ function millCovePanel(ctx,compact=false){
  }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Mill Cove project context unavailable or verification failed. No figures inferred.';});
  return s;
 }
+function constructionPricePanel(ctx){
+ const s=section('Building construction cost pressure','Reported Q3 2026 contractor-price changes · historical comparison');s.id='construction-price-context';
+ const st=status('Checking retained construction-price evidence…'),out=el('div');s.append(st,out);
+ loadConstructionPriceContext(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Construction-price context unavailable at selected cutoff.';return;}
+  const d=r.record,amt=x=>'$'+num(x),pct=x=>'+'+(x/100).toFixed(1)+'%';
+  st.textContent='Published '+d.source.publishedOn+' · retained '+d.knownOn+' · Q3 2025 to Q3 2026';
+  out.append(tag('Historical statistical context','historical'),el('p','Halifax residential construction prices rose 5.9%; non-residential construction prices rose 4.9%. The bus depot and repair facility category rose 6.1%.'),table(['Building type','Geography','Annual price change'],d.facts.map(x=>[x.buildingType,x.geography,pct(x.changeBp)])),note('Contractor-price indices are not total project budgets. They exclude land, design, land development, real estate fees and value-added taxes. Do not apply these figures to roads, vessels, unrelated infrastructure or whole projects.'));
+  const source=el('a','View provincial statistical release');source.href=d.source.url;source.target='_blank';source.rel='noopener noreferrer';
+  out.append(source,el('p','Statistics Canada table '+d.source.underlyingTable+' · not seasonally adjusted.'),el('h3','Conditional historical building-cost bridge'),note('Illustrative arithmetic only. Assume a comparable Q3 2025 contractor-cost component and unchanged excluded costs; apply the selected historical Halifax annual index change. This is not a forecast, engineering estimate or verified project cost.'));
+  const form=el('form'),grid=el('div','','form-grid'),result=el('div');result.id='construction-cost-result';
+  const eligible=input('construction-eligible-base','text','10000000'),excluded=input('construction-excluded-base','text','2000000'),category=select('construction-category',d.facts.filter(x=>x.illustrativeBridgeEligible).map(x=>[x.id,x.buildingType+' · '+pct(x.changeBp)]));eligible.inputMode=excluded.inputMode='numeric';eligible.required=excluded.required=true;category.value='bus-depot';
+  grid.append(field('Assumed comparable 2025 contractor cost (whole CAD)',eligible),field('Assumed other costs held unchanged (whole CAD)',excluded),field('Historical Halifax building type',category));form.append(grid,el('button','Calculate historical cost bridge','primary'));out.append(form,result);
+  form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{
+   const read=x=>{if(!/^\d{1,10}$/.test(x.value))throw Error('Whole nonnegative amounts required');return Number(x.value);};
+   const fact=d.facts.find(x=>x.id===category.value&&x.illustrativeBridgeEligible);if(!fact)throw Error('Choose a retained Halifax building category');
+   const q=constructionCostBridge({eligibleBase:read(eligible),excludedBase:read(excluded),changeBp:fact.changeBp});
+   result.append(tag('Conditional arithmetic only','simulation'),table(['Illustrative measure','CAD'],[['Increase on comparable component',amt(q.change)],['Adjusted comparable component',amt(q.adjustedEligibleCost)],['Other costs unchanged',amt(q.excludedCost)],['Conditional total',amt(q.total)]]),note('No actual cost, allocation, expenditure or adopted project option inferred.'));
+  }catch(e){result.append(note(e.message));}});
+  const detail=el('details');detail.append(el('summary','Inspect evidence limitations and decision prerequisites'),...d.limitations.map(x=>el('p',x)),el('p','Before funding a project, establish current scope, quantities, comparable tender prices, contingency, excluded-cost changes, lifecycle costs and grant eligibility.'),el('p',d.source.attribution),disclose('Exact retained research',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,knownOn:r.availableByDate}));out.append(detail);
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Construction-price context unavailable or verification failed. No figures inferred.';});
+ return s;
+}
 async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(millCovePanel(ctx),'real'));
+ root.append(scopePanel(constructionPricePanel(ctx),'real'));
  root.append(scopePanel(developmentPipelinePanel(ctx),'real'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','2025/26 tested capital-plan sample',capitalAuditNodes));

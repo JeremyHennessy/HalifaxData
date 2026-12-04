@@ -1007,3 +1007,26 @@ export function engagementFollowupStatus(item,cutoff){
   default:throw Error('Unknown engagement notice basis');
  }
 }
+
+export async function loadConstructionPriceContext(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).constructionPriceContext:
+ await fetch(new URL('api/construction-price-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Construction-price context unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-construction-price-context-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Construction-price authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='3913d044b438aa3e5c9bcf3f1c11a558366480eb'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Construction-price identity mismatch');
+ check(d.schemaVersion==='construction-price-context-v1'&&d.classification==='dated_reported_contractor_price_index_changes_not_project_costs'&&d.knownOn===r.availableByDate&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','bulkRedistributionAuthorized','municipalCrosswalkVerified','projectComparabilityVerified','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>d[k]===false)&&['currentProjectCost','currentMunicipalCapitalCostInflation','forecast'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Construction-price scope mismatch');
+ const expected=[['res-halifax',590,true],['res-canada',270,false],['single',630,true],['townhouse',600,true],['highrise',580,true],['lowrise',560,true],['nonres-halifax',490,true],['nonres-15',430,false],['bus-depot',610,true],['shopping',560,true],['factory',540,true]];
+ check(d.facts.length===expected.length&&d.facts.every((x,i)=>x.id===expected[i][0]&&x.changeBp===expected[i][1]&&x.illustrativeBridgeEligible===expected[i][2]&&x.referencePeriod==='2026-Q3'&&x.comparisonPeriod==='2025-Q3'&&x.seasonalAdjustment==='not_seasonally_adjusted')&&d.source.url==='https://novascotia.ca/finance/statistics/news.asp?id=22454'&&d.source.underlyingTable==='18-10-0289-01','Construction-price facts mismatch');
+ return r;
+}
+export function constructionCostBridge({eligibleBase,excludedBase,changeBp}){
+ const valid=x=>Number.isSafeInteger(x)&&x>=0&&x<=9999999999;
+ check(valid(eligibleBase)&&valid(excludedBase),'Explicit bounded whole CAD assumptions required');
+ check([490,540,560,580,590,600,610,630].includes(changeBp),'Only retained Halifax building-type annual changes are supported');
+ const change=Math.floor((eligibleBase*changeBp+5000)/10000);
+ return {classification:'conditional_historical_contractor_cost_bridge_not_project_estimate',eligibleBase,excludedCost:excludedBase,changeBp,change,adjustedEligibleCost:eligibleBase+change,total:eligibleBase+excludedBase+change,actualProjectCostVerified:false,forecast:false,actualLedgerPostings:[],modelAdmissionAllowed:false,realWorldActionAllowed:false};
+}
