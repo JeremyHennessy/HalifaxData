@@ -980,3 +980,30 @@ export async function loadMarketStockContext(opts){
  check(d.facts.length===11&&d.facts.every(f=>Number.isSafeInteger(f.value)&&d.sources.some(s=>s.id===f.sourceId&&s.referencePeriod===f.referencePeriod)),'Market-stock facts mismatch');
  return r;
 }
+
+export async function loadEngagementFollowup(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).engagementFollowup:
+ await fetch(new URL('api/engagement-followup',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Engagement follow-up unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-engagement-followup-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Engagement follow-up authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='f809b27fe826e9ef8a432c4990d344c544f9f6f2'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Engagement follow-up identity mismatch');
+ check(d.schemaVersion==='community-engagement-followup-v1'&&d.classification==='dated_public_notice_facts_not_participant_evidence'&&d.knownOn===r.availableByDate&&d.timezone==='America/Halifax'&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','automatedCollectionAuthorized','participantResponsesRetained','personalDataRetained','representativeEngagementEstablished','monitoringEstablished','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Engagement privacy mismatch');
+ check(d.items.length===4&&d.sources.length===3&&d.items.every(x=>x.outcome===null&&d.sources.some(s=>s.id===x.sourceId)&&['services?department=environment','services?department=mobility','services?department=culture'].includes(x.route)),'Engagement item mismatch');
+ return r;
+}
+export function engagementFollowupStatus(item,cutoff){
+ check(dateString(cutoff),'Valid evidence date required');
+ switch(item.basis){
+  case 'publisher_stated_survey_deadline':
+   check(dateString(item.deadlineOn),'Valid deadline required');
+   return cutoff>item.deadlineOn?'Announced deadline passed; closure unverified':'Announced deadline; confirm current availability';
+  case 'publisher_expected_window_not_deadline':return 'Expected window; no scheduled date';
+  case 'publisher_reported_past_webinar_and_report_availability':return 'Past webinar and report availability reported; findings not reviewed';
+  case 'publisher_solicitation_without_verified_deadline':return 'Feedback requested; deadline unverified';
+  default:throw Error('Unknown engagement notice basis');
+ }
+}
