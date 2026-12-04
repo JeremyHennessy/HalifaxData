@@ -199,6 +199,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(rates["accountingPerimeter"],"halifax_water")
         self.assertIsNone(rates["actualHouseholdBill"])
         self.assertFalse(rates["modelAdmissionAllowed"])
+        pilot=c["roadInspectionPilot"]
+        self.assertEqual(pilot["sourceGitBlob"],"7705ce60e4bda0d7c9643d9fc368b0d84a45e6af")
+        self.assertFalse(pilot["record"]["pilotExecuted"])
+        self.assertIsNone(pilot["record"]["actualPilotCostCents"])
+        self.assertFalse(pilot["record"]["cashSavingsVerified"])
         engagement=c["provincialBudgetEngagement"]
         self.assertEqual(engagement["sourceGitBlob"],"0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355")
         self.assertEqual(engagement["record"]["geography"],"Nova Scotia")

@@ -1284,3 +1284,32 @@ export function commandDecisionAgenda({cutoff,budget=null,engagement=null,follow
  council.sort((a,b)=>a.id.localeCompare(b.id));
  return {schemaVersion:'command-decision-agenda-v1',classification:'navigation_from_retained_context_not_official_schedule_or_decisions',cutoff,timezone:'America/Halifax',sources,upcoming,past,undated,council,actualDecisionsAuthenticated:false,monitoringEstablished:false,modelAdmissionAllowed:false,realWorldActionAllowed:false,actualLedgerPostings:[],limitations:['Dates are retained reports and notices, not live availability or an authenticated Council schedule.','Chronological ordering is not a severity, funding or policy priority score.','Follow-up questions are independent research prerequisites, not municipal commitments or implemented actions.','An unknown or elapsed date does not establish an outcome.']};
 }
+
+export async function loadRoadInspectionPilot(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).roadInspectionPilot:await fetch(new URL('api/road-inspection-pilot',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Road inspection pilot unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-road-inspection-pilot-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Pilot authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='7705ce60e4bda0d7c9643d9fc368b0d84a45e6af'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Pilot protocol identity mismatch');
+ check(d.schemaVersion==='road-inspection-pilot-v1'&&d.classification==='independent_prospective_service_evaluation_not_executed_pilot'&&d.knownOn===r.availableByDate&&d.parentBriefId==='municipal-service-review-2026-12-01'&&d.parentBriefSourceGitBlob==='b2a98046255ac466320802f9ceb9ade1431ff7d9'&&d.department==='works'&&["originalSourceBytesRetained","sourceContentPublicationAllowed","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted","pilotAuthorized","pilotExecuted","independentReferenceLabelsVerified","routeGeometryVerified","empiricalValidationEstablished","cashSavingsVerified","personalDataRetained"].every(k=>d[k]===false)&&["currentInspectionCostCents","currentDefectRate","currentDetectionRecall","currentRepairDelayHours","actualPilotCostCents","actualPilotOutcome"].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0&&d.alternatives.map(x=>x.id).join(',')==='manual,assisted,defer'&&d.design.length===5&&d.metrics.length===5&&d.accessObservation.retryAllowed===false,'Pilot protocol scope mismatch');
+ return r;
+}
+
+// Descriptive same-population screen; counts alone cannot prove paired labels or statistical superiority.
+export function roadInspectionPilotScreen({manual,assisted}){
+ const ids=['tp','fp','fn','tn'],count=x=>Number.isSafeInteger(x)&&x>=0&&x<=1000000,cost=x=>Number.isSafeInteger(x)&&x>=0&&x<=99999999999;
+ const round=(n,d,scale=1)=>d===0?null:Number((2n*BigInt(n)*BigInt(scale)+BigInt(d))/(2n*BigInt(d)));
+ const read=(id,x)=>{
+  check(x&&ids.every(k=>count(x[k]))&&cost(x.costCents),'Enter explicit nonnegative bounded segment counts and comparable CAD costs');
+  const {tp,fp,fn,tn,costCents}=x,positive=tp+fn,negative=fp+tn,total=positive+negative;
+  check(total>0,'A nonempty reference population is required');
+  return {id,tp,fp,fn,tn,costCents,positive,negative,total,recallBp:round(tp,positive,10000),precisionBp:round(tp,tp+fp,10000),falsePositiveRateBp:round(fp,negative,10000),costPerSegmentCents:round(costCents,total),costPerCorrectlyFlaggedSegmentCents:round(costCents,tp)};
+ };
+ const m=read('manual',manual),a=read('assisted',assisted);
+ check(m.positive===a.positive&&m.negative===a.negative,'Both methods must have the same reference positive and negative denominators');
+ const delta=(x,y)=>x===null||y===null?null:x-y;
+ return {schemaVersion:'conditional-road-inspection-screen-v1',classification:'descriptive_assumed_common_reference_population_not_validated_pilot',referencePositiveSegments:m.positive,referenceNegativeSegments:m.negative,reviewedSegments:m.total,methods:[m,a],difference:{recallBp:delta(a.recallBp,m.recallBp),precisionBp:delta(a.precisionBp,m.precisionBp),falsePositiveRateBp:delta(a.falsePositiveRateBp,m.falsePositiveRateBp),costCents:a.costCents-m.costCents,costPerSegmentCents:delta(a.costPerSegmentCents,m.costPerSegmentCents),costPerCorrectlyFlaggedSegmentCents:delta(a.costPerCorrectlyFlaggedSegmentCents,m.costPerCorrectlyFlaggedSegmentCents)},actualPairingVerified:false,empiricalValidationEstablished:false,statisticalSignificanceEstablished:false,cashSavingsVerified:false,actualDecisionAdopted:false,simulatedDecisionAdopted:false,modelAdmissionAllowed:false,realWorldActionAllowed:false,actualLedgerPostings:[]};
+}
