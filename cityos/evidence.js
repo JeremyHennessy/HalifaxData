@@ -1478,3 +1478,61 @@ export function transitRevenueDecisionSlice(finance,service,cutoff){
  check(access.length===5&&access.every(x=>x.pdfPage===41&&x.unit==='reported category count'&&Number.isSafeInteger(x.value)&&x.value>=0)&&s.accessContext.combinedDemandTotalEstablished===false&&s.accessContext.unservedDemandRateEstablished===false,'Separate access categories required');
  return {schemaVersion:'transit-revenue-decision-slice-v1',classification:'reviewed_historical_revenue_reconciliation_and_proposed_budget_gate_not_adopted',knownOn:'2026-12-04',cutoff,perimeter:'hrm-transit',fiscalLabel:'2024/25',currencyCode:null,sourceAmountScale:1,sourceURL:b.sourceURL,sourceSha256:src,evidence:refs,rows,bridge:{actualComponentSum:sum('actualSourceDollars'),actualReportedTotal:total.actualSourceDollars,actualComponentMinusReported:actualResidual,plannedComponentMinusReported:plannedResidual,componentVarianceSum:sum('varianceSourceDollars'),reportedOverallVariance:total.varianceSourceDollars,varianceComponentMinusReported:varianceResidual,sourceResidualCause:null},serviceContext:{reliability:{id:observed[0].id,pdfPage:49,actualPercent:71,targetPercent:85,gapPercentagePoints:14,observationCounts:null,scope:'Conventional bus timepoint observations, not whole trips'},accessibleTripCategories:access.map(x=>({id:x.id,label:x.measureAsReported,count:x.value,pdfPage:x.pdfPage})),combinedDemand:null,causalRevenueServiceLinkEstablished:false},decision:{status:'blocked_pending_current_budget_and_service_evidence',proposedApproach:'Retain current service commitments pending reconciliation; do not use a historical revenue variance as a recurring savings measure.',currentApprovedBudget:null,currentAuditedActuals:null,verifiedRecurringCashSavings:null,eligibleBudgetReductionSourceDollars:null,requirements:['Authenticated current approved and amended transit budget, revenue line definitions and actual revenue/expenditure postings','Reconcile current revenue to exact accounting scope, funding, period and cash/accrual basis; explain residuals without invented balancing entries','Current comparable conventional reliability, accessibility and service-capacity baseline; service and equity safeguards','Identify one recurring budget measure, implementation cost, resource constraints, quantified uncertainty and independent evaluation before crediting savings'],actualDecisionAdopted:false,simulatedDecisionAdopted:false},modelAdmissionAllowed:false,collectionAuthorized:false,realWorldActionAllowed:false,actualLedgerPostings:[],limitations:['Primary retained historical staff report and exact reviewed projections; not audited municipal accounts or a current budget.','Overall revenue overlaps components; preserve one source-dollar display residual. Relative variance rounded half-up to basis points.','No annual expense, current revenue, surplus, subsidy, realized cash savings or current service outcome inferred.','Conventional reliability and Access-A-Bus categories are separate scopes and do not establish causal effects of funding. No actual or simulated policy adoption.']};
 }
+
+
+// Assemble only verified projections returned by the existing source loaders.
+const EXECUTIVE_SOURCES=[{"key":"budget","label":"Budget timetable","known":"2026-12-04","schema":"public-budget-calendar-context-v1","blob":"942d68885e1b89c5df7e41c2f2157b5aba0de11b"},{"key":"roads","label":"Road advisories","known":"2026-12-04","schema":"public-municipal-road-advisory-v1","blob":"75cc6f582957ce55335685176898998a246461b2"},{"key":"engagement","label":"Community engagement","known":"2026-12-03","schema":"public-engagement-calendar-v1","blob":"612f2781d39d9f4875f6e6a8de27a840070883b6"},{"key":"followup","label":"Engagement follow-up","known":"2026-12-04","schema":"public-engagement-followup-v1","blob":"f809b27fe826e9ef8a432c4990d344c544f9f6f2"},{"key":"briefs","label":"Council research briefs","known":"2026-12-03","schema":"public-council-decision-briefs-v1","blob":"b2a98046255ac466320802f9ceb9ade1431ff7d9"}];
+function assembleExecutiveAgenda(cutoff,settled){
+ check(dateString(cutoff)&&Array.isArray(settled)&&settled.length===EXECUTIVE_SOURCES.length,'Valid cutoff and five source outcomes required');
+ const through=new Date(Date.parse(cutoff)+45*86400000).toISOString().slice(0,10),coverage=[],dated=[],gates=[];
+ check(dateString(through),'Valid calendar horizon required');
+ for(const [i,def] of EXECUTIVE_SOURCES.entries()){
+  const outcome=settled[i];
+  if(cutoff<def.known){coverage.push({key:def.key,label:def.label,status:'withheld_at_cutoff',knownOn:def.known});continue;}
+  if(outcome?.status!=='fulfilled'||!outcome.value){coverage.push({key:def.key,label:def.label,status:'unavailable_or_verification_failed',knownOn:def.known});continue;}
+  const p=outcome.value,d=p.record;
+  check(p.schemaVersion===def.schema&&p.sourceGitBlob===def.blob&&p.availableByDate===def.known&&d.knownOn===def.known&&p.modelAdmissionAllowed===false&&p.realWorldActionAllowed===false&&p.actualLedgerPostings.length===0&&/^[a-f0-9]{64}$/.test(p.projectionId)&&/^[a-f0-9]{64}$/.test(p.sourceRecordSha256),'Executive source identity mismatch');
+  const identity={sourceKey:def.key,projectionId:p.projectionId,sourceGitBlob:p.sourceGitBlob,sourceRecordSha256:p.sourceRecordSha256,knownOn:p.availableByDate};
+  coverage.push({key:def.key,label:def.label,status:'verified_retained_context',...identity});
+  const sources=Array.isArray(d.sources)?d.sources:[d.source];
+  const add=(item,opts)=>{
+   const refs=(opts.sourceIds||[item.sourceId]).map(id=>id===null?sources[0]:sources.find(s=>s?.id===id));
+   check(refs.length>0&&refs.every(s=>typeof s?.url==='string'&&s.url.startsWith('https://')),'Missing executive source link');
+   const row={id:def.key+':'+item.id,title:opts.title,kind:opts.kind,route:opts.route,proposedReviewRole:opts.role,dateBasis:opts.dateBasis,dateLabel:opts.dateLabel,startOn:opts.startOn??null,endOn:opts.endOn??null,status:opts.status,nextAction:opts.action,estimatedCostCents:null,actualOutcome:null,actualDecisionAuthenticated:false,simulatedDecisionAdopted:false,source:identity,sourceLinks:refs.map(s=>({publisher:s.publisher,url:s.url}))};
+   if(opts.kind==='dated'){check(dateString(row.startOn)&&dateString(row.endOn)&&row.startOn<=row.endOn,'Exact reported date range required');dated.push(row);}
+   else {check(row.startOn===null&&row.endOn===null,'Do not invent a date for an unresolved decision');gates.push(row);}
+  };
+  if(def.key==='budget')for(const x of d.events){
+   check(x.outcome===null,'Unverified budget event required');
+   const role=x.id==='capital-update'||x.id==='capital-plan'?'Treasury / Infrastructure':x.id==='public-input'?'Treasury / Community Engagement':'Treasury';
+   add(x,{kind:'dated',title:x.label,route:'money',role,dateBasis:'Secondary reported budget timetable; official schedule unverified',dateLabel:x.startOn===x.endOn?x.startOn:x.startOn+' to '+x.endOn,startOn:x.startOn,endOn:x.endOn,status:budgetCalendarStatus(x,cutoff),action:x.decisionPrerequisite,sourceIds:x.sourceIds});
+  }
+  if(def.key==='roads')for(const x of d.notices)if(x.endBasis==='exact_window'){
+   check(x.actualCompletionOn===null&&x.currentConditionsVerified===false,'Unverified road conditions required');
+   add(x,{kind:'dated',title:x.label+' — road work',route:'delivery',role:'Transportation / Public Works',dateBasis:'Secondary reported road work window; actual conditions unknown',dateLabel:x.reportedHorizon,startOn:x.startOn,endOn:x.endOn,status:municipalRoadAdvisoryStatus(x,cutoff),action:'Confirm the official traffic notice and accessible detours; coordinate service impacts and measure delays before recommending changes.',sourceIds:[null]});
+  }
+  if(def.key==='engagement')for(const x of d.items)if(x.id==='transit-access-followup'){
+   check(x.outcome===null&&x.basis==='indexed_deadline_not_visible_in_opened_text','Indexed accessibility deadline required');
+   add(x,{kind:'dated',title:x.project+' survey',route:x.route,role:'Transportation / Community Engagement',dateBasis:'Indexed deadline not verified in opened page',dateLabel:x.endOn,startOn:x.endOn,endOn:x.endOn,status:engagementNoticeStatus(x,cutoff),action:x.followUp});
+  }
+  if(def.key==='followup')for(const x of d.items)if(x.basis==='publisher_stated_survey_deadline'){
+   check(x.outcome===null,'Unverified engagement outcome required');
+   add(x,{kind:'dated',title:x.title,route:x.route,role:'Environment / Community Engagement',dateBasis:'Publisher-stated survey deadline; current availability unverified',dateLabel:x.deadlineOn,startOn:x.deadlineOn,endOn:x.deadlineOn,status:engagementFollowupStatus(x,cutoff),action:x.independentNextStep});
+  }
+  if(def.key==='briefs')for(const x of d.briefs){
+   check(x.actualDecisionAuthenticated===false&&x.simulatedPolicyAdopted===false&&x.actualCost===null&&x.actualOutcome===null,'Unadopted research brief required');
+   const service=x.id==='municipal-service-review-2026-12-01';
+   add(x,{kind:'decision',title:service?'Service review — budget credit':'Robie Street — corridor choice',route:x.route,role:service?'Treasury / Service Delivery':'Transportation / Planning',dateBasis:service?'Reported follow-up window, not a deadline':'No official follow-up date established',dateLabel:x.followUp.window??'Date unknown',status:'Research decision gate; not adopted',action:x.proposedNextAction,sourceIds:x.sourceIds});
+  }
+ }
+ const eligible=dated.filter(x=>x.endOn>=cutoff&&x.startOn<=through).sort((a,b)=>a.startOn.localeCompare(b.startOn)||a.id.localeCompare(b.id));
+ return {schemaVersion:'executive-agenda-v1',classification:'retained_source_triage_not_official_agenda_or_adopted_policy',cutoff,horizonThrough:through,calendarBasis:'Halifax local calendar dates; selected cutoff is not current source status',coverage,dated:eligible.slice(0,4),additionalWithinHorizon:Math.max(0,eligible.length-4),reportedWindowsElapsed:dated.filter(x=>x.endOn<cutoff).length,reportedWindowsAfterHorizon:dated.filter(x=>x.startOn>through).length,decisionGates:gates,priorityBasis:'Earliest reported date first, not crisis severity or policy priority; decision gates independent of date',monitoringEstablished:false,actualLedgerPostings:[],modelAdmissionAllowed:false,simulatedDecisionAdopted:false,realWorldActionAllowed:false,limitations:['Selected retained records only; the calendar is incomplete and not refreshed for the selected date.','A reported date or elapsed window does not establish occurrence, closure, reopening, currentness or adoption.','Proposed review roles are independent research assignments, not actual municipal responsibilities or orders.','Costs and outcomes remain unknown; no expenditure, policy approval, performance forecast or new evidence acquisition.']};
+}
+export async function loadExecutiveAgenda(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.signal?.aborted)throw new DOMException('Cancelled','AbortError');
+ const loaders=[loadBudgetCalendarContext,loadMunicipalRoadAdvisory,loadEngagementCalendar,loadEngagementFollowup,loadCouncilDecisionBriefs];
+ const results=await Promise.allSettled(loaders.map((load,i)=>opts.cutoff<EXECUTIVE_SOURCES[i].known?Promise.resolve(null):load(opts)));
+ if(opts.signal?.aborted)throw new DOMException('Cancelled','AbortError');
+ return assembleExecutiveAgenda(opts.cutoff,results);
+}
