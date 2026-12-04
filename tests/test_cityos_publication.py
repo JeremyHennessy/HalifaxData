@@ -136,6 +136,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(all(e["outcome"] is None for e in calendar["record"]["events"]))
         self.assertFalse(calendar["record"]["primaryScheduleVerified"])
         self.assertFalse(calendar["modelAdmissionAllowed"])
+        affordability=c["provincialAffordability"]
+        self.assertEqual(affordability["sourceGitBlob"],"8c54f1d06548526e032f2e13030d8362491b4469")
+        self.assertEqual(affordability["record"]["geography"],"Nova Scotia")
+        self.assertEqual([x["changeBp"] for x in affordability["record"]["facts"]],[670,230,670])
+        self.assertIsNone(affordability["record"]["currentHouseholdAffordability"])
+        self.assertFalse(affordability["modelAdmissionAllowed"])
         road=c["municipalRoadAdvisory"]
         self.assertEqual(road["sourceGitBlob"],"75cc6f582957ce55335685176898998a246461b2")
         self.assertEqual(len(road["record"]["notices"]),4)
