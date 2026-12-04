@@ -878,3 +878,33 @@ export function engagementNoticeStatus(item,cutoff){
  if(item.startOn&&cutoff<item.startOn)return 'Announced upcoming date';
  return 'Within announced date window; current status unverified';
 }
+
+export async function loadTransitDraftBudget(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).transitDraftBudget:
+ await fetch(new URL('api/transit-draft-budget',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Transit draft unavailable');return x.json();});
+ check(r?.schemaVersion==='public-transit-draft-budget-v1'&&r.availableByDate==='2026-12-04'&&['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Transit draft authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='e3da51ee1cd874258184351462981bbe0d5279f2'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Transit draft identity mismatch');
+ check(d.classification==='primary_pdf_text_extraction_not_byte_qualified_draft_budget'&&d.knownOn===r.availableByDate&&d.reportOn==='2026-02-04'&&d.meetingOn==='2026-02-11'&&d.fiscalLabel==='2026/27'&&['originalSourceBytesRetained','sourceContentPublicationAllowed','independentReviewCompleted','primaryResolutionAuthenticated','adoptedBudgetAuthenticated','modelAdmissionAllowed','collectionAuthorized','realWorldActionAllowed'].every(k=>d[k]===false)&&['currentAuditedPosition','verifiedSavings','currencyCode'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Transit draft scope mismatch');
+ check(d.source.url==='https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=4107'&&d.source.pageImagesVerified===false&&d.accessObservation.url===d.source.url&&d.accessObservation.retryAllowed===false&&d.accessObservation.httpStatus===null,'Transit draft source restriction mismatch');
+ const expected=[['actual-2024-25',151319710,79199980,72119729],['budget-2025-26',147858000,84395400,63462600],['projection-2025-26',148580000,84031000,64549000],['draft-2026-27',158012700,91448600,66564100]];
+ check(d.totals.length===4&&d.totals.every((x,i)=>x.id===expected[i][0]&&x.expenditure===expected[i][1]&&x.revenueMagnitude===expected[i][2]&&x.reportedNet===expected[i][3]),'Transit draft totals mismatch');
+ const prior=d.totals[1],draft=d.totals[3],sum=a=>a.reduce((n,x)=>n+x.amount,0),p=d.recommendedReductionPackage;
+ check(d.changes.length===14&&d.changes.every(x=>Number.isSafeInteger(x.amount))&&sum(d.changes)===draft.reportedNet-prior.reportedNet&&sum(d.draftRevenue)===draft.revenueMagnitude&&sum(d.draftServiceNet)===draft.reportedNet&&d.reportedNetChange===3101500&&r.derived.netResiduals.join() === '1,0,0,0'&&r.derived.operatingChangesSum===3101500&&p.totalMagnitude===859700&&p.discretionaryMagnitude+p.capitalTimingOperatingMagnitude===p.totalMagnitude&&p.includedInDisplayedDraft===null&&p.verifiedRecurringSavings===null,'Transit draft arithmetic or overlap mismatch');
+ return r;
+}
+
+// Explicit incremental assumptions, in whole displayed source-dollar units.
+// No recommended reduction is applied automatically.
+export function transitDraftStress({revenueShortfallBp,additionalRecurringReduction,additionalRecurringCost,oneTimeImplementationCost}){
+ const bounded=x=>Number.isSafeInteger(x)&&x>=0&&x<=999999999;
+ check(Number.isInteger(revenueShortfallBp)&&revenueShortfallBp>=0&&revenueShortfallBp<=10000&&[additionalRecurringReduction,additionalRecurringCost,oneTimeImplementationCost].every(bounded),'Explicit bounded nonnegative whole-dollar assumptions required');
+ const prior=63462600,draft=66564100,revenues=91448600;
+ const revenueShortfall=Number((BigInt(revenues)*BigInt(revenueShortfallBp)+9999n)/10000n);
+ const beforeOneTime=draft+revenueShortfall+additionalRecurringCost-additionalRecurringReduction;
+ const firstYear=beforeOneTime+oneTimeImplementationCost;
+ return {classification:'conditional_draft_budget_arithmetic_not_adopted_budget',revenueShortfall,beforeOneTime,firstYear,beforeOneTimeGap:beforeOneTime-prior,firstYearGap:firstYear-prior,automaticStaffReductionApplied:false,actualLedgerPostings:[],modelAdmissionAllowed:false,adopted:false,realWorldActionAllowed:false};
+}

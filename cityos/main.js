@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -675,6 +675,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
   }
   if(id==='mobility'){
    real.append(adaptiveSignalPanel(ctx,true));
+   real.append(transitDraftBudgetPanel(ctx,true));
    const finance=el('div');finance.id='transit-department-finance';real.append(finance);finance.append(el('h3','Historical transit financial context'));
    try{if(!actualServices.transitFinance)throw Error('withheld');finance.append(...transitFinancialNodes(actualServices.transitFinance));}catch{finance.append(note('Historical transit financial context unavailable at selected cutoff. No amount inferred.'));}
   }
@@ -876,9 +877,45 @@ function budgetDirectionPanel(ctx,compact=false){
  }).catch(()=>{if(active(ctx))st.textContent='Budget direction unavailable or verification failed. No figures inferred.';});
  return s;
 }
+function transitDraftBudgetPanel(ctx,compact=false){
+ const s=section('2026/27 transit draft operating budget','February 2026 staff proposal · extracted text only');s.id='transit-draft-budget';
+ const st=status('Checking retained draft-budget facts…'),out=el('div');s.append(st,out);
+ loadTransitDraftBudget(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Draft transit budget unavailable at selected cutoff.';return;}
+  const d=r.record,p=d.recommendedReductionPackage,v=r.derived,amt=x=>(x<0?'−':'')+'$'+num(Math.abs(x));
+  st.textContent='Staff report '+d.reportOn+' · Budget Committee '+d.meetingOn+' · research retained '+d.knownOn;
+  out.append(note('Selected figures from extracted primary-document text. Original PDF bytes and page images have not been verified. This is not the adopted or amended budget, audited accounts, or available cash. Amounts retain displayed source dollars; currency code is unverified.'));
+  const labels=['2024/25 staff actual (not audited)','2025/26 prior budget','2025/26 staff projection','2026/27 staff draft'];
+  out.append(table(['Fiscal stage','Expenditure','Revenue magnitude','Reported net'],d.totals.map((x,i)=>[labels[i],amt(x.expenditure),amt(x.revenueMagnitude),amt(x.reportedNet)])),
+   el('p','Draft increase over prior budget: '+amt(v.draftNetIncrease)+' net = '+amt(v.draftGrossExpenditureIncrease)+' higher expenditure less '+amt(v.draftRevenueIncrease)+' higher projected revenue.'),
+   note('Historical 2024/25 arithmetic differs from the reported net by one source dollar; the other three rows reconcile. Revenue signs are expressed as positive magnitudes.'),
+   el('h3','Staff-recommended reductions'),
+   table(['Reported recommendation','Magnitude'],[['Discretionary reductions',amt(p.discretionaryMagnitude)],['Operating cost of capital timing',amt(p.capitalTimingOperatingMagnitude)],['Combined package',amt(p.totalMagnitude)]]),
+   note('Inclusion in the displayed draft and realized recurring savings are unknown. The package is not deducted again. Capital timing is not assumed to be permanent savings.'));
+  const source=el('a','Read the original staff proposal');source.href=d.source.url;source.target='_blank';source.rel='noopener noreferrer';
+  const details=el('details');details.append(el('summary','Inspect the 14 operating changes and source identity'),table(['Change','Net impact'],d.changes.map(x=>[x.description,amt(x.amount)])),el('p','Net change: '+amt(v.operatingChangesSum)),source,disclose('Exact retained transcription and limitations',{projectionId:r.projectionId,sourceRecordSha256:r.sourceRecordSha256,sourceGitBlob:r.sourceGitBlob,source:d.source,accessObservation:d.accessObservation,limitations:d.limitations}));out.append(details);
+  if(compact){out.append(link('Explore draft budget options in Treasury','money'));return;}
+  out.append(el('h3','Conditional net-budget alternatives'),note('Compare the staff draft with retaining the previous nominal net envelope. Illustrative revenue shortfalls of 1% and 5% are assumptions, not probabilities or estimated revenue losses. No automatic staff reduction or service effect.'));
+  const cases=[['Draft with no new assumptions',0],['1% of draft revenue not realized',100],['5% of draft revenue not realized',500]];
+  out.append(table(['Illustrative case','Net requirement','Increase over previous nominal net'],cases.map(([label,bp])=>{const q=transitDraftStress({revenueShortfallBp:bp,additionalRecurringReduction:0,additionalRecurringCost:0,oneTimeImplementationCost:0});return [label,amt(q.beforeOneTime),amt(q.beforeOneTimeGap)];})));
+  const form=el('form'),grid=el('div','','form-grid'),result=el('div');result.id='transit-draft-result';
+  const specs=[['shortfall','Assumed revenue shortfall (basis points)'],['reduction','Additional recurring reduction (source dollars)'],['cost','Additional recurring cost (source dollars)'],['implementation','One-time implementation cost (source dollars)']];
+  const controls=Object.fromEntries(specs.map(([id,label])=>{const n=input('transit-draft-'+id,'text','0');n.inputMode='numeric';n.required=true;grid.append(field(label,n));return [id,n];}));
+  const submit=el('button','Calculate conditional net requirement','primary');form.append(grid,submit);out.append(note('100 basis points = 1%. Enter whole nonnegative amounts in the same displayed source-dollar unit. Additional reductions must be incremental to the draft and are not verified savings. Zero is an explicit scenario assumption.'),form,result);
+  form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{
+   const parse=x=>{if(!/^\d{1,9}$/.test(x.value))throw Error('Whole nonnegative numbers required');return Number(x.value);};
+   const q=transitDraftStress({revenueShortfallBp:parse(controls.shortfall),additionalRecurringReduction:parse(controls.reduction),additionalRecurringCost:parse(controls.cost),oneTimeImplementationCost:parse(controls.implementation)});
+   result.append(tag('Conditional arithmetic only','simulation'),table(['Measure','Source dollars'],[['Assumed missing revenue',amt(q.revenueShortfall)],['Net requirement before one-time cost',amt(q.beforeOneTime)],['First-year net requirement',amt(q.firstYear)],[q.beforeOneTimeGap>=0?'Gap to prior nominal envelope':'Below prior nominal envelope',amt(Math.abs(q.beforeOneTimeGap))],[q.firstYearGap>=0?'First-year gap to prior nominal envelope':'First-year below prior nominal envelope',amt(Math.abs(q.firstYearGap))]]),note('No actual budget, funding allocation, verified savings or service improvement is inferred.'));
+  }catch(e){result.append(note(e.message));}});
+  out.append(el('h3','Evidence needed before recommending a change'),el('p','Obtain the adopted and amended business-unit budget, actual revenue and cost schedules, confirmed overlap of recommended reductions, service-hour and accessibility impacts, contract obligations, implementation costs and a validated reliability baseline.'));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Draft transit budget unavailable or verification failed. No amounts inferred.';});
+ return s;
+}
 async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
+ root.append(scopePanel(transitDraftBudgetPanel(ctx),'real'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));

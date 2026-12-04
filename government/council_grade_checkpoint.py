@@ -27,6 +27,9 @@ FREEZE_NOT_BEFORE = "2026-12-04T10:46:10+00:00"
 FREEZE_DISCOVERY = "government/research/20261204/development-freeze-regulatory-review.json"
 FREEZE_DISCOVERY_BLOB = "5ce1c95956e3f2580a876b77178a9579a2b1071f"
 FREEZE_HOLD_IDS = frozenset(("ns-development-freeze-order-page-render", "ns-development-freeze-gazette-page-render"))
+# Conservative registration lower bound: start of this review, not an execution timestamp.
+TRANSIT_DRAFT_NOT_BEFORE = "2026-12-04T10:52:58+00:00"
+TRANSIT_DRAFT_HOLD = "hrm-transit-draft-2026-27-page-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -108,6 +111,16 @@ def verify_restrictions(root, rows):
                       and row["retryAllowed"] is False and row["httpStatus"] is None
                       and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                       "Regulatory restriction must remain held")
+    from government import transit_draft_budget
+    draft, _ = transit_draft_budget.transcription(root)
+    source = draft["accessObservation"]
+    matches = [row for row in rows if row["id"] == TRANSIT_DRAFT_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate draft transit restriction")
+    row = matches[0]
+    state.require(all(row[k] == source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized"))
+                  and row["retryAllowed"] is False and row["httpStatus"] is None
+                  and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                  "Draft transit restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -117,4 +130,5 @@ def restrictions_at(rows, observed_at):
     return [row for row in rows if row["observedOn"] <= cutoff
             and (registered or row["id"] not in REGISTERED_HOLD_IDS)
             and (row["id"] != TRAFFIC_HOLD or observed >= timestamp(TRAFFIC_NOT_BEFORE))
-            and (row["id"] not in FREEZE_HOLD_IDS or observed >= timestamp(FREEZE_NOT_BEFORE))]
+            and (row["id"] not in FREEZE_HOLD_IDS or observed >= timestamp(FREEZE_NOT_BEFORE))
+            and (row["id"] != TRANSIT_DRAFT_HOLD or observed >= timestamp(TRANSIT_DRAFT_NOT_BEFORE))]
