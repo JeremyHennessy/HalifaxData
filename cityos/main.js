@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -277,6 +277,21 @@ function municipalRoadAdvisoryPanel(ctx){
  }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Road advisories unavailable or verification failed. No current conditions inferred.';});
  return s;
 }
+function provincialBudgetEngagementPanel(ctx){
+ const s=section('Provincial budget engagement','December 4 provincial report summary · not an HRM mandate');s.id='provincial-budget-engagement';
+ const st=status('Checking the retained provincial release…'),out=el('div');s.append(st,out);
+ loadProvincialBudgetEngagement(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Provincial budget engagement unavailable at selected cutoff.';return;}
+  const d=r.record;
+  st.textContent='Nova Scotia · 2027/28 provincial budget consultation · published December 4, 2026';
+  const labels={approximate:'Approximately',reported:'Reported',strictly_more_than:'More than',approximate_expected_not_actual:'Approximately; expected cost, not actual',reported_participant_choice_not_budget:'Reported hypothetical participant choice, not adopted budget'};
+  const fmt=f=>f.unit==='displayed_source_dollars'?'$'+num(f.value)+' (source dollars)':num(f.value)+' '+f.unit;
+  out.append(tag('Primary release: provincial context','historical'),table(['Reported measure','Value','Qualification'],d.facts.map(f=>[f.measure,fmt(f),labels[f.precision]])),note('Do not add participation channels: people can overlap, and organizations and submissions have different units. No HRM-specific sample or representative municipal mandate established. The consultation cost is expected, not actual expenditure; online budget choices are not funding decisions.'),el('h3','Reported priorities and municipal relevance'),table(['Provincial topic','Reported basis','Independent municipal research question'],d.priorities.map(x=>[x.topic,x.basis,x.municipalRelevance])),el('h3','Proposed municipal engagement improvements'),append(el('ul'),...d.proposedMunicipalFollowup.map(x=>el('li',x))),note('The full report could not be accessed during this review. No underlying response records, representative polling methodology, individual data or current Halifax budget impacts are inferred.'));
+  const src=el('a','View December 4 provincial news release');src.href=d.source.url;src.target='_blank';src.rel='noopener noreferrer';out.append(src,el('p',d.source.attribution,'muted'),link('Review municipal budget and options','money'),disclose('Exact source and limitations',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,source:d.source,accessObservation:d.accessObservation,limitations:d.limitations}));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Provincial budget engagement unavailable or verification failed. No figures inferred.';});
+ return s;
+}
 function engagementCalendarPanel(ctx){
  const s=section('Community engagement calendar','Dated municipal notices · not a live consultation feed');s.id='engagement-calendar';
  const st=status('Checking retained engagement notices…'),out=el('div');s.append(st,out);
@@ -344,6 +359,7 @@ async function briefing(ctx){
  root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
  root.append(scopePanel(municipalRoadAdvisoryPanel(ctx),'real'));
  root.append(scopePanel(engagementCalendarPanel(ctx),'real'));
+ root.append(scopePanel(provincialBudgetEngagementPanel(ctx),'real'));
  root.append(scopePanel(councilDecisionBriefsPanel(ctx),'real'));
  await commandGovernmentExecution(ctx);if(!active(ctx))return;
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
@@ -1064,6 +1080,7 @@ function transitDraftBudgetPanel(ctx,compact=false){
 async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
  root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
+ root.append(scopePanel(provincialBudgetEngagementPanel(ctx),'real'));
  root.append(scopePanel(transitDraftBudgetPanel(ctx),'real'));
  root.append(scopePanel(constructionPricePanel(ctx),'real'));
  root.append(scopePanel(capitalLifecyclePanel(ctx),'real'));
@@ -1570,6 +1587,7 @@ async function policy(ctx,params){
  root.append(scopePanel(budgetDirectionPanel(ctx,true),'real'));
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
  root.append(scopePanel(engagementCalendarPanel(ctx),'real'));
+ root.append(scopePanel(provincialBudgetEngagementPanel(ctx),'real'));
  root.append(scopePanel(councilDecisionBriefsPanel(ctx),'real'));
  root.append(scopePanel(operatingReassessmentPanel(ctx),'ai'));
  root.append(scopePanel(planningReviewPanel(ctx),'ai'));
