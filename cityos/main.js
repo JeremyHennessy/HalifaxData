@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -677,6 +677,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    real.append(adaptiveSignalPanel(ctx,true));
    real.append(transitReliabilityBenchmarkPanel(actualServices.transit));
    real.append(transitDraftBudgetPanel(ctx,true));
+   real.append(millCovePanel(ctx,true));
    const finance=el('div');finance.id='transit-department-finance';real.append(finance);finance.append(el('h3','Historical transit financial context'));
    try{if(!actualServices.transitFinance)throw Error('withheld');finance.append(...transitFinancialNodes(actualServices.transitFinance));}catch{finance.append(note('Historical transit financial context unavailable at selected cutoff. No amount inferred.'));}
   }
@@ -997,10 +998,36 @@ function implementationDeliveryPanel(ctx,initialPeriod=null){
  }).catch(()=>{if(active(ctx)){st.textContent='Executed implementation history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No actual or simulated project outcomes inferred.'));}});
  return s;
 }
+function millCovePanel(ctx,compact=false){
+ const s=section('Mill Cove ferry — funding and decision risks','2024 funding announcement · 2026 land-use engagement');s.id='mill-cove-funding';
+ const st=status('Checking retained project context…'),out=el('div');s.append(st,out);
+ loadMillCoveContext(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Mill Cove project context unavailable at selected cutoff.';return;}
+  const d=r.record,amt=x=>'$'+num(x),labels=['Federal','Nova Scotia','HRM'];
+  st.textContent='Announced March 4, 2024 · retained research '+d.knownOn;
+  out.append(table(['Originally announced contributor','Source dollars'],d.funding.map((f,i)=>[labels[i],amt(f.amount)]).concat([['Combined announcement',amt(r.announcedContributionTotal)]])),
+   note('These are historical announced contributions, not verified available funds or a current total project cost. Current spend, remaining funding, schedule and currency code are unverified. The original 2027/28 delivery expectation is historical; federal funding was conditional on environmental assessment and Indigenous consultation requirements.'),
+   el('p','Original scope: five electric ferries, two terminals, a maintenance facility and the access connection.'),
+   el('h3','Related land-use engagement'),el('p','The municipal project page reports that round 2 concluded on November 16, 2026, following November 4 sessions. This is not ferry construction completion or an adopted planning decision. No participation totals or representative preferences established.'));
+  const src=el('div');for(const item of d.sources){const a=el('a',item.publisher+' · '+item.publishedOn);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';src.append(el('p'),a);}out.append(src,disclose('Exact retained research and source restrictions',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,accessObservation:d.accessObservation,limitations:d.limitations}));
+  if(compact){out.append(link('Explore conditional project funding','delivery'));return;}
+  out.append(el('h3','Conditional project funding exposure'),note('Assume all originally announced funds are still available for the same scope. This assumption is not verified. Illustrative capital needs equal to 100%, 110% and 125% of the original announcement are sensitivity cases, not project estimates or overrun forecasts.'));
+  out.append(table(['Assumed total capital need','Uncovered funding gap','HRM contribution if it fills all gap'],[259661000,285627100,324576250].map(n=>{const q=millCoveFundingCase({assumedCapitalNeed:n,additionalExternalContribution:0});return [amt(n),amt(q.uncoveredGap),amt(q.municipalContributionIfItCoversAllGap)];})));
+  const form=el('form'),grid=el('div','','form-grid'),result=el('div');result.id='mill-cove-funding-result';
+  const need=input('mill-cove-capital-need','text','259661000'),external=input('mill-cove-additional-external','text','0');need.inputMode=external.inputMode='numeric';need.required=external.required=true;
+  grid.append(field('Assumed total capital need (source dollars)',need),field('Assumed additional non-HRM funding (source dollars)',external));
+  const submit=el('button','Calculate conditional funding gap','primary');form.append(grid,submit);out.append(form,result);
+  form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();try{const read=x=>{if(!/^\d{1,10}$/.test(x.value))throw Error('Whole nonnegative amounts required');return Number(x.value);};const q=millCoveFundingCase({assumedCapitalNeed:read(need),additionalExternalContribution:read(external)});result.append(table(['Conditional measure','Source dollars'],[['Uncovered gap',amt(q.uncoveredGap)],['Excess assumed funding',amt(q.excessAssumedFunding)],['HRM contribution if it fills all gap',amt(q.municipalContributionIfItCoversAllGap)]]),note('No actual liability, verified available funds, expenditure or adopted project option inferred.'));}catch(e){result.append(note(e.message));}});
+  out.append(el('h3','Independent decision gates'),el('p','Compare continuing the announced scope, staged value-engineering options, and deferral with alternative transit service. Require current approved scope, independent capital estimate and contingency, land and permitting status, confirmed grant terms, operating and renewal costs, comparable ridership and travel-time evidence, and accessibility and community impacts. No option is selected or represented as fully costed.'));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Mill Cove project context unavailable or verification failed. No figures inferred.';});
+ return s;
+}
 async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
+ root.append(scopePanel(millCovePanel(ctx),'real'));
  root.append(scopePanel(developmentPipelinePanel(ctx),'real'));
  const comparison=section('Actual and experimental delivery','Different projects, scopes and outcome units');comparison.id='delivery-comparison';comparison.append(note('Historical procurement observations and utility expenditures do not match the simulated program population, time period or accounting stage. No actual-versus-simulated completion, spending or effectiveness difference is calculated.'));root.append(scopePanel(comparison,'compare'));
  root.append(historicalCapitalPanel(ctx,'historical-capital-audit','Historical capital-budget audit','2025/26 tested capital-plan sample',capitalAuditNodes));

@@ -938,3 +938,30 @@ export function transitReliabilityBenchmark(doc){
  const minimum=Math.min(...scores.map(x=>x.developmentAbsoluteErrorSumBp));
  return {classification:'same_report_retrospective_reliability_benchmark_not_validated_forecast',artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,reviewId:review,sourceURL:b.sourceURL,sourcePdfPage:49,reviewedOn:b.publication.reviewedOn,observationCount:null,reportedAnnualRowCount:rows.length,rows:rows.map(x=>({id:x.id,year:x.yearAsReported,reportedPercent:x.value})),historicalTarget:{year:t.yearAsReported,percent:t.percent,actualPercent:t.actualPercent,gapPercentagePoints:t.gapPercentagePoints},methods:scores,developmentLowestErrorMethodIds:scores.filter(x=>x.developmentAbsoluteErrorSumBp===minimum).map(x=>x.id),finalHoldoutYear:rows.at(-1).yearAsReported,currentPerformance:null,currentForecast:null,methodComparabilityEstablished:false,independentHistoricalVintagesEstablished:false,empiricalValidationEstablished:false,modelAdmissionAllowed:false,collectionAuthorized:false,realWorldActionAllowed:false,actualLedgerPostings:[]};
 }
+
+export async function loadMillCoveContext(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).millCoveContext:
+ await fetch(new URL('api/mill-cove-context',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Mill Cove context unavailable');return x.json();});
+ check(r?.schemaVersion==='public-mill-cove-ferry-context-v1'&&r.availableByDate==='2026-12-04'&&['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Mill Cove authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='830dc40fa38e10ba12df0deae88f87156424f724'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Mill Cove identity mismatch');
+ check(d.classification==='dated_public_announced_funding_and_engagement_metadata_not_current_project_accounts'&&d.knownOn===r.availableByDate&&d.projectId==='mill-cove-ferry-phase-2'&&d.announcedOn==='2024-03-04'&&['originalSourceBytesRetained','broadReuseLicenceEstablished','sourceContentPublicationAllowed','collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>d[k]===false)&&['currencyCode','currentProjectCost','currentFundingAvailable','currentSpend','currentCompletionDate'].every(k=>d[k]===null)&&d.actualLedgerPostings.length===0,'Mill Cove research scope mismatch');
+ const expected=[['federal',155686984],['province',65000000],['municipality',38974016]];
+ check(d.funding.length===3&&d.funding.every((f,i)=>f.id===expected[i][0]&&f.amount===expected[i][1]&&f.sourceId==='federal-20240304')&&r.announcedContributionTotal===d.funding.reduce((n,x)=>n+x.amount,0)&&r.announcedContributionTotal===259661000,'Mill Cove funding mismatch');
+ const e=d.engagement,h=d.accessObservation,s=d.announcedScope;
+ check(e.classification==='publisher_reported_land_use_engagement_completion_not_ferry_completion'&&e.reportedCompleteOn==='2026-11-16'&&e.eventOn==='2026-11-04'&&e.round===2&&e.participantCount===null&&['representativeEngagementEstablished','planningDecisionAuthenticated','constructionMilestoneAuthenticated'].every(k=>e[k]===false)&&s.originalExpectedCompletionFiscalYear==='2027/28'&&s.federalContributionConditionalOnEnvironmentalAssessmentAndIndigenousConsultation===true&&h.url==='https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3859'&&h.retryAllowed===false&&h.httpStatus===null&&h.sourceBytesRetained===false,'Mill Cove stage or access mismatch');
+ return r;
+}
+
+// Funding sensitivity only: assume all originally announced contributions
+// remain available for the same scope. No verified current project cost.
+export function millCoveFundingCase({assumedCapitalNeed,additionalExternalContribution}){
+ const valid=x=>Number.isSafeInteger(x)&&x>=0&&x<=9999999999;
+ check(valid(assumedCapitalNeed)&&valid(additionalExternalContribution),'Explicit bounded whole source-dollar assumptions required');
+ const announced=259661000,municipal=38974016;
+ const gap=assumedCapitalNeed-announced-additionalExternalContribution;
+ return {classification:'conditional_funding_gap_not_project_cost_estimate',assumedCapitalNeed,assumedOriginalFunding:announced,additionalExternalContribution,uncoveredGap:Math.max(0,gap),excessAssumedFunding:Math.max(0,-gap),municipalContributionIfItCoversAllGap:municipal+Math.max(0,gap),currentCostVerified:false,currentFundingVerified:false,actualLedgerPostings:[],modelAdmissionAllowed:false,adopted:false,realWorldActionAllowed:false};
+}

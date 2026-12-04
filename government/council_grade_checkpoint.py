@@ -30,6 +30,9 @@ FREEZE_HOLD_IDS = frozenset(("ns-development-freeze-order-page-render", "ns-deve
 # Conservative registration lower bound: start of this review, not an execution timestamp.
 TRANSIT_DRAFT_NOT_BEFORE = "2026-12-04T10:52:58+00:00"
 TRANSIT_DRAFT_HOLD = "hrm-transit-draft-2026-27-page-render"
+# Preserve the last actual operation (#35); this is a contract boundary, not an access timestamp.
+MILL_COVE_NOT_BEFORE = "2026-12-04T11:34:46.733442+00:00"
+MILL_COVE_HOLD = "hrm-mill-cove-project-update-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -121,6 +124,16 @@ def verify_restrictions(root, rows):
                   and row["retryAllowed"] is False and row["httpStatus"] is None
                   and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                   "Draft transit restriction must remain held")
+    from government import mill_cove_context
+    mill, _ = mill_cove_context.transcription(root)
+    source = mill["accessObservation"]
+    matches = [row for row in rows if row["id"] == MILL_COVE_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate Mill Cove restriction")
+    row = matches[0]
+    state.require(all(row[k] == source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized"))
+                  and row["retryAllowed"] is False and row["httpStatus"] is None
+                  and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                  "Mill Cove restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -131,4 +144,5 @@ def restrictions_at(rows, observed_at):
             and (registered or row["id"] not in REGISTERED_HOLD_IDS)
             and (row["id"] != TRAFFIC_HOLD or observed >= timestamp(TRAFFIC_NOT_BEFORE))
             and (row["id"] not in FREEZE_HOLD_IDS or observed >= timestamp(FREEZE_NOT_BEFORE))
-            and (row["id"] != TRANSIT_DRAFT_HOLD or observed >= timestamp(TRANSIT_DRAFT_NOT_BEFORE))]
+            and (row["id"] != TRANSIT_DRAFT_HOLD or observed >= timestamp(TRANSIT_DRAFT_NOT_BEFORE))
+            and (row["id"] != MILL_COVE_HOLD or observed >= timestamp(MILL_COVE_NOT_BEFORE))]

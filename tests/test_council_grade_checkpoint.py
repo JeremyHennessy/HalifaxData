@@ -21,18 +21,20 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),24)
+        self.assertEqual(len(rows),25)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
-        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:-4])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T00:49:09.999999+00:00"),rows[:-4])
-        self.assertEqual(c.restrictions_at(rows,c.TRAFFIC_NOT_BEFORE),rows[:-3])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:46:09.999999+00:00"),rows[:-3])
-        self.assertEqual(c.restrictions_at(rows,c.FREEZE_NOT_BEFORE),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:52:57.999999+00:00"),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,c.TRANSIT_DRAFT_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:-5])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T00:49:09.999999+00:00"),rows[:-5])
+        self.assertEqual(c.restrictions_at(rows,c.TRAFFIC_NOT_BEFORE),rows[:-4])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:46:09.999999+00:00"),rows[:-4])
+        self.assertEqual(c.restrictions_at(rows,c.FREEZE_NOT_BEFORE),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T10:52:57.999999+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,c.TRANSIT_DRAFT_NOT_BEFORE),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T11:34:46.733441+00:00"),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,c.MILL_COVE_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
-        for i in (-1,-2,-3,-4,-5):
+        for i in (-1,-2,-3,-4,-5,-6):
             bad=copy.deepcopy(rows)
             bad[i]["retryAllowed"]=True
             with self.assertRaisesRegex(ValueError,"must remain held"):
@@ -66,6 +68,16 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         after=journal.checkpoint(state.ROOT,c.TRANSIT_DRAFT_NOT_BEFORE)
         self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],23)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],24)
+        self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
+        self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
+        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
+
+    def test_mill_cove_registration_changes_only_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T11:34:46.733441+00:00")
+        after=journal.checkpoint(state.ROOT,c.MILL_COVE_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],24)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],25)
         self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])

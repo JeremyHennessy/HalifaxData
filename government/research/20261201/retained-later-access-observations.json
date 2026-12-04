@@ -265,6 +265,17 @@
       "retryAllowed": false,
       "collectionAuthorized": false,
       "recordedEvidence": "Pinned draft budget e3da51ee1cd874258184351462981bbe0d5279f2; page-image error, no HTTP status."
+    },
+    {
+      "id": "hrm-mill-cove-project-update-render",
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3859",
+      "result": "research_renderer_unavailable",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false,
+      "recordedEvidence": "Pinned Mill Cove research 830dc40fa38e10ba12df0deae88f87156424f724; renderer error, no status."
     }
   ],
   "priorRestrictionsPreserved": true,
