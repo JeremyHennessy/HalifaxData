@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),32)
+        self.assertEqual(len(rows),34)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -54,7 +54,9 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T18:50:47.128906+00:00"),rows[:30])
         self.assertEqual(c.restrictions_at(rows,c.FINAL_BUDGET_NOT_BEFORE),rows[:31])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T19:52:56.046663+00:00"),rows[:31])
-        self.assertEqual(c.restrictions_at(rows,c.SCHOOL_TRAVEL_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.SCHOOL_TRAVEL_NOT_BEFORE),rows[:32])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T20:19:50.999999+00:00"),rows[:32])
+        self.assertEqual(c.restrictions_at(rows,c.FISCAL_SAFETY_REVIEW_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
             bad=copy.deepcopy(rows)
@@ -178,6 +180,16 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],32)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"ad7a1950bff46cc5f0039dce3fd149b4057b77693e2806d0e35079c38108dae7")
         self.assertEqual({k:v for k,v in before.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+
+    def test_fiscal_safety_restrictions_preserve_earlier_contract(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T20:19:50.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.FISCAL_SAFETY_REVIEW_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],32)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionsIdentity"],"ad7a1950bff46cc5f0039dce3fd149b4057b77693e2806d0e35079c38108dae7")
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],34)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"a6be4c6199a6248c7ece6bc24ac69c25d467778a9919d7bb0862c9deb860fc6f")
+        self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
 
     def test_fresh_process_source_and_local_server_import_orders(self):
         # Reproduce both cold-start paths that failed the original candidate.

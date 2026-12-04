@@ -47,8 +47,8 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),32)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),51)
+        self.assertEqual(len(report["laterResearchRestrictions"]),34)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),53)
         self.assertIn("https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2026-27-budget-and-business-plan_web_final_0.pdf",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/bayersroad",report["allResearchRestrictionURLs"])
@@ -68,13 +68,13 @@ class EvidenceRecoveryTest(unittest.TestCase):
         self.assertIn("https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv",report["allResearchRestrictionURLs"])
         self.assertIn("https://www.halifax.ca/sites/default/files/documents/city-hall/elections/2024_municipalelections_projectreviewandnextelectiondocument_8.5x11-web.pdf",report["allResearchRestrictionURLs"])
         doc,_=r.read(ROOT,"retained-later-access-observations.json")
-        self.assertEqual(len(r.later_restrictions(doc)),32)
-        self.assertEqual(doc["observations"][-3]["recordedEvidence"],"Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes.")
-        self.assertEqual(doc["observations"][-2]["recordedEvidence"],"Direct public research open failed; no HTTP status or PDF bytes. No retry.")
+        self.assertEqual(len(r.later_restrictions(doc)),34)
+        self.assertEqual(doc["observations"][-5]["recordedEvidence"],"Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes.")
+        self.assertEqual(doc["observations"][-4]["recordedEvidence"],"Direct public research open failed; no HTTP status or PDF bytes. No retry.")
         oversized=copy.deepcopy(doc);oversized["observations"][-1]["recordedEvidence"]="x"*101
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(oversized)
         boundary=copy.deepcopy(doc);boundary["observations"][-1]["recordedEvidence"]="x"*100
-        self.assertEqual(len(r.later_restrictions(boundary)),32)
+        self.assertEqual(len(r.later_restrictions(boundary)),34)
         invalid=copy.deepcopy(doc);invalid["observations"][-1]["observedOn"]="2026-12-32"
         with self.assertRaisesRegex(ValueError,"restriction must remain held"):r.later_restrictions(invalid)
         doc["observations"][0]["retryAllowed"]=True
