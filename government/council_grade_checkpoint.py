@@ -49,8 +49,9 @@ ROAD_ADVISORY_HOLD = "hrm-bayers-road-project-render"
 # New hold registered only after the original canonical operation #40.
 PROVINCIAL_ENGAGEMENT_NOT_BEFORE = "2026-12-04T16:39:05.012894+00:00"
 PROVINCIAL_ENGAGEMENT_HOLD = "ns-2027-28-budget-engagement-report-render"
-# Conservative review-intake lower bound after original operation #42; not access/deployment time.
-FINAL_BUDGET_NOT_BEFORE = "2026-12-04T18:26:03+00:00"
+# Preserve intervening original operation #43. Conservative registration lower bound,
+# not source access or deployment time; move only with actual receipt reconciliation.
+FINAL_BUDGET_NOT_BEFORE = "2026-12-04T18:50:47.128907+00:00"
 FINAL_BUDGET_HOLD = "hrm-final-2026-27-budget-render"
 FINAL_BUDGET_URL = "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2026-27-budget-and-business-plan_web_final_0.pdf"
 CONTEXTS = (
