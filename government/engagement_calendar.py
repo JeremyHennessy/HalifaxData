@@ -63,3 +63,40 @@ def public_projection(root=state.ROOT):
             "realWorldActionAllowed": False, "monitoringEstablished": False,
             "actualLedgerPostings": []}
     return {**body, "projectionId": state.identity(body)}
+
+
+# Separate dated notice supplement: do not modify the original calendar
+# projection, its frozen record, or its government checkpoint identity.
+CLIMATE_PATH = "government/research/20261204/climate-engagement-notice.json"
+CLIMATE_BLOB = "6c6131ce3d45d51c2ca224e74b103530d8e219e2"
+CLIMATE_SIZE = 2151
+CLIMATE_KNOWN = "2026-12-04"
+
+def climate_projection(root=state.ROOT):
+    raw = population_evidence.read(root, CLIMATE_PATH, 4096)
+    state.require(len(raw) == CLIMATE_SIZE and state.git_blob_hash(raw) == CLIMATE_BLOB,
+                  "Exact climate notice record required")
+    d = json.loads(raw)
+    state.require(raw == state.canonical(d) + b"\n"
+                  and d["schemaVersion"] == "engagement-climate-notice-v1"
+                  and d["classification"] == "public_notice_metadata_not_participant_evidence"
+                  and d["knownOn"] == CLIMATE_KNOWN and d["revision"] == 1
+                  and d["timezone"] == "America/Halifax" and all(d[k] is False for k in FLAGS)
+                  and d["actualLedgerPostings"] == [], "Climate notice privacy/authority boundary")
+    source = d["source"]
+    state.require(source["url"] == "https://engagehalifax.ca/ccvra" and
+                  source["id"] == "climate-risk" and source["observedOn"] == CLIMATE_KNOWN
+                  and source["publishedOn"] is None, "Climate notice source mismatch")
+    expected = (("climate-risk-phase1", "survey", None, "2027-01-06", None, "publisher_announced_window"),
+                ("climate-risk-phase2", "follow_up", None, None, "Spring/summer 2027", "publisher_expected_window_not_deadline"))
+    state.require(tuple((e["id"], e["kind"], e["startOn"], e["endOn"], e["window"], e["basis"])
+                        for e in d["items"]) == expected
+                  and all(e["sourceId"] == source["id"] and e["outcome"] is None
+                          and e["reportedClosed"] is False and e["timeLocal"] is None
+                          and e["route"] == "services?department=environment" for e in d["items"]),
+                  "Climate notice dates or outcome mismatch")
+    body = {"schemaVersion": "public-climate-engagement-notice-v1", "availableByDate": CLIMATE_KNOWN,
+            "sourceGitBlob": CLIMATE_BLOB, "sourceRecordSha256": state.digest(raw), "record": d,
+            "sourceCollectionAuthorized": False, "modelAdmissionAllowed": False,
+            "realWorldActionAllowed": False, "monitoringEstablished": False, "actualLedgerPostings": []}
+    return {**body, "projectionId": state.identity(body)}

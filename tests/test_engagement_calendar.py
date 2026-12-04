@@ -33,3 +33,31 @@ class EngagementCalendarTests(unittest.TestCase):
                 p.write_bytes(changed)
                 with self.assertRaises(ValueError):
                     c.public_projection(Path(tmp))
+
+
+    def test_climate_notice_is_separate_and_bounded(self):
+        base = c.public_projection()
+        r = c.climate_projection()
+        d = r["record"]
+        self.assertEqual(r["availableByDate"], "2026-12-04")
+        self.assertEqual(d["items"][0]["endOn"], "2027-01-06")
+        self.assertEqual(d["items"][1]["window"], "Spring/summer 2027")
+        self.assertIsNone(d["items"][1]["endOn"])
+        self.assertTrue(all(x["outcome"] is None and x["reportedClosed"] is False for x in d["items"]))
+        self.assertTrue(all(d[k] is False for k in c.FLAGS))
+        self.assertEqual(r["actualLedgerPostings"], [])
+        self.assertEqual(r.pop("projectionId"), state.identity(r))
+        self.assertEqual(c.public_projection(), base)
+        self.assertEqual(len(base["record"]["items"]), 7)
+
+    def test_climate_notice_altered_bytes_fail_closed(self):
+        raw = (state.ROOT / c.CLIMATE_PATH).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / c.CLIMATE_PATH
+            p.parent.mkdir(parents=True)
+            for changed in (raw.replace(b"2027-01-06", b"2027-01-07", 1),
+                            raw.replace(b'"participantResponsesRetained":false', b'"participantResponsesRetained":true', 1)):
+                self.assertNotEqual(changed, raw)
+                p.write_bytes(changed)
+                with self.assertRaises(ValueError):
+                    c.climate_projection(Path(tmp))

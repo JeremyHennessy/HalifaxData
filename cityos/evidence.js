@@ -869,6 +869,20 @@ export async function loadEngagementCalendar(opts){
  check(d.items[0].endOn==='2026-12-18'&&d.items[0].basis==='indexed_deadline_not_visible_in_opened_text'&&d.items[4].reportedClosed===true&&d.items[6].endOn===null&&d.items[6].window==='Early 2027'&&d.context.connectorStudyReportedRanking.methodologyIndependentlyVerified===false,'Engagement date or ranking scope mismatch');
  return r;
 }
+export async function loadClimateEngagement(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).climateEngagement:
+ await fetch(new URL('api/climate-engagement',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Climate notice unavailable');return x.json();});
+ check(r?.schemaVersion==='public-climate-engagement-notice-v1'&&r.availableByDate==='2026-12-04'&&['sourceCollectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','monitoringEstablished'].every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Climate notice authority boundary mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='6c6131ce3d45d51c2ca224e74b103530d8e219e2'&&/^[0-9a-f]{64}$/.test(r.sourceRecordSha256),'Climate notice identity mismatch');
+ check(d.schemaVersion==='engagement-climate-notice-v1'&&d.classification==='public_notice_metadata_not_participant_evidence'&&d.knownOn===r.availableByDate&&d.revision===1&&d.timezone==='America/Halifax'&&['originalSourceBytesRetained','broadReuseLicenceEstablished','automatedCollectionAuthorized','sourceContentPublicationAllowed','personalDataRetained','participantResponsesRetained','representativeEngagementEstablished','modelAdmissionAllowed','realWorldActionAllowed','monitoringEstablished'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Climate notice privacy boundary mismatch');
+ check(d.source.url==='https://engagehalifax.ca/ccvra'&&d.source.id==='climate-risk'&&d.source.observedOn===r.availableByDate&&d.source.publishedOn===null&&d.items.length===2&&d.items.every(e=>e.sourceId===d.source.id&&e.outcome===null&&e.reportedClosed===false&&e.startOn===null&&e.timeLocal===null&&e.route==='services?department=environment'),'Climate notice scope mismatch');
+ check(d.items[0].id==='climate-risk-phase1'&&d.items[0].kind==='survey'&&d.items[0].endOn==='2027-01-06'&&d.items[0].window===null&&d.items[0].basis==='publisher_announced_window'&&d.items[1].id==='climate-risk-phase2'&&d.items[1].kind==='follow_up'&&d.items[1].endOn===null&&d.items[1].window==='Spring/summer 2027'&&d.items[1].basis==='publisher_expected_window_not_deadline','Climate notice chronology mismatch');
+ return r;
+}
 export function engagementNoticeStatus(item,cutoff){
  if(item.basis==='indexed_deadline_not_visible_in_opened_text')return cutoff>item.endOn?'Indexed deadline passed; closure unverified':'Indexed deadline; confirm with publisher';
  if(item.basis==='publisher_reported_closed')return 'Closure reported by publisher';

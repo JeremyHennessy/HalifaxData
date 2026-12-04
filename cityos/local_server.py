@@ -261,6 +261,12 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,OverflowError,OSError):
                 self.send_json(503,{"error":"Draft transit budget unavailable"})
             return
+        if self.path=="/cityos/api/climate-engagement":
+            try:
+                self.send_json(200,engagement_calendar.climate_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError):
+                self.send_json(503,{"error":"Climate engagement notice unavailable"})
+            return
         if self.path=="/cityos/api/engagement-calendar":
             try:
                 self.send_json(200,engagement_calendar.public_projection(ROOT))
