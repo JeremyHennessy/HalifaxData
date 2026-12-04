@@ -2,7 +2,7 @@
 
 HalifaxData is an independent research and decision-support institution for Halifax Regional Municipality, Nova Scotia, not an official municipal service. Its purpose is to help residents and municipal decision-makers understand the city, assess alternatives and test whether proposed policies can improve measurable outcomes. The original watchdog and fiscal accountability work remains an essential evidence foundation.
 
-**Public application:** [Municipal workbench](https://jeremyhennessy.github.io/HalifaxData/cityos/) · [Original evidence archive](https://jeremyhennessy.github.io/HalifaxData/)
+**Public application:** [Municipal workbench](https://jeremyhennessy.github.io/HalifaxData/cityos/) · [Original evidence archive](https://jeremyhennessy.github.io/HalifaxData/watchdog.html)
 
 ## Mission
 
