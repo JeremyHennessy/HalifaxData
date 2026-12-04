@@ -199,6 +199,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(rates["accountingPerimeter"],"halifax_water")
         self.assertIsNone(rates["actualHouseholdBill"])
         self.assertFalse(rates["modelAdmissionAllowed"])
+        engagement=c["provincialBudgetEngagement"]
+        self.assertEqual(engagement["sourceGitBlob"],"0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355")
+        self.assertEqual(engagement["record"]["geography"],"Nova Scotia")
+        self.assertEqual([x["value"] for x in engagement["record"]["facts"]],[4000,6,3,2177,393,334,350,703,400000,31800000])
+        self.assertFalse(engagement["record"]["representativeHrmEngagementEstablished"])
+        self.assertIsNone(engagement["record"]["uniqueHrmParticipants"])
         nov=c["novemberLabourRelease"]
         self.assertEqual(nov["sourceGitBlob"],"619690351a644666ad86b8e991402f244b40cb35")
         self.assertEqual(nov["record"]["source"]["underlyingTable"],"14-10-0459-02")
