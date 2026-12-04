@@ -40,11 +40,11 @@ COUNCIL_DOCKET_HOLD = "civic-lens-dec1-english-index-render"
 # Preserve original operations made before the pending holds were registered.
 UTILITY_NOTICE_NOT_BEFORE = "2026-12-04T15:21:23.564707+00:00"
 UTILITY_NOTICE_HOLD = "halifax-water-kempt-dec3-render"
-# Registration lower bound after prior operation #38; not the original access time.
-CAPITAL_PLAN_NOT_BEFORE = "2026-12-04T15:27:11+00:00"
+# Preserve the actual intervening operation #39; both pending holds enter together.
+# This is a registration lower bound, not an access or deployment timestamp.
+CAPITAL_PLAN_NOT_BEFORE = "2026-12-04T15:55:57.248855+00:00"
 CAPITAL_PLAN_HOLD = "hrm-wrights-cove-capital-plan-render"
-# Conservative registration lower bound; not an access or release timestamp.
-ROAD_ADVISORY_NOT_BEFORE = "2026-12-04T15:38:00+00:00"
+ROAD_ADVISORY_NOT_BEFORE = CAPITAL_PLAN_NOT_BEFORE
 ROAD_ADVISORY_HOLD = "hrm-bayers-road-project-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
