@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -675,6 +675,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
   }
   if(id==='mobility'){
    real.append(adaptiveSignalPanel(ctx,true));
+   real.append(transitReliabilityBenchmarkPanel(actualServices.transit));
    real.append(transitDraftBudgetPanel(ctx,true));
    const finance=el('div');finance.id='transit-department-finance';real.append(finance);finance.append(el('h3','Historical transit financial context'));
    try{if(!actualServices.transitFinance)throw Error('withheld');finance.append(...transitFinancialNodes(actualServices.transitFinance));}catch{finance.append(note('Historical transit financial context unavailable at selected cutoff. No amount inferred.'));}
@@ -798,6 +799,23 @@ async function experimentalTreasury(ctx,initialPeriod=null){
   };
   picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
  }catch{if(active(ctx))host.replaceChildren(el('h2','Executed experimental budgets'),note('Executed synthetic budgets unavailable at selected cutoff or archive verification failed. No actual amounts inferred.'));}
+}
+function transitReliabilityBenchmarkPanel(doc){
+ const s=el('div');s.id='transit-reliability-benchmark';s.append(el('h3','Historical reliability forecast check'));
+ try{
+  if(!doc)throw Error('Qualified historical evidence unavailable');
+  const r=transitReliabilityBenchmark(doc),pp=bp=>(bp/100).toFixed(2)+' pp';
+  s.append(tag('Retrospective benchmark, not a current forecast','historical'),
+   el('p','Three simple rules were compared using only earlier years to calculate each one-year prediction. The last reported year, 2024/25, is held out of the development comparison.'),
+   table(['Simple rule','Mean absolute error · 3 development years','Absolute error · final year'],r.methods.map(m=>[m.label,pp(m.developmentAbsoluteErrorSumBp/m.developmentFoldCount),pp(m.finalHoldoutAbsoluteErrorBp)])));
+  const best=r.methods.filter(m=>r.developmentLowestErrorMethodIds.includes(m.id)).map(m=>m.label).join(', ');
+  s.append(el('p','Lowest development error: '+best+'. This small retrospective comparison does not establish a preferred predictive model.'),
+   note('All seven annual values come from the same retained historical report; earlier publication vintages, observation counts, early-arrival treatment and year-to-year comparability are not verified. Differences are percentage points on rounded published results, not passenger delays, causal effects or statistical uncertainty. No current prediction or model admission.'),
+   el('h4','Before committing to a reliability intervention'),
+   el('p','Obtain consistent route/timepoint denominators and arrival definitions; freeze comparable before/after measurement windows, separate concurrent service changes, and test against a matched untreated comparator. Obtain full capital, operating and maintenance costs before recommending funding.'));
+  const detail=el('details');detail.append(el('summary','Inspect every retrospective calculation'),table(['Rule','Predicted year','Training through','Predicted','Reported','Absolute error','Split'],r.methods.flatMap(m=>m.folds.map(f=>[m.label,f.targetYear,f.trainingThrough,(f.predictedBp/100).toFixed(2)+'%',(f.actualBp/100).toFixed(0)+'%',pp(f.absoluteErrorBp),f.split==='final_holdout'?'Final holdout':'Development']))),link('Inspect exact retained transit evidence',docPath('transit')),disclose('Benchmark source identity and boundaries',{artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,reviewId:r.reviewId,sourcePdfPage:r.sourcePdfPage,reviewedOn:r.reviewedOn,methodComparabilityEstablished:r.methodComparabilityEstablished,independentHistoricalVintagesEstablished:r.independentHistoricalVintagesEstablished,empiricalValidationEstablished:r.empiricalValidationEstablished}));s.append(detail);
+ }catch{s.append(note('Historical reliability benchmark unavailable at selected cutoff or qualification failed. No forecast substituted.'));}
+ return s;
 }
 function transitFinancialNodes(r){
  const b=r.bundle,rows=b.revenueRecords,overall=rows.filter(x=>x.isOverall),parts=rows.filter(x=>!x.isOverall),rec=b.reconciliation;

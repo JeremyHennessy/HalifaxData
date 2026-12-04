@@ -908,3 +908,33 @@ export function transitDraftStress({revenueShortfallBp,additionalRecurringReduct
  const firstYear=beforeOneTime+oneTimeImplementationCost;
  return {classification:'conditional_draft_budget_arithmetic_not_adopted_budget',revenueShortfall,beforeOneTime,firstYear,beforeOneTimeGap:beforeOneTime-prior,firstYearGap:firstYear-prior,automaticStaffReductionApplied:false,actualLedgerPostings:[],modelAdmissionAllowed:false,adopted:false,realWorldActionAllowed:false};
 }
+
+/** Retrospective one-year comparisons on one exact retained annual report.
+ * No independent time-vintage forecast, intervention estimate or current value.
+ * Arithmetic in basis points; source percentages remain rounded whole values.
+ */
+export function transitReliabilityBenchmark(doc){
+ const b=doc?.bundle,review='halifax-transit-annual-independent-review-20261111';
+ check(doc?.entry?.id==='transit'&&doc.artifactSha256==='bf72517583e3f9bec89fe5a776046df268b877d35a0bae6791f0bc0fcad72fb9'&&doc.receipt?.evidenceId===review&&doc.receipt.status==='accepted'&&doc.receipt.bundleSha256===doc.artifactSha256,'Exact qualified annual transit evidence required');
+ check(b?.schemaVersion==='halifax-transit-annual-service-v1'&&b.publication?.reviewId===review&&b.currentStatusVerified===false&&b.reliabilityContext?.observationCounts===null&&b.reliabilityContext.historicalComparabilityVerified===false&&b.reliabilityContext.earlyArrivalBoundaryEstablished===false,'Transit reliability scope mismatch');
+ const rows=b.records.filter(x=>x.groupId==='reliability').sort((a,c)=>a.yearAsReported.localeCompare(c.yearAsReported));
+ check(rows.length===7&&rows.every((x,i)=>{const y=2018+i,end=String((y+1)%100).padStart(2,'0');return x.id==='transit-on-time-'+y+'-'+end&&x.yearAsReported===y+'/'+end&&x.measureAsReported==='Annual Overall On Time Performance'&&x.unit==='percent'&&Number.isInteger(x.value)&&x.value>=0&&x.value<=100&&x.pdfPage===49;}),'Exact consecutive annual reliability rows required');
+ const t=b.reliabilityContext.currentYearTarget;
+ check(t.yearAsReported===rows.at(-1).yearAsReported&&t.actualPercent===rows.at(-1).value&&t.percent===85&&t.gapPercentagePoints===t.percent-t.actualPercent,'Historical target scope mismatch');
+ const v=rows.map(x=>x.value*100),methods=[
+  ['persistence','Last reported year',a=>a.at(-1)],
+  ['trailing_mean_3','Mean of prior three years',a=>Math.round(a.slice(-3).reduce((s,x)=>s+x,0)/3)],
+  ['last_change','Repeat prior annual change',a=>2*a.at(-1)-a.at(-2)]
+ ];
+ const scores=methods.map(([id,label,forecast])=>{
+  const folds=[];
+  for(let i=3;i<v.length;i++){
+   const predictedBp=Math.max(0,Math.min(10000,forecast(v.slice(0,i))));
+   folds.push({targetYear:rows[i].yearAsReported,trainingThrough:rows[i-1].yearAsReported,trainingYears:i,split:i===v.length-1?'final_holdout':'development',actualBp:v[i],predictedBp,absoluteErrorBp:Math.abs(predictedBp-v[i])});
+  }
+  const development=folds.slice(0,-1),final=folds.at(-1);
+  return {id,label,folds,developmentAbsoluteErrorSumBp:development.reduce((s,x)=>s+x.absoluteErrorBp,0),developmentFoldCount:development.length,finalHoldoutAbsoluteErrorBp:final.absoluteErrorBp};
+ });
+ const minimum=Math.min(...scores.map(x=>x.developmentAbsoluteErrorSumBp));
+ return {classification:'same_report_retrospective_reliability_benchmark_not_validated_forecast',artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,reviewId:review,sourceURL:b.sourceURL,sourcePdfPage:49,reviewedOn:b.publication.reviewedOn,observationCount:null,reportedAnnualRowCount:rows.length,rows:rows.map(x=>({id:x.id,year:x.yearAsReported,reportedPercent:x.value})),historicalTarget:{year:t.yearAsReported,percent:t.percent,actualPercent:t.actualPercent,gapPercentagePoints:t.gapPercentagePoints},methods:scores,developmentLowestErrorMethodIds:scores.filter(x=>x.developmentAbsoluteErrorSumBp===minimum).map(x=>x.id),finalHoldoutYear:rows.at(-1).yearAsReported,currentPerformance:null,currentForecast:null,methodComparabilityEstablished:false,independentHistoricalVintagesEstablished:false,empiricalValidationEstablished:false,modelAdmissionAllowed:false,collectionAuthorized:false,realWorldActionAllowed:false,actualLedgerPostings:[]};
+}
