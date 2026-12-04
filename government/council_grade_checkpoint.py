@@ -4,6 +4,7 @@ No new observation, transport, parameter admission, government adoption or ledge
 write follows from this registration. Preserve the prior checkpoint semantics
 through the exact last archived operation.
 """
+import json
 from government import city_state as state, council_intelligence_leads, budget_direction_context
 from government import adaptive_signal_context, council_decision_briefs, engagement_calendar
 from government.statcan_journal import timestamp
@@ -15,6 +16,12 @@ REGISTER_NOT_BEFORE = "2026-12-04T00:23:09.799124+00:00"
 SIGNAL_HOLD = "hrm-adaptive-signal-project-render"
 ROBIE_HOLD = "hrm-robie-2025-staff-report-render"
 REGISTERED_HOLD_IDS = frozenset((SIGNAL_HOLD, ROBIE_HOLD))
+# Discovery commit time is a conservative lower bound for this additional
+# checkpoint restriction, not a claim of source request time or deployment.
+TRAFFIC_NOT_BEFORE = "2026-12-04T00:49:10+00:00"
+TRAFFIC_HOLD = "ns-provincial-traffic-volume-render"
+TRAFFIC_DISCOVERY = "government/research/20261204/traffic-section-discovery.json"
+TRAFFIC_DISCOVERY_BLOB = "384eac962a73fe34b1b1698866014cea1ebeeb73"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -57,6 +64,23 @@ def verify_restrictions(root, rows):
                       and row["retryAllowed"] is False and row["httpStatus"] is None
                       and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                       "Council-grade restriction must remain held")
+    # Bind the new no-retry URL to its exact retained discovery record.
+    from government import population_evidence
+    raw = population_evidence.read(root, TRAFFIC_DISCOVERY, 16384)
+    state.require(state.git_blob_hash(raw) == TRAFFIC_DISCOVERY_BLOB,
+                  "Traffic discovery identity mismatch")
+    discovery = json.loads(raw)
+    source = discovery["accessObservation"]
+    matches = [row for row in rows if row["id"] == TRAFFIC_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate traffic restriction")
+    row = matches[0]
+    state.require(row["observedOn"] == discovery["observedOnUTC"]
+                  and all(row[k] == source[k] for k in ("url", "result", "httpStatus", "retryAllowed", "sourceBytesRetained", "collectionAuthorized"))
+                  and row["retryAllowed"] is False and row["httpStatus"] is None
+                  and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False
+                  and source["sourceRowsRetained"] == 0 and discovery["modelAdmissionAllowed"] is False
+                  and discovery["realWorldActionAllowed"] is False,
+                  "Traffic restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -64,4 +88,5 @@ def restrictions_at(rows, observed_at):
     cutoff = observed.date().isoformat()
     registered = observed >= timestamp(REGISTER_NOT_BEFORE)
     return [row for row in rows if row["observedOn"] <= cutoff
-            and (registered or row["id"] not in REGISTERED_HOLD_IDS)]
+            and (registered or row["id"] not in REGISTERED_HOLD_IDS)
+            and (row["id"] != TRAFFIC_HOLD or observed >= timestamp(TRAFFIC_NOT_BEFORE))]

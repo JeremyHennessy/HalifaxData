@@ -47,8 +47,9 @@ class EvidenceRecoveryTest(unittest.TestCase):
     def test_later_restrictions_retained_without_rewriting_legacy(self):
         report=r.inspect(ROOT)
         self.assertEqual(len(report["restrictions"]["reviewRequiredBeforeAnyRetryURLs"]),19)
-        self.assertEqual(len(report["laterResearchRestrictions"]),20)
-        self.assertEqual(len(report["allResearchRestrictionURLs"]),39)
+        self.assertEqual(len(report["laterResearchRestrictions"]),21)
+        self.assertEqual(len(report["allResearchRestrictionURLs"]),40)
+        self.assertIn("https://data.novascotia.ca/resource/8524-ec3n.json?%24limit=5",report["allResearchRestrictionURLs"])
         self.assertEqual([x["id"] for x in report["laterResearchRestrictions"] if x["observedOn"]=="2026-12-03"],
                          ["hrm-2023-haf-report-page-render","hrm-2025-economic-strategy-page-render","hrm-2023-housing-needs-report-render","hrm-2025-housing-needs-supplement-render","hrm-municipal-service-review-landing","statcan-building-permits-sep2026-raw-copy","hrm-adaptive-signal-project-render","hrm-robie-2025-staff-report-render"])
         self.assertIn("https://cdn.halifax.ca/sites/default/files/documents/business/planning-development/final-hrm-municipal-report-clean-23nov28.pdf",report["allResearchRestrictionURLs"])

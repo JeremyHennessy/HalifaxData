@@ -221,6 +221,17 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "ns-provincial-traffic-volume-render",
+      "url": "https://data.novascotia.ca/resource/8524-ec3n.json?%24limit=5",
+      "result": "research_renderer_unavailable",
+      "recordedEvidence": "Pinned traffic-section discovery 384eac962a73fe34b1b1698866014cea1ebeeb73; no HTTP status.",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
     }
   ],
   "priorRestrictionsPreserved": true,

@@ -21,17 +21,30 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),20)
+        self.assertEqual(len(rows),21)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
-        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T00:49:09.999999+00:00"),rows[:-1])
+        self.assertEqual(c.restrictions_at(rows,c.TRAFFIC_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
-        bad=copy.deepcopy(rows)
-        bad[-1]["retryAllowed"]=True
-        with self.assertRaisesRegex(ValueError,"must remain held"):
-            c.verify_restrictions(state.ROOT,bad)
+        for i in (-1,-2):
+            bad=copy.deepcopy(rows)
+            bad[i]["retryAllowed"]=True
+            with self.assertRaisesRegex(ValueError,"must remain held"):
+                c.verify_restrictions(state.ROOT,bad)
         with self.assertRaisesRegex(ValueError,"Missing or duplicate"):
             c.verify_restrictions(state.ROOT,rows[:-1])
+
+    def test_traffic_registration_changes_only_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T00:49:09.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.TRAFFIC_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],20)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],21)
+        self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
+        self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
+        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
 
     def test_fresh_process_source_and_local_server_import_orders(self):
         # Reproduce both cold-start paths that failed the original candidate.
