@@ -43,6 +43,9 @@ UTILITY_NOTICE_HOLD = "halifax-water-kempt-dec3-render"
 # Registration lower bound after prior operation #38; not the original access time.
 CAPITAL_PLAN_NOT_BEFORE = "2026-12-04T15:27:11+00:00"
 CAPITAL_PLAN_HOLD = "hrm-wrights-cove-capital-plan-render"
+# Conservative registration lower bound; not an access or release timestamp.
+ROAD_ADVISORY_NOT_BEFORE = "2026-12-04T15:38:00+00:00"
+ROAD_ADVISORY_HOLD = "hrm-bayers-road-project-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -174,6 +177,13 @@ def verify_restrictions(root, rows):
                   and row["retryAllowed"] is False and row["httpStatus"] is None
                   and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                   "Capital plan restriction must remain held")
+    from government import municipal_road_advisory
+    road, _ = municipal_road_advisory.transcription(root)
+    source = road["accessObservation"]
+    matches = [row for row in rows if row["id"] == ROAD_ADVISORY_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate road advisory restriction")
+    row = matches[0]
+    state.require(all(row[k] == source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized")), "Road advisory restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -188,4 +198,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != MILL_COVE_HOLD or observed >= timestamp(MILL_COVE_NOT_BEFORE))
             and (row["id"] != COUNCIL_DOCKET_HOLD or observed >= timestamp(COUNCIL_DOCKET_NOT_BEFORE))
             and (row["id"] != UTILITY_NOTICE_HOLD or observed >= timestamp(UTILITY_NOTICE_NOT_BEFORE))
-            and (row["id"] != CAPITAL_PLAN_HOLD or observed >= timestamp(CAPITAL_PLAN_NOT_BEFORE))]
+            and (row["id"] != CAPITAL_PLAN_HOLD or observed >= timestamp(CAPITAL_PLAN_NOT_BEFORE))
+            and (row["id"] != ROAD_ADVISORY_HOLD or observed >= timestamp(ROAD_ADVISORY_NOT_BEFORE))]

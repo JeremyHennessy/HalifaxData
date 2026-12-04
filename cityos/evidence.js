@@ -1092,3 +1092,26 @@ export function budgetCalendarStatus(item,cutoff){
  check(dateString(cutoff)&&dateString(item.startOn)&&dateString(item.endOn)&&item.startOn<=item.endOn&&item.outcome===null,'Valid unverified date window required');
  return cutoff<item.startOn?'Reported future date; confirm official schedule':cutoff>item.endOn?'Reported window elapsed; outcome unverified':'Within reported window; event unverified';
 }
+
+export async function loadMunicipalRoadAdvisory(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).municipalRoadAdvisory:await fetch(new URL('api/municipal-road-advisory',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Road advisory unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-municipal-road-advisory-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Road advisory authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='75cc6f582957ce55335685176898998a246461b2'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Road advisory identity mismatch');
+ check(d.schemaVersion==='municipal-road-advisory-context-v1'&&d.classification==='dated_secondary_municipal_advisory_reports_not_live_conditions'&&d.knownOn===r.availableByDate&&d.source.role==='secondary_republication_attributed_to_municipality'&&["originalSourceBytesRetained","broadReuseLicenceEstablished","sourceContentPublicationAllowed","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","monitoringEstablished","actualDecisionAdopted","simulatedDecisionAdopted","primaryNoticeVerified","officialGeometryVerified"].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0&&d.notices.length===4&&d.notices.every(n=>n.actualCompletionOn===null&&n.currentConditionsVerified===false&&n.measuredDelayMinutes===null&&n.actualProjectCost===null)&&d.accessObservation.retryAllowed===false,'Road advisory scope mismatch');
+ for(const n of d.notices)municipalRoadAdvisoryStatus(n,opts.cutoff);
+ return r;
+}
+export function municipalRoadAdvisoryStatus(n,cutoff){
+ check(dateString(cutoff)&&n.actualCompletionOn===null&&n.currentConditionsVerified===false,'Valid unverified road advisory required');
+ if(n.endBasis==='exact_window'){
+  check(dateString(n.startOn)&&dateString(n.endOn)&&n.startOn<=n.endOn,'Valid reported window required');
+  return cutoff<n.startOn?'Reported future work window; confirm official notice':cutoff>n.endOn?'Reported window elapsed; completion unverified':'Within reported dates; actual conditions unknown';
+ }
+ check(n.endBasis==='approximate_horizon'&&n.endOn===null&&(n.startOn===null||dateString(n.startOn)),'Approximate horizon cannot establish exact end');
+ return 'Approximate reported horizon; current closure and completion unverified';
+}
