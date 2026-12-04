@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "development-freeze-regulatory-review-v1",
+  "classification": "primary_document_text_review_not_byte_qualified",
+  "knownOn": "2026-12-04",
+  "jurisdiction": "Nova Scotia",
+  "affectedEntities": [
+    "Halifax Regional Municipality",
+    "Halifax Water"
+  ],
+  "instrument": {
+    "registration": "N.S. Reg. 264/2026",
+    "amends": "N.S. Reg. 173/2025",
+    "enablingProvision": "Halifax Regional Municipality Charter section 236A",
+    "amendedProvision": "section 3",
+    "madeOn": "2026-11-05",
+    "filedOn": "2026-11-05",
+    "effectiveOn": "2026-11-05",
+    "priorExpiry": "2026-11-09",
+    "amendedExpiry": "2029-11-09",
+    "gazettePublishedOn": "2026-11-27",
+    "gazetteVolume": 50,
+    "gazetteIssue": 24,
+    "gazettePrintedPage": 594
+  },
+  "sources": [
+    {
+      "url": "https://novascotia.ca/just/REGULATIONS/regs/2026-264.pdf",
+      "kind": "filed_order",
+      "textPages": [
+        1,
+        2
+      ],
+      "pageImageVerified": false
+    },
+    {
+      "url": "https://novascotia.ca/just/regulations/rg2/2026/RG2-2026-11-27.pdf",
+      "kind": "royal_gazette_part_ii",
+      "textPages": [
+        1,
+        2
+      ],
+      "pageImageVerified": false
+    },
+    {
+      "url": "https://novascotia.ca/just/REGULATIONS/regsbyact.htm",
+      "kind": "registrar_amendment_index",
+      "reportedEffectiveOn": "2026-11-05"
+    },
+    {
+      "url": "https://novascotia.ca/just/regulations/regs/hrmdacfexpiration.htm",
+      "kind": "unofficial_consolidation",
+      "reportedExpiry": "2026-11-09",
+      "containsAmendment": false
+    },
+    {
+      "url": "https://news.novascotia.ca/en/2026/11/05/freeze-development-charges-extended-hrm",
+      "kind": "previously_discovered_provincial_announcement",
+      "reportedCpiAdjustmentException": true
+    }
+  ],
+  "accessObservations": [
+    {
+      "id": "ns-development-freeze-order-page-render",
+      "url": "https://novascotia.ca/just/REGULATIONS/regs/2026-264.pdf",
+      "result": "research_renderer_unavailable",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    },
+    {
+      "id": "ns-development-freeze-gazette-page-render",
+      "url": "https://novascotia.ca/just/regulations/rg2/2026/RG2-2026-11-27.pdf",
+      "result": "research_renderer_unavailable",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false
+    }
+  ],
+  "limitations": [
+    "Publisher document text displayed and matched on filed order and Gazette; page-image requests returned Internal Error and original bytes were not retained.",
+    "The unofficial consolidation still displays the prior expiry; the separately filed amendment and official index report the later date.",
+    "The CPI exception is reported by the provincial announcement; exact legal scope, eligible fee schedules, current municipal compliance and financial effects not established.",
+    "No document redistribution rights established; retain selected factual metadata only, no source text or images."
+  ],
+  "currentFeeRevenue": null,
+  "actualLedgerPostings": [],
+  "modelAdmissionAllowed": false,
+  "publicationAllowed": false,
+  "collectionAuthorized": false,
+  "realWorldActionAllowed": false,
+  "originalSourceBytesRetained": false,
+  "independentReviewCompleted": false
+}

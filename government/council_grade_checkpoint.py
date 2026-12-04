@@ -22,6 +22,11 @@ TRAFFIC_NOT_BEFORE = "2026-12-04T00:49:10+00:00"
 TRAFFIC_HOLD = "ns-provincial-traffic-volume-render"
 TRAFFIC_DISCOVERY = "government/research/20261204/traffic-section-discovery.json"
 TRAFFIC_DISCOVERY_BLOB = "384eac962a73fe34b1b1698866014cea1ebeeb73"
+# Conservative contract lower bound: start of December 4 review, not source access time.
+FREEZE_NOT_BEFORE = "2026-12-04T10:46:10+00:00"
+FREEZE_DISCOVERY = "government/research/20261204/development-freeze-regulatory-review.json"
+FREEZE_DISCOVERY_BLOB = "5ce1c95956e3f2580a876b77178a9579a2b1071f"
+FREEZE_HOLD_IDS = frozenset(("ns-development-freeze-order-page-render", "ns-development-freeze-gazette-page-render"))
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -81,6 +86,28 @@ def verify_restrictions(root, rows):
                   and source["sourceRowsRetained"] == 0 and discovery["modelAdmissionAllowed"] is False
                   and discovery["realWorldActionAllowed"] is False,
                   "Traffic restriction must remain held")
+    raw = population_evidence.read(root, FREEZE_DISCOVERY, 16384)
+    state.require(state.git_blob_hash(raw) == FREEZE_DISCOVERY_BLOB,
+                  "Regulatory review identity mismatch")
+    review = json.loads(raw)
+    state.require(review["classification"] == "primary_document_text_review_not_byte_qualified"
+                  and review["originalSourceBytesRetained"] is False
+                  and review["publicationAllowed"] is False
+                  and review["modelAdmissionAllowed"] is False
+                  and review["collectionAuthorized"] is False
+                  and review["actualLedgerPostings"] == [], "Regulatory review boundary mismatch")
+    observations = review["accessObservations"]
+    state.require(len(observations) == len(FREEZE_HOLD_IDS)
+                  and {x["id"] for x in observations} == FREEZE_HOLD_IDS,
+                  "Regulatory review hold identity mismatch")
+    for source in observations:
+        matches = [row for row in rows if row["id"] == source["id"]]
+        state.require(len(matches) == 1, "Missing or duplicate regulatory restriction")
+        row = matches[0]
+        state.require(all(row[k] == source[k] for k in source)
+                      and row["retryAllowed"] is False and row["httpStatus"] is None
+                      and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                      "Regulatory restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -89,4 +116,5 @@ def restrictions_at(rows, observed_at):
     registered = observed >= timestamp(REGISTER_NOT_BEFORE)
     return [row for row in rows if row["observedOn"] <= cutoff
             and (registered or row["id"] not in REGISTERED_HOLD_IDS)
-            and (row["id"] != TRAFFIC_HOLD or observed >= timestamp(TRAFFIC_NOT_BEFORE))]
+            and (row["id"] != TRAFFIC_HOLD or observed >= timestamp(TRAFFIC_NOT_BEFORE))
+            and (row["id"] not in FREEZE_HOLD_IDS or observed >= timestamp(FREEZE_NOT_BEFORE))]

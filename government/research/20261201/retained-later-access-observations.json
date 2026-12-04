@@ -232,6 +232,28 @@
       "sourceBytesRetained": false,
       "retryAllowed": false,
       "collectionAuthorized": false
+    },
+    {
+      "id": "ns-development-freeze-order-page-render",
+      "url": "https://novascotia.ca/just/REGULATIONS/regs/2026-264.pdf",
+      "result": "research_renderer_unavailable",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false,
+      "recordedEvidence": "Pinned regulatory review 5ce1c95956e3f2580a876b77178a9579a2b1071f; page-image error, no HTTP status."
+    },
+    {
+      "id": "ns-development-freeze-gazette-page-render",
+      "url": "https://novascotia.ca/just/regulations/rg2/2026/RG2-2026-11-27.pdf",
+      "result": "research_renderer_unavailable",
+      "observedOn": "2026-12-04",
+      "httpStatus": null,
+      "sourceBytesRetained": false,
+      "retryAllowed": false,
+      "collectionAuthorized": false,
+      "recordedEvidence": "Pinned regulatory review 5ce1c95956e3f2580a876b77178a9579a2b1071f; page-image error, no HTTP status."
     }
   ],
   "priorRestrictionsPreserved": true,
