@@ -199,6 +199,13 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(rates["accountingPerimeter"],"halifax_water")
         self.assertIsNone(rates["actualHouseholdBill"])
         self.assertFalse(rates["modelAdmissionAllowed"])
+        windsor=c["windsorExchangeContext"]
+        self.assertEqual(windsor["sourceGitBlob"],"e6a13fdc1ebeb921cc1cb2a47f464addafe82f6f")
+        self.assertEqual(windsor["displayedAnnouncementAmountSum"],64650000)
+        self.assertFalse(windsor["disclosureAddedToSum"])
+        self.assertEqual(windsor["record"]["disclosure"]["recipientPerimeter"],"halifax-water")
+        self.assertIsNone(windsor["record"]["currentProjectCost"])
+        self.assertFalse(windsor["modelAdmissionAllowed"])
         engagement=c["provincialBudgetEngagement"]
         self.assertEqual(engagement["sourceGitBlob"],"0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355")
         self.assertEqual(engagement["record"]["geography"],"Nova Scotia")

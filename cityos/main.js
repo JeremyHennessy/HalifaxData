@@ -1,5 +1,5 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement} from './evidence.js';
+import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext} from './evidence.js';
 import {cents,compareAssessmentAlternatives} from '../government/model.js';
 import {operatingChecks,operatingHistory} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
@@ -1086,6 +1086,7 @@ async function treasury(ctx,params){
  root.append(scopePanel(capitalLifecyclePanel(ctx),'real'));
  const approval=section('Original 2026/27 municipal budget approval','Cross-reported historical context, not actual accounts');approval.id='hrm-budget-approval';root.append(scopePanel(approval,'real'));
  try{const r=await loadBudgetApprovalContext(context(ctx));if(!active(ctx))return;approval.append(...budgetApprovalNodes(r));}catch{if(!active(ctx))return;approval.append(note('Reported budget approval unavailable at selected cutoff. No actual amount inferred.'));}
+ root.append(scopePanel(windsorExchangePanel(ctx,true),'real'));
  const s=section('Four financial perimeters');s.append(table(['Accounting perimeter','Current actual balance','Historical context'],[['HRM','Unknown','Municipal financial records'],['Halifax Water','Unknown','Utility project closeouts'],['Nova Scotia','Unknown','Provincial forecasts and authorizations'],['Canada','Unknown','Federal payment disclosures']]));root.append(scopePanel(s,'real'));
  await experimentalTreasury(ctx,params.get('period'));if(!active(ctx))return;
  const hrm=section('Municipal operating history','Exact source-local HRM rows; unknown monetary scale');root.append(scopePanel(hrm,'real'));
@@ -1147,6 +1148,28 @@ function implementationDeliveryPanel(ctx,initialPeriod=null){
  }).catch(()=>{if(active(ctx)){st.textContent='Executed implementation history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No actual or simulated project outcomes inferred.'));}});
  return s;
 }
+
+function windsorExchangePanel(ctx,compact=false){
+ const s=section('Windsor Street Exchange — linked funding and servicing','November 27 federal announcement and separate utility contribution disclosure');s.id='windsor-exchange-context';
+ const st=status('Checking retained primary funding records…'),out=el('div');s.append(st,out);
+ loadWindsorExchangeContext(context(ctx)).then(r=>{
+  if(!active(ctx)||!s.isConnected)return;
+  if(!r){st.textContent='Windsor funding context unavailable at selected cutoff.';return;}
+  const d=r.record,g=d.disclosure,amt=x=>'$'+num(x);
+  st.textContent='Announcement '+d.announcedOn+' · evidence retained '+r.availableByDate;
+  out.append(el('h3','Reported contributions by program'),table(['Funding program','Source dollars'],d.funding.map(x=>[x.program,amt(x.amount)])),note('The four reported amounts have an arithmetic sum of '+amt(r.displayedAnnouncementAmountSum)+'. They cover different packages and stages, not a verified total project cost or available funding. The new active transportation contribution is conditional on signing an agreement.'),el('h3','Separate utility contribution disclosure'),el('p',g.recipient+' · '+amt(g.amount)+' · '+g.agreementStart+' to '+g.agreementEnd+' · Reference '+g.reference),note('This disclosure matches the announced Build Communities Strong Fund program, project and amount. Do not count the $28,000,000 again. Unique transaction identity and actual payments are not verified.'),el('p','Expected utility servicing for approximately '+num(g.housingUnitsExpectedToBeServed)+' housing units; not completed homes or an observed housing outcome.'),note('Agreement dates do not establish physical construction dates. Current project cost, spend, funding balance, municipal contribution and completion remain unknown.'));
+  if(!compact){
+   out.append(el('h3','Coordinated infrastructure options'),el('p','The active transportation package includes a multi-use path and crossings; the utility package covers water, wastewater and stormwater capacity and renewal. Design and measured corridor effects are not verified.'));
+   for(const x of d.alternatives)out.append(el('h4',x.label),el('p',x.question));
+   out.append(el('h4','Evidence needed before selecting an option'));
+   for(const x of d.requiredEvidence)out.append(el('p',x));
+  }
+  for(const x of d.sources){const a=el('a',x.id==='federal-announcement'?'View November 27 federal announcement':'View federal contribution disclosure');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';out.append(el('p'),a);}
+  out.append(append(el('div','','toolbar'),link(compact?'Inspect coordinated project options':'Inspect separate accounting perimeters',compact?'delivery':'money'),link('Inspect transportation','services?department=mobility'),link('Inspect utility coordination','services?department=water')),disclose('Exact source identities and limitations',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,limitations:d.limitations}));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Windsor funding context unavailable or verification failed. No figures inferred.';});
+ return s;
+}
+
 function millCovePanel(ctx,compact=false){
  const s=section('Mill Cove ferry — funding and decision risks','2024 funding announcement · 2026 land-use engagement');s.id='mill-cove-funding';
  const st=status('Checking retained project context…'),out=el('div');s.append(st,out);
@@ -1244,6 +1267,7 @@ async function delivery(ctx,params){
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(millCovePanel(ctx),'real'));
+ root.append(scopePanel(windsorExchangePanel(ctx),'real'));
  root.append(scopePanel(constructionPricePanel(ctx),'real'));
  root.append(scopePanel(capitalLifecyclePanel(ctx),'real'));
  root.append(scopePanel(utilityTrafficNoticesPanel(ctx),'real'));
