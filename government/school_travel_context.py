@@ -1,6 +1,6 @@
 """Exact dated school-travel aggregate research; no empirical traffic or authority admission."""
 import json
-from government import city_state as state, population_evidence
+from government import city_state as state, population_evidence, school_travel_procurement
 
 PATH="government/research/20261204/school-travel-engagement-evaluation.json"
 BLOB="d868747809d8d769584bc599c6afe061623a2cf4"
@@ -22,4 +22,5 @@ def transcription(root=state.ROOT):
 def public_projection(root=state.ROOT):
     d,raw=transcription(root)
     body={"schemaVersion":"public-school-travel-research-v1","availableByDate":KNOWN,"sourceGitBlob":BLOB,"sourceRecordSha256":RAW_SHA,"canonicalRecordSha256":CANONICAL_SHA,"record":d,"collectionAuthorized":False,"modelAdmissionAllowed":False,"realWorldActionAllowed":False,"sourceContentPublicationAllowed":False,"actualLedgerPostings":[]}
+    body["procurementReferences"]=school_travel_procurement.validate(root)
     return {**body,"projectionId":state.identity(body)}

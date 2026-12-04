@@ -177,6 +177,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(school["record"]["engagement"]["trafficSafety"]["validResponses"],817)
         self.assertIsNone(school["record"]["proposedResponse"]["currentApprovedBudgetCents"])
         self.assertFalse(school["modelAdmissionAllowed"])
+        procurement=school["procurementReferences"]
+        self.assertEqual(procurement["sourceGitBlob"],"6db81e6e63c4105957984012006108e498e62eed")
+        self.assertEqual([x["awardDateAgreement"] for x in procurement["record"]["references"]],[False,True,True,True])
+        self.assertTrue(all(x["schoolInterventionCostCents"] is None and x["paidAmountCents"] is None for x in procurement["record"]["references"]))
         follow=c["engagementFollowup"]
         self.assertEqual(follow["availableByDate"],"2026-12-04")
         self.assertEqual(follow["sourceGitBlob"],"f809b27fe826e9ef8a432c4990d344c544f9f6f2")
