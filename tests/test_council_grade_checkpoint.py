@@ -40,9 +40,12 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.COUNCIL_DOCKET_NOT_BEFORE,c.UTILITY_NOTICE_NOT_BEFORE)
         self.assertEqual(c.restrictions_at(rows,c.COUNCIL_DOCKET_NOT_BEFORE),rows[:-2])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:27:10.999999+00:00"),rows[:-2])
-        self.assertEqual(c.restrictions_at(rows,c.CAPITAL_PLAN_NOT_BEFORE),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:37:59.999999+00:00"),rows[:-1])
-        self.assertEqual(c.restrictions_at(rows,c.ROAD_ADVISORY_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:27:11+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:37:59.999999+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:38:00+00:00"),rows[:-2])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-04T15:55:57.248854+00:00"),rows[:-2])
+        self.assertEqual(c.CAPITAL_PLAN_NOT_BEFORE,c.ROAD_ADVISORY_NOT_BEFORE)
+        self.assertEqual(c.restrictions_at(rows,c.CAPITAL_PLAN_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10):
             bad=copy.deepcopy(rows)
@@ -112,25 +115,22 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
 
-    def test_capital_plan_registration_changes_only_source_status(self):
+    def test_pending_holds_preserve_original_operation_39(self):
+        # Canonical journal 2727cc5e884b4a75a33f39c40e958b3e584f0c01; original receipt #39
+        # 42b3d58cf19c5bc25df5f0e20d9a5fcd87f2a9cf40051d6cc672f1693b26f429; blob c68f9447bb78af415606bfb9dc577b4a047ac2f9.
+        import json
         from government import evidence_checkpoint_journal as journal
-        prior=journal.checkpoint(state.ROOT,"2026-12-04T15:27:10.999999+00:00")
+        expected=json.loads(r'''{"agendaComponentCount":17,"agendaId":"20cc4cb194ea8bb6a572ce8c030761da3ef2c18465f80d8ceff3c1b5c6aa86db","agendaIdentity":"58202aacc7952ab6ad304a32257452a202bd8b2f91b3717f9526f8b5f98ec1c6","evidenceComponentCount":799,"evidenceIdentity":"9e5b68a5a396e2b99e3a36fd850c6a30dcfae13db1d655d194024ee665332d36","heldSourceCount":4,"qualifiedSourceCount":2,"reportedContextIdentity":"159c96b865fbd4e9548427db0d6d2053a1d858e97bef24e3be44dd34d597405f","reportedEntityCount":2,"reportedFactCount":17,"snapshotId":"b3d70e4da4257b571e4757d095848797fa908993c32b220f862be56a5092575e","sourceStatus":{"laterResearchRestrictionCount":27,"laterResearchRestrictionsIdentity":"9aa2282f2edb246601dd33ff16739d9db87cf936842ae6e7a511d4563f846854","legacyRestrictionURLCount":19,"scopes":[{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"d20d5bd3d8e3abccb20490ae48d69d4fa5d13d28","observationsAdmitted":258,"sourceId":"boc-overnight-2025","status":"qualified_historical_context"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4","observationsAdmitted":0,"sourceId":"eccc-halifax-stanfield-2025","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"409d7904f80416b661db8ecf1de90ef8639b9a7c","observationsAdmitted":0,"sourceId":"federal-hrm-rental-grant-00058","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-02","journalHead":"191b501d9ea4982580992ddeba14f0ac2d35f767","observationsAdmitted":0,"sourceId":"statcan-census-2021-ns-csd-housing","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-01","journalHead":"8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b","observationsAdmitted":0,"sourceId":"statcan-halifax-cma-labour","status":"held"},{"attemptId":"000001","availableByDate":"2026-12-01","journalHead":"921d894f95c14ed6c7f32527bc42834cd06ee270","observationsAdmitted":5,"sourceId":"statcan-halifax-population","status":"qualified_historical_context"}]},"sourceStatusIdentity":"09b1d1ac42ede86730713726af446c25471e2572ff84b191c385e66f63476d8f"}''')
+        prior=journal.checkpoint(state.ROOT,"2026-12-04T15:55:57.248854+00:00")
         after=journal.checkpoint(state.ROOT,c.CAPITAL_PLAN_NOT_BEFORE)
+        self.assertEqual(prior,expected)
         self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],27)
-        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],28)
-        self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
-        self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
-        self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
-
-    def test_road_advisory_registration_changes_only_source_status(self):
-        from government import evidence_checkpoint_journal as journal
-        prior=journal.checkpoint(state.ROOT,"2026-12-04T15:37:59.999999+00:00")
-        after=journal.checkpoint(state.ROOT,c.ROAD_ADVISORY_NOT_BEFORE)
-        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],28)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],29)
+        self.assertEqual(prior["snapshotId"],after["snapshotId"])
         self.assertEqual(prior["evidenceIdentity"],after["evidenceIdentity"])
         self.assertEqual(prior["agendaIdentity"],after["agendaIdentity"])
         self.assertNotEqual(prior["sourceStatusIdentity"],after["sourceStatusIdentity"])
+        self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
 
     def test_fresh_process_source_and_local_server_import_orders(self):
         # Reproduce both cold-start paths that failed the original candidate.
