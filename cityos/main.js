@@ -145,7 +145,17 @@ async function commandOverview(ctx){
   const mode=picker.value;
   if(mode==='real')panel.replaceChildren(group('Real Halifax · latest qualified historical evidence',observed));
   else if(mode==='ai')panel.replaceChildren(group('AI Halifax · retained hypothetical government',simulated));
-  else panel.replaceChildren(note('These measures have different scopes, baselines or accounting periods. They are shown for context only; no numerical difference or policy effect is calculated.'),append(el('div','','command-comparison'),group('Real Halifax',observed),group('AI Halifax',simulated)));
+  else {
+   const real=group('Real Halifax',observed),ai=group('AI Halifax',simulated);
+   const realHeading=real.firstElementChild,aiHeading=ai.firstElementChild;
+   realHeading.id='command-real-heading';aiHeading.id='command-ai-heading';
+   realHeading.tabIndex=-1;aiHeading.tabIndex=-1;
+   const jump=target=>{target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});};
+   const toAI=button('Jump to AI Halifax',()=>jump(aiHeading),'command-jump'),toReal=button('Back to Real Halifax',()=>jump(realHeading),'command-jump');
+   toAI.setAttribute('aria-controls',aiHeading.id);toReal.setAttribute('aria-controls',realHeading.id);
+   realHeading.after(toAI);aiHeading.after(toReal);
+   panel.replaceChildren(note('These measures have different scopes, baselines or accounting periods. They are shown for context only; no numerical difference or policy effect is calculated.'),append(el('div','','command-comparison'),real,ai));
+  }
  };
  picker.addEventListener('change',render,{signal:ctx.signal});render();
 }
