@@ -36,6 +36,9 @@ MILL_COVE_HOLD = "hrm-mill-cove-project-update-render"
 # Review invocation lower bound, not a claimed exact source-access timestamp.
 COUNCIL_DOCKET_NOT_BEFORE = "2026-12-04T14:12:15+00:00"
 COUNCIL_DOCKET_HOLD = "civic-lens-dec1-english-index-render"
+# Review invocation lower bound, not an exact source-access timestamp.
+UTILITY_NOTICE_NOT_BEFORE = "2026-12-04T14:21:17+00:00"
+UTILITY_NOTICE_HOLD = "halifax-water-kempt-dec3-render"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -147,6 +150,16 @@ def verify_restrictions(root, rows):
                   and row["retryAllowed"] is False and row["httpStatus"] is None
                   and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                   "Council docket restriction must remain held")
+    from government import utility_traffic_notices
+    notices, _ = utility_traffic_notices.transcription(root)
+    source = notices["accessObservation"]
+    matches = [row for row in rows if row["id"] == UTILITY_NOTICE_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate utility notice restriction")
+    row = matches[0]
+    state.require(all(row[k] == source[k] for k in ("id","url","result","observedOn","httpStatus","sourceBytesRetained","retryAllowed","collectionAuthorized"))
+                  and row["retryAllowed"] is False and row["httpStatus"] is None
+                  and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
+                  "Utility notice restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -159,4 +172,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] not in FREEZE_HOLD_IDS or observed >= timestamp(FREEZE_NOT_BEFORE))
             and (row["id"] != TRANSIT_DRAFT_HOLD or observed >= timestamp(TRANSIT_DRAFT_NOT_BEFORE))
             and (row["id"] != MILL_COVE_HOLD or observed >= timestamp(MILL_COVE_NOT_BEFORE))
-            and (row["id"] != COUNCIL_DOCKET_HOLD or observed >= timestamp(COUNCIL_DOCKET_NOT_BEFORE))]
+            and (row["id"] != COUNCIL_DOCKET_HOLD or observed >= timestamp(COUNCIL_DOCKET_NOT_BEFORE))
+            and (row["id"] != UTILITY_NOTICE_HOLD or observed >= timestamp(UTILITY_NOTICE_NOT_BEFORE))]

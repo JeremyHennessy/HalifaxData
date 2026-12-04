@@ -1045,3 +1045,30 @@ export async function loadCouncilCapitalDocket(opts){
  check(d.sources.length===2&&d.sources[0].role==='primary_public_tender_notice'&&d.sources[1].role==='secondary_agenda_index_not_official_minutes'&&d.proposals.length===2&&d.proposals.every(x=>x.adopted===null&&x.sourceId==='agenda-index')&&d.proposals[0].proposedBudgetIncrease===675000&&d.proposals[0].proposedTenderAmount===null&&d.proposals[1].proposedBudgetIncrease===250000&&d.proposals[1].proposedTenderAmount===6363838&&d.tender.tenderId==='HRM-2025-0149'&&d.tender.portalStatus==='Closed'&&d.tender.closedOn==='2026-09-22'&&d.tender.actualAward===null&&d.tender.actualContractValue===null&&d.accessObservation.retryAllowed===false,'Council docket stage mismatch');
  return r;
 }
+
+export async function loadUtilityTrafficNotices(opts){
+ check(dateString(opts.cutoff),'Valid evidence date required');
+ if(opts.cutoff<'2026-12-04')return null;
+ const r=isStatic()?(await publishedContext()).utilityTrafficNotices:
+ await fetch(new URL('api/utility-traffic-notices',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Utility traffic notices unavailable');return x.json();});
+ const flags=['collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','sourceContentPublicationAllowed'];
+ check(r?.schemaVersion==='public-utility-traffic-notices-v1'&&r.availableByDate==='2026-12-04'&&flags.every(k=>r[k]===false)&&r.actualLedgerPostings.length===0,'Utility notice authority mismatch');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const {projectionId,...body}=r,d=r.record,raw=canonical(d)+'\n';
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId&&r.sourceGitBlob==='748895b9da9977d54c502f1b4d4349f247efc1ce'&&hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))===r.sourceRecordSha256&&hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode('blob '+new TextEncoder().encode(raw).length+'\0'+raw)))===r.sourceGitBlob,'Utility notice identity mismatch');
+ check(d.schemaVersion==='utility-traffic-notice-context-v1'&&d.classification==='dated_primary_public_work_notices_not_live_incidents'&&d.knownOn===r.availableByDate&&d.publisher==='Halifax Water'&&d.timezone==='America/Halifax'&&[...flags,'originalSourceBytesRetained','broadReuseLicenceEstablished','monitoringEstablished','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>d[k]===false)&&d.actualLedgerPostings.length===0,'Utility notice scope mismatch');
+ check(d.notices.length===2&&d.notices[0].id==='robie-stormwater-20261203'&&d.notices[0].startOn==='2026-12-03'&&d.notices[0].endOn==='2026-12-03'&&d.notices[0].endBasis==='announced_window'&&d.notices[1].id==='eisener-sewer-20261202'&&d.notices[1].startOn===null&&d.notices[1].endOn==='2026-12-04'&&d.notices[1].endBasis==='minimum_reported_impact_horizon'&&d.notices.every(n=>n.actualCompletionOn===null&&n.currentConditionsVerified===false&&n.utilityServiceImpactExpected===false)&&d.accessObservation.retryAllowed===false,'Utility notice chronology mismatch');
+ return r;
+}
+export function utilityTrafficNoticeStatus(n,cutoff){
+ check(dateString(cutoff)&&dateString(n.endOn)&&n.actualCompletionOn===null&&n.currentConditionsVerified===false,'Valid unverified dated notice required');
+ if(n.endBasis==='announced_window'){
+  check(dateString(n.startOn)&&n.startOn<=n.endOn,'Valid announced window required');
+  return cutoff<n.startOn?'Future announced work window; confirm with publisher':cutoff>n.endOn?'Announced work window elapsed; completion unverified':'Announced work date; actual conditions unknown';
+ }
+ if(n.endBasis==='minimum_reported_impact_horizon'){
+  check(n.startOn===null,'Unknown actual start required');
+  return cutoff<n.endOn?'Publisher reported impacts through at least the stated date':'Minimum reported impact horizon reached; reopening unverified';
+ }
+ throw Error('Unknown utility notice end basis');
+}
