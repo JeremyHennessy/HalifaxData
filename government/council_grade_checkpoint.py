@@ -49,6 +49,10 @@ ROAD_ADVISORY_HOLD = "hrm-bayers-road-project-render"
 # New hold registered only after the original canonical operation #40.
 PROVINCIAL_ENGAGEMENT_NOT_BEFORE = "2026-12-04T16:39:05.012894+00:00"
 PROVINCIAL_ENGAGEMENT_HOLD = "ns-2027-28-budget-engagement-report-render"
+# Conservative review-intake lower bound after original operation #42; not access/deployment time.
+FINAL_BUDGET_NOT_BEFORE = "2026-12-04T18:26:03+00:00"
+FINAL_BUDGET_HOLD = "hrm-final-2026-27-budget-render"
+FINAL_BUDGET_URL = "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2026-27-budget-and-business-plan_web_final_0.pdf"
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -197,6 +201,9 @@ def verify_restrictions(root, rows):
                   and row["retryAllowed"] is False and row["httpStatus"] is None
                   and row["sourceBytesRetained"] is False and row["collectionAuthorized"] is False,
                   "Provincial engagement restriction must remain held")
+    matches = [row for row in rows if row["id"] == FINAL_BUDGET_HOLD]
+    state.require(len(matches) == 1, "Missing or duplicate final budget restriction")
+    state.require(matches[0] == {"id":FINAL_BUDGET_HOLD,"url":FINAL_BUDGET_URL,"result":"research_renderer_unavailable","recordedEvidence":"Direct public research open failed; no HTTP status or PDF bytes. No retry.","observedOn":"2026-12-04","httpStatus":None,"sourceBytesRetained":False,"retryAllowed":False,"collectionAuthorized":False}, "Final budget restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -213,4 +220,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != UTILITY_NOTICE_HOLD or observed >= timestamp(UTILITY_NOTICE_NOT_BEFORE))
             and (row["id"] != CAPITAL_PLAN_HOLD or observed >= timestamp(CAPITAL_PLAN_NOT_BEFORE))
             and (row["id"] != ROAD_ADVISORY_HOLD or observed >= timestamp(ROAD_ADVISORY_NOT_BEFORE))
-            and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))]
+            and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))
+            and (row["id"] != FINAL_BUDGET_HOLD or observed >= timestamp(FINAL_BUDGET_NOT_BEFORE))]
