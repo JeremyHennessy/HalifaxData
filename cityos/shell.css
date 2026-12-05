@@ -41,3 +41,5 @@
 
 /* Executive agenda: preserve all decision text and native links at phone widths. */
 @media(max-width:700px){#command-executive-agenda .entry{grid-template-columns:minmax(0,1fr);align-items:start}#command-executive-agenda .entry>a{justify-self:start}}
+
+@media(max-width:700px){#boc-context .table-wrap table{min-width:0;table-layout:fixed}#boc-context .table-wrap th,#boc-context .table-wrap td{padding:.45rem .5rem;overflow-wrap:anywhere}#boc-context .table-wrap th:first-child{width:70%}}
