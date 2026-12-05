@@ -897,6 +897,28 @@ export async function loadTransitDraftBudget(opts){
  return r;
 }
 
+// Complete nonrealization of selected projected *increments*, never total revenues.
+export function transitDraftIncrementRisk(record){
+ const expected=[['local-transit-tax',-6007100,'Projected local transit tax revenue increase'],['fare-other-revenue',-1046100,'Projected fares and other revenue adjustments'],['fuel',-1417600,'Projected fuel cost reduction']];
+ check(record?.classification==='primary_pdf_text_extraction_not_byte_qualified_draft_budget'&&record.adoptedBudgetAuthenticated===false&&record.modelAdmissionAllowed===false&&record.verifiedSavings===null&&record.currencyCode===null&&record.totals?.length===4&&record.totals[1].reportedNet===63462600&&record.totals[3].reportedNet===66564100&&record.changes?.length===14,'Exact retained draft scope required');
+ const magnitudes=expected.map(([id,value,label])=>{
+  const rows=record.changes.filter(x=>x.id===id);
+  check(rows.length===1&&rows[0].amount===value,'Exact projected draft increment required');
+  return {id,label,magnitude:-value};
+ });
+ const make=(id,label,missingRevenue,missingFuelReduction)=>{
+  const net=66564100+missingRevenue+missingFuelReduction;
+  return {id,label,missingRevenue,missingFuelReduction,net,gap:net-63462600};
+ };
+ return {classification:'conditional_increment_nonrealization_not_forecast',cases:[
+  make('draft','Draft assumptions realized',0,0),
+  make('tax',magnitudes[0].label+' not realized',magnitudes[0].magnitude,0),
+  make('fare',magnitudes[1].label+' not realized',magnitudes[1].magnitude,0),
+  make('fuel',magnitudes[2].label+' not realized',0,magnitudes[2].magnitude),
+  make('all','All three projected changes not realized',magnitudes[0].magnitude+magnitudes[1].magnitude,magnitudes[2].magnitude)
+ ],automaticStaffReductionApplied:false,modelAdmissionAllowed:false,adopted:false,realWorldActionAllowed:false,actualLedgerPostings:[]};
+}
+
 // Explicit incremental assumptions, in whole displayed source-dollar units.
 // No recommended reduction is applied automatically.
 export function transitDraftStress({revenueShortfallBp,additionalRecurringReduction,additionalRecurringCost,oneTimeImplementationCost}){
