@@ -1757,6 +1757,13 @@ function housingProcurementAuditNodes(r){
  note('The award component overlaps other awards; amounts are not summed. No actual payment, supplier identity, current compliance or municipal liability is established. Currency code is context-inferred.'),
  link('Inspect original audit progression',docPath('housing-audit')),disclose('Exact provincial housing audit provenance',{source:b.source,followUpSource:f,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limitations:b.limitations})];
 }
+function auditCohortTables(rows){
+ const wide=table(['Audit','Recommendations','Reported completed','Reported incomplete','Completion share'],rows);
+ wide.classList.add('audit-cohort-wide');
+ const compact=table(['Audit','Reported completed / total','Reported incomplete'],rows.map(([title,total,completed,incomplete,share])=>[title,completed+' / '+total+' ('+share+')',incomplete]));
+ compact.classList.add('audit-cohort-compact');
+ return [wide,compact];
+}
 function municipalAuditFollowupNodes(r){
  const b=r.bundle,s=b.reportedSummary;
  if(b.schemaVersion!=='hrm-audit-followup-status-v1'||b.reportMonth!=='2026-10'||b.statusObservationAsOf!==null||b.assurance.level!=='limited assurance'||b.audits.length!==3||b.records.length!==32||new Set(b.records.map(x=>x.id)).size!==32||b.records.some(x=>!['Completed','Incomplete'].includes(x.statusAsReported)||x.currentStatusVerified!==false||!b.audits.some(a=>a.id===x.auditId)))throw Error('Historical audit scope mismatch');
@@ -1768,7 +1775,7 @@ function municipalAuditFollowupNodes(r){
  const count=b.records.filter(x=>x.statusAsReported==='Completed').length;
  if(s.recommendations!==b.records.length||s.completed!==count||Math.round(100*count/b.records.length)!==s.completionPercent)throw Error('Audit summary mismatch');
  return [tag('Historical municipal oversight','historical'),el('p','October 2026 follow-up of three 2024 HRM audits: '+num(count)+' of '+num(s.recommendations)+' recommendations reported completed ('+num(s.completionPercent)+'%).'),
- table(['Audit','Recommendations','Reported completed','Reported incomplete','Completion share'],rows),note('The report provides limited assurance and no exact status observation date. These are three selected audits, not all municipal recommendations. No current completion, financial loss or wrongdoing is inferred.'),link('Inspect retained recommendation statuses',docPath('hrm-audits','records')),disclose('Exact municipal follow-up provenance',{sourceURL:b.sourceURL,sourceSha256:b.sourceSha256,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limits:b.limits})];
+ ...auditCohortTables(rows),note('The report provides limited assurance and no exact status observation date. These are three selected audits, not all municipal recommendations. No current completion, financial loss or wrongdoing is inferred.'),link('Inspect retained recommendation statuses',docPath('hrm-audits','records')),disclose('Exact municipal follow-up provenance',{sourceURL:b.sourceURL,sourceSha256:b.sourceSha256,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,limits:b.limits})];
 }
 function municipalAnnualAuditNodes(r){
  const b=r.bundle,m=b.measure;
