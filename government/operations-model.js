@@ -38,6 +38,21 @@ export function operatingExpenditureBridge(row){
  const sum=exactResidual(terms), residual=exactResidual([...terms,[m.total_expenditures,-1]]);
  return {classification:'historical_within_row_arithmetic_only',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,components,total,sum,residual,status:residual===null?'not_testable':residual==='0'?'matches':'does_not_match',currency:null,multiplier:null,currentBalance:null,availableFunds:null,actualLedgerPostings:[],predictionAllowed:false};
 }
+// Revenue layouts changed in 2016-17; never add obsolete and replacement fields together.
+export function operatingRevenueBridge(row){
+ need(row.municipalityLabel==='HRM'&&row.municipalityType==='Regional Municipality'&&row.stage==='reported_fir_observation'&&row.unit==='source_reported_monetary_unit'&&row.currency===null&&row.multiplier===null&&row.exactAccountingPolicyVerified===false,'Unexpected operating revenue scope');
+ const early=['2013-14','2014-15','2015-16'],later=['2016-17','2017-18','2018-19','2019-20','2020-21','2021-22','2022-23','2023-24'];
+ need(early.includes(row.fiscalYearLabel)||later.includes(row.fiscalYearLabel),'Unexpected revenue fiscal label');
+ const old=['assessable_property_taxes_net_of_school_board_appropriations_corrections_housing_deficits_','conditional_transfers_from_federal_or_provincial_governments_or_agencies','conditional_transfers_from_other_local_governments'];
+ const modern=['net_property_taxes_and_payments_in_lieu_of_taxes','conditional_transfers_from_other_governments'];
+ const legacy=early.includes(row.fiscalYearLabel),m=row.measures;
+ const keys=[...(legacy?old:modern),'grants_in_lieu_of_taxes','other_revenue_from_own_sources','sales_of_services','unconditional_transfers_from_other_governments'];
+ const value=k=>{const v=m[k];need(v&&(v.presence==='missing'&&v.rawValue===null||v.presence==='present'&&typeof v.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(v.rawValue)),'Invalid revenue measure');return v.rawValue;};
+ for(const k of legacy?modern:old)need(value(k)===null,'Overlapping revenue schema');
+ const components=keys.map(key=>({key,rawValue:value(key)})),total=value('total_revenues'),terms=keys.map(k=>[m[k],1]);
+ const sum=exactResidual(terms),residual=exactResidual([...terms,[m.total_revenues,-1]]);
+ return {classification:'historical_within_row_arithmetic_only',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,schema:legacy?'2013-16':'2016-24',components,total,sum,residual,status:residual===null?'not_testable':residual==='0'?'matches':'does_not_match',currency:null,multiplier:null,currentBalance:null,availableFunds:null,actualLedgerPostings:[],predictionAllowed:false};
+}
 export function operatingHistory(rows){
  const audit=operatingChecks(rows);
  const expected=Array.from({length:11},(_,i)=>String(2013+i)+'-'+String(14+i).padStart(2,'0'));
