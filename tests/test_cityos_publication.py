@@ -18,10 +18,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertEqual(len(release["files"]),len(CODE_FILES)+1)
         self.assertTrue(all(digest(assets["workbench/"+release["id"]+"/"+p])==h for p,h in release["files"].items()))
         self.assertIn(b'content="static"',assets["cityos/index.html"])
-        # The retained operation archive now includes December 4 UTC.
-        # Publication must default to the latest retained evidence date, not the
-        # previous release's December 3 HTML template anchor.
-        self.assertIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
+        # The recovered allocation hold was registered December 5 UTC;
+        # earlier government receipts and the December 4 archive remain immutable.
+        # The published default must include that newly registered hold, not
+        # retain the older archive date or December 3 template anchor.
+        self.assertIn(b'id="cutoff" value="2026-12-05"',assets["cityos/index.html"])
+        self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-03"',assets["cityos/index.html"])
         self.assertIn(b'../watchdog.html#/',assets["cityos/index.html"])
         self.assertTrue(all(p.startswith("workbench/") or p=="cityos/index.html" for p in assets))
@@ -302,7 +304,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(macro["recurringCollectionAuthorized"])
         self.assertFalse(macro["predictiveModelAdmissionAllowed"])
         self.assertEqual(len(operations["heldSources"]),5)
+        self.assertEqual(operations["latestCheckpointAvailableByDate"],"2026-12-05")
+        self.assertEqual(max(row["availableByDate"] for row in operations["heldSources"]+operations["qualifiedSources"]),"2026-12-05")
         allocation=operations["heldSources"][4]
+        self.assertEqual(allocation["availableByDate"],"2026-12-05")
+        self.assertEqual(allocation["registrationNotBefore"],"2026-12-05T20:49:25+00:00")
         self.assertEqual((allocation["sourceId"],allocation["observationsAdmitted"],allocation["httpStatus"]),("ns-bcsf-community-allocation-2026-27",0,200))
         self.assertIsNone(allocation["currentFunding"])
         self.assertFalse(allocation["retryAllowed"])
