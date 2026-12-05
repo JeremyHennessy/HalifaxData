@@ -26,6 +26,18 @@ export function operatingChecks(rows){
  }).sort((a,b)=>a.year.localeCompare(b.year));
  return {classification:'historical_within_row_arithmetic_only',rows:checks,identityCount:checks.length*2,testable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v!==null).length,matched:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v==='0').length,untestable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v===null).length,currency:null,multiplier:null,currentBalance:null,actualLedgerPostings:[],predictionAllowed:false};
 }
+// Reconcile the exact nine reported operating-fund expenditure components within one source row.
+export function operatingExpenditureBridge(row){
+ need(row.municipalityLabel==='HRM'&&row.municipalityType==='Regional Municipality'&&row.stage==='reported_fir_observation'&&row.unit==='source_reported_monetary_unit'&&row.currency===null&&row.multiplier===null&&row.exactAccountingPolicyVerified===false,'Unexpected operating expenditure scope');
+ const keys=['general_government_services','protective_services','transportation_services','environmental_health_services','public_health_services','environmental_development_services','recreation_and_cultural_services','services_provided_to_other_governments','extraordinary_or_special_items'];
+ const m=row.measures;
+ const value=k=>{const v=m[k];need(v&&(v.presence==='missing'&&v.rawValue===null||v.presence==='present'&&typeof v.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(v.rawValue)),'Invalid expenditure measure');return v.rawValue;};
+ const components=keys.map(key=>({key,rawValue:value(key)}));
+ const total=value('total_expenditures');
+ const terms=keys.map(k=>[m[k],1]);
+ const sum=exactResidual(terms), residual=exactResidual([...terms,[m.total_expenditures,-1]]);
+ return {classification:'historical_within_row_arithmetic_only',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,components,total,sum,residual,status:residual===null?'not_testable':residual==='0'?'matches':'does_not_match',currency:null,multiplier:null,currentBalance:null,availableFunds:null,actualLedgerPostings:[],predictionAllowed:false};
+}
 export function operatingHistory(rows){
  const audit=operatingChecks(rows);
  const expected=Array.from({length:11},(_,i)=>String(2013+i)+'-'+String(14+i).padStart(2,'0'));
