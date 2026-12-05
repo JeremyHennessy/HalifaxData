@@ -141,6 +141,7 @@ def checkpoint(root, observed_at):
     scopes=[]
     for q in report["qualifiedSources"]+report["heldSources"]:
         if q["availableByDate"]>cutoff:continue
+        if "registrationNotBefore" in q and timestamp(q["registrationNotBefore"])>observed:continue
         need(timestamp(q["finishedAt"])<=observed,"Same-day future source receipt")
         scopes.append({k:q[k] for k in ("sourceId","journalHead","attemptId","status","observationsAdmitted","availableByDate")})
     scopes.sort(key=lambda q:q["sourceId"])

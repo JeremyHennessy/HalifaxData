@@ -6,7 +6,7 @@ No source URL is fetched, no missing history is reset, no hold is cleared.
 """
 import json
 from pathlib import Path
-from government import city_state as state, source_admission, evidence_recovery, population_evidence, statcan_labour as labour, statcan_labour_journal as journal, eccc_climate_hold, boc_overnight_evidence, census_housing_hold, hrm_rental_grant_hold
+from government import city_state as state, source_admission, evidence_recovery, population_evidence, statcan_labour as labour, statcan_labour_journal as journal, eccc_climate_hold, boc_overnight_evidence, census_housing_hold, hrm_rental_grant_hold, bcsf_allocation_hold
 
 VERSION="public-source-operations-v3"
 CLASSIFICATION="retained_source_operation_evidence_not_live_monitor"
@@ -78,7 +78,7 @@ def report(root=state.ROOT):
          "currentPopulation":None,"currentAccessibility":None,"cadenceDays":7,
          "nextAction":"Use the existing bounded refresh workflow and independently qualify the next genuine changed capture.",
          "scheduledCronExecutionObserved":False}
-    qualified=[pop,macro];held=[h,climate,census,hrm_rental_grant_hold.hold(root)]
+    qualified=[pop,macro];held=[h,climate,census,hrm_rental_grant_hold.hold(root),bcsf_allocation_hold.hold(root)]
     need(len({x["sourceId"] for x in qualified+held})==len(qualified+held),"Duplicate source scope")
     body={"schemaVersion":VERSION,"classification":CLASSIFICATION,"availableByDate":max(pop["availableByDate"],h["availableByDate"]),
           "inventory":{"originalReferences":len(entries),"originalDistinctURLs":len({e["url"] for e in entries}),

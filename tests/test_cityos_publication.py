@@ -301,7 +301,11 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertIsNone(macro["municipalBorrowingRate"])
         self.assertFalse(macro["recurringCollectionAuthorized"])
         self.assertFalse(macro["predictiveModelAdmissionAllowed"])
-        self.assertEqual(len(operations["heldSources"]),4)
+        self.assertEqual(len(operations["heldSources"]),5)
+        allocation=operations["heldSources"][4]
+        self.assertEqual((allocation["sourceId"],allocation["observationsAdmitted"],allocation["httpStatus"]),("ns-bcsf-community-allocation-2026-27",0,200))
+        self.assertIsNone(allocation["currentFunding"])
+        self.assertFalse(allocation["retryAllowed"])
         self.assertEqual(operations["heldSources"][3]["failureCode"],"transport_error")
         self.assertEqual(operations["heldSources"][2]["httpStatus"],403)
         self.assertFalse(operations["heldSources"][2]["downloadAttempted"])

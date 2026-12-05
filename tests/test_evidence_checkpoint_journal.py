@@ -27,6 +27,20 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
         self.assertEqual(c["sourceStatus"]["legacyRestrictionURLCount"],19)
         self.assertEqual(c["sourceStatus"]["laterResearchRestrictionCount"],12)
 
+    def test_recovered_allocation_hold_not_retroactive(self):
+        prior=journal.checkpoint(state.ROOT,"2026-12-05T18:04:51.852450+00:00")
+        self.assertEqual(prior["sourceStatusIdentity"],"c66e51d79f804e379f13553d6015b0c1a4a725b6833d384de2db0cbf8ddada32")
+        self.assertEqual(prior["heldSourceCount"],4)
+        before=journal.checkpoint(state.ROOT,"2026-12-05T20:49:24+00:00")
+        after=journal.checkpoint(state.ROOT,"2026-12-05T20:49:25+00:00")
+        self.assertEqual(before["heldSourceCount"],4)
+        self.assertEqual(after["heldSourceCount"],5)
+        self.assertEqual(before["evidenceIdentity"],after["evidenceIdentity"])
+        self.assertEqual(before["agendaIdentity"],after["agendaIdentity"])
+        self.assertEqual(before["qualifiedSourceCount"],after["qualifiedSourceCount"])
+        self.assertEqual(sum(x["observationsAdmitted"] for x in after["sourceStatus"]["scopes"]),263)
+        self.assertEqual(journal.compare(after,{"body":{"checkpoint":before}}),("source_or_agenda_changed",{"retainedEvidence":False,"agenda":False,"sourceStatus":True}))
+
     def test_housing_programme_changes_checkpoint_not_source_or_policy(self):
         old=state.snapshot(state.ROOT,"2026-12-01")
         self.assertEqual(journal.housing_components(state.ROOT,old),{})

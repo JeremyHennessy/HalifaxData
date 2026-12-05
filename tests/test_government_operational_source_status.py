@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from government import operational_source_status as o, city_state as state, population_evidence as pop, eccc_climate_hold as climate, census_housing_hold as census, hrm_rental_grant_hold as grant
+from government import operational_source_status as o, city_state as state, population_evidence as pop, eccc_climate_hold as climate, census_housing_hold as census, hrm_rental_grant_hold as grant, bcsf_allocation_hold as allocation
 
 class OperationalSourceStatus(unittest.TestCase):
     def test_actual_held_and_qualified_checkpoint_identity(self):
@@ -30,7 +30,7 @@ class OperationalSourceStatus(unittest.TestCase):
         self.assertTrue(all(not row["sourceRequestsAuthorized"] for group in r["dependencyBacklog"] for row in group["references"]))
 
     def test_exact_eccc_hold_and_cutoff_metadata(self):
-        r=o.report();self.assertEqual(len(r["heldSources"]),4)
+        r=o.report();self.assertEqual(len(r["heldSources"]),5)
         h=r["heldSources"][1];self.assertEqual(h,climate.hold())
         self.assertEqual(h["journalHead"],"558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4")
         self.assertEqual(h["httpStatus"],200);self.assertEqual(h["rawResponseBytesAsRecorded"],351878)
@@ -71,6 +71,22 @@ class OperationalSourceStatus(unittest.TestCase):
             self.assertEqual(grant.hold(root),h)
             p=target/"attempts/000001/outcome.json";p.write_bytes(p.read_bytes()+b" ")
             with self.assertRaisesRegex(ValueError,"byte identity mismatch"):grant.hold(root)
+
+    def test_recovered_provincial_allocation_hold_and_tamper(self):
+        import shutil
+        h=allocation.hold()
+        self.assertEqual(o.report()["heldSources"][4],h)
+        self.assertEqual((h["httpStatus"],h["observationsAdmitted"],h["failureCode"]),(200,0,"unexpected_representation"))
+        self.assertEqual(h["availableByDate"],"2026-12-05")
+        self.assertIsNone(h["currentFunding"])
+        for key in ("retryAllowed","rawResponseRetained","applicationPublicationAllowed","modelAdmissionAllowed"):
+            self.assertFalse(h[key])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);target=root/allocation.FOLDER
+            shutil.copytree(state.ROOT/allocation.FOLDER,target)
+            self.assertEqual(allocation.hold(root),h)
+            p=target/"attempts/000001/outcome.json";p.write_bytes(p.read_bytes()+b" ")
+            with self.assertRaisesRegex(ValueError,"byte identity mismatch"):allocation.hold(root)
 
     def test_eccc_hold_archive_tamper_refused(self):
         import shutil
