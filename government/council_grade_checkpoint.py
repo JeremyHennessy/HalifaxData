@@ -61,6 +61,12 @@ SCHOOL_TRAVEL_HOLD = "hrm-school-travel-council-document-render"
 FISCAL_SAFETY_REVIEW_NOT_BEFORE = "2026-12-04T20:19:51+00:00"
 FISCAL_SAFETY_HOLDS = {"hrm-final-2025-26-budget-render":"https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/final-2025-26-budget-business-plan.pdf","hrm-2024-road-safety-report-render":"https://cdn.halifax.ca/sites/default/files/documents/transportation/streets-sidewalks/2024-road-safety-annual-report-full-combined-report.pdf"}
 FISCAL_SAFETY_RECORDED_EVIDENCE = "e95d184 checkpoint: renderer error; no HTTP status or bytes. No retry."
+# Conservative registration boundary after the original #45 and prior recorded review;
+# not the source request time or deployment time.
+HYDROGEN_REPORT_NOT_BEFORE = "2026-12-05T01:48:49+00:00"
+HYDROGEN_REPORT_HOLD = "hrm-hydrogen-transit-staff-report-page-render"
+HYDROGEN_REPORT_URL = "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250521afsc1314.pdf"
+HYDROGEN_REPORT_RECORDED_EVIDENCE = "PR212 comment 7428720342; text rendered; page image unavailable; no HTTP status or original bytes."
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -222,6 +228,9 @@ def verify_restrictions(root, rows):
         matches=[row for row in rows if row["id"]==ident]
         state.require(len(matches)==1,"Missing or duplicate fiscal/safety restriction")
         state.require(matches[0]=={"id":ident,"url":url,"result":"research_renderer_unavailable","recordedEvidence":FISCAL_SAFETY_RECORDED_EVIDENCE,"observedOn":"2026-12-04","httpStatus":None,"sourceBytesRetained":False,"retryAllowed":False,"collectionAuthorized":False},"Fiscal/safety restriction must remain held")
+    matches=[row for row in rows if row["id"]==HYDROGEN_REPORT_HOLD]
+    state.require(len(matches)==1,"Missing or duplicate hydrogen demonstration restriction")
+    state.require(matches[0]=={"id":HYDROGEN_REPORT_HOLD,"url":HYDROGEN_REPORT_URL,"result":"research_renderer_unavailable","recordedEvidence":HYDROGEN_REPORT_RECORDED_EVIDENCE,"observedOn":"2026-12-05","httpStatus":None,"sourceBytesRetained":False,"retryAllowed":False,"collectionAuthorized":False},"Hydrogen demonstration restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -241,4 +250,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != PROVINCIAL_ENGAGEMENT_HOLD or observed >= timestamp(PROVINCIAL_ENGAGEMENT_NOT_BEFORE))
             and (row["id"] != FINAL_BUDGET_HOLD or observed >= timestamp(FINAL_BUDGET_NOT_BEFORE))
             and (row["id"] != SCHOOL_TRAVEL_HOLD or observed >= timestamp(SCHOOL_TRAVEL_NOT_BEFORE))
-            and (row["id"] not in FISCAL_SAFETY_HOLDS or observed >= timestamp(FISCAL_SAFETY_REVIEW_NOT_BEFORE))]
+            and (row["id"] not in FISCAL_SAFETY_HOLDS or observed >= timestamp(FISCAL_SAFETY_REVIEW_NOT_BEFORE))
+            and (row["id"] != HYDROGEN_REPORT_HOLD or observed >= timestamp(HYDROGEN_REPORT_NOT_BEFORE))]

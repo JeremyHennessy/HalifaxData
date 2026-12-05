@@ -66,7 +66,7 @@ class OperatingCycleReassessment(unittest.TestCase):
         self.assertEqual(post["reviewDisposition"],"no_material_retained_change")
         self.assertEqual(post["modelFacingContextDelta"],{"added":[],"removed":[],"changed":[]})
         self.assertFalse(post["simulatedDecisionAdopted"])
-        for index in (33,34,35,36,37,38,39,40,41):
+        for index in (33,34,35,36,37,38,39,40,41,42,43,44):
             observed=rows[index]["body"]
             self.assertEqual(journal.checkpoint(state.ROOT,observed["observedAt"]),observed["checkpoint"])
             same=review.review(state.ROOT,observed["observedAt"])["body"]

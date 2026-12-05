@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),34)
+        self.assertEqual(len(rows),35)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -56,7 +56,9 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T19:52:56.046663+00:00"),rows[:31])
         self.assertEqual(c.restrictions_at(rows,c.SCHOOL_TRAVEL_NOT_BEFORE),rows[:32])
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T20:19:50.999999+00:00"),rows[:32])
-        self.assertEqual(c.restrictions_at(rows,c.FISCAL_SAFETY_REVIEW_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.FISCAL_SAFETY_REVIEW_NOT_BEFORE),rows[:34])
+        self.assertEqual(c.restrictions_at(rows,"2026-12-05T01:48:48.999999+00:00"),rows[:34])
+        self.assertEqual(c.restrictions_at(rows,c.HYDROGEN_REPORT_NOT_BEFORE),rows)
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
             bad=copy.deepcopy(rows)
@@ -190,6 +192,19 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],34)
         self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"a6be4c6199a6248c7ece6bc24ac69c25d467778a9919d7bb0862c9deb860fc6f")
         self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+
+    def test_hydrogen_report_hold_changes_only_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-05T01:48:48.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.HYDROGEN_REPORT_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],34)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionsIdentity"],"a6be4c6199a6248c7ece6bc24ac69c25d467778a9919d7bb0862c9deb860fc6f")
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],35)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionsIdentity"],"d5c439ab5e24a35ddb2d33d415c1e829178b0f16cff712ab5fda9f5d9ee09baf")
+        self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+        rows=recovery.inspect()["laterResearchRestrictions"]
+        with self.assertRaisesRegex(ValueError,"Missing or duplicate hydrogen demonstration restriction"):
+            c.verify_restrictions(state.ROOT,rows[:-1])
 
     def test_fresh_process_source_and_local_server_import_orders(self):
         # Reproduce both cold-start paths that failed the original candidate.
