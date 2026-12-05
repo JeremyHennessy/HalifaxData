@@ -111,3 +111,14 @@ export function waterCloseouts(bundle){
  need(seen.size===bundle.records.length&&groups.length===2,'Incomplete selected water population');
  return {classification:'historical_selected_utility_projects_only',perimeter:'halifax-water',asOf:'2024-03-31',groups,currency:'CAD',currencyExplicitlySpecified:false,unit:'source_dollars_contextual_currency_inference',availableFunding:null,verifiedSavings:null,currentUtilityBalance:null,actualLedgerPostings:[],realWorldActionAllowed:false};
 }
+
+// Historical report receipt coverage is not report validity or service performance.
+export function winterReportReadiness(bundle){
+ need(bundle.schemaVersion==='hrm-winter-operations-tables-v1'&&bundle.sourceSha256==='6ea71b5adfb05d2583caef8d73beff541f7c83f64efd7eb5cecdff0e77e5ab11'&&bundle.currentStatusVerified===false&&bundle.sampleContext?.populationExtrapolationAllowed===false&&bundle.sampleContext?.combinedRateAllowed===false,'Unexpected historical winter scope');
+ const rows=bundle.records.filter(r=>r.groupId==='reports'),ids=['hrm-winter-report-1','hrm-winter-report-2','hrm-winter-report-3','hrm-winter-report-4','hrm-winter-report-5'];
+ need(rows.length===5&&new Set(rows.map(r=>r.id)).size===5&&ids.every(id=>rows.some(r=>r.id===id)),'Winter report identities mismatch');
+ const categories=ids.map(id=>{const r=rows.find(x=>x.id===id);need(integer(r.reportsExpected)&&r.reportsExpected>0&&integer(r.reportsObtained)&&r.reportsObtained>=0&&r.reportsObtained<=r.reportsExpected,'Invalid winter sample counts');return {id,label:r.reportAsReported,contractScope:r.applicableContractsAsReported,expected:r.reportsExpected,obtained:r.reportsObtained,notObtained:r.reportsExpected-r.reportsObtained,validObtainedLower:0,validObtainedUpper:r.reportsObtained,sourcePage:r.pdfPage};});
+ const recommendations=[2,7].map(number=>{const matches=bundle.managementContext.filter(m=>m.recommendationNumber===number);need(matches.length===1&&matches[0].responseAsReported==='Agree'&&matches[0].implementationVerified===false,'Winter management scope mismatch');return {number,reportedPlan:matches[0].summary,sourcePage:matches[0].pdfPage,currentImplementation:null};});
+ need(bundle.managementContext.length===2,'Winter management identities mismatch');
+ return {classification:'historical_reporting_evidence_readiness_only',categories,recommendations,currentServicePerformance:null,currentImplementation:null,implementationCost:null,availableFunding:null,policyAdoptionAllowed:false,combinedRateAllowed:false};
+}

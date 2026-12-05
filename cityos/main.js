@@ -1,7 +1,7 @@
 import {CATALOG,DOMAINS,entry} from './catalog.js';
 import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness,auditRemediationPlan,transitRevenueDecisionSlice,loadExecutiveAgenda,loadSchoolTravelResearch} from './evidence.js';
 import {cents,compareAssessmentAlternatives,evaluateMatchedSchoolTravel} from '../government/model.js';
-import {operatingChecks,operatingHistory,operatingExpenditureBridge,operatingRevenueBridge} from '../government/operations-model.js';
+import {operatingChecks,operatingHistory,operatingExpenditureBridge,operatingRevenueBridge,winterReportReadiness} from '../government/operations-model.js';
 import {loadProcurement} from '../government/procurement-model.js';
 import {loadFunding} from '../government/funding-model.js';
 import {cyclePanel} from './policy-cycle.js';
@@ -730,6 +730,7 @@ function budgetApprovalNodes(r){
 }
 function winterEvidenceNodes(r){
  const b=r.bundle,years=b.records.filter(x=>x.groupId==='costs'),reports=b.records.filter(x=>x.groupId==='reports');
+ const readiness=winterReportReadiness(b);
  if(years.length!==2||reports.length!==5||years.some(x=>!Number.isSafeInteger(x.declaredWeatherEvents)||x.inHouseCostRaw!==null||x.currency!==null||x.accountingBasis!==null)||reports.some(x=>!Number.isSafeInteger(x.reportsObtained)||!Number.isSafeInteger(x.reportsExpected)||x.reportsExpected<=0||x.reportsObtained<0||x.reportsObtained>x.reportsExpected))throw Error('Historical winter evidence scope mismatch');
  return [tag('Historical municipal audit','historical'),el('p','HRM Auditor General · June 2025 · audit window November 2022 to April 2024'),
   el('h4','Reported weather events and contractor costs'),
@@ -739,6 +740,11 @@ function winterEvidenceNodes(r){
   table(['Report','Applicable contracts','Frequency','Obtained','Expected'],reports.map(x=>[x.reportAsReported,x.applicableContractsAsReported,x.frequencyAsReported,num(x.reportsObtained),num(x.reportsExpected)])),
   el('p','The auditor sampled 30 dates (10 weather-event dates, 20 other dates), three contract zones per date; all nine contracts were covered across testing.'),
   note('Report categories have distinct denominators. Document receipt is not a measured snow-clearing outcome or current compliance; no combined rate or extrapolation is calculated. Current winter conditions, service quality and implementation of management responses remain unknown.'),
+  el('h4','What needs verification before changing winter service'),
+  el('p','In the historical sample, reports not obtained by category: '+readiness.categories.map(x=>x.label+' ('+x.contractScope+'): '+num(x.notObtained)+' of '+num(x.expected)).join('; ')+'.'),
+  el('p','Even if every obtained report were valid, that would not establish clearing performance. Report quality was not established by these counts.'),
+  ...readiness.recommendations.map(x=>el('p','Recommendation '+x.number+' — '+x.reportedPlan+' Current implementation: unknown. Source PDF page '+x.sourcePage+'.')),
+  note('Proposed verification only: compare matched route and sidewalk obligations, weather exposure, time-stamped completion and independent physical inspections; establish current staffing, implementation costs and approved funding before selecting an intervention. No savings or service improvement credited.'),
   link('Inspect winter audit records',docPath('winter','records')),
   disclose('Exact winter audit evidence and limits',{sourceURL:b.sourceURL,sourceSha256:b.sourceSha256,artifactSha256:r.artifactSha256,receiptSha256:r.receiptSha256,reviewedOn:r.entry.reviewedOn,auditPeriod:b.auditPeriod,sampleContext:b.sampleContext,limits:b.limits})];
 }
