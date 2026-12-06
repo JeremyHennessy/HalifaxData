@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "known-source-journal-custody-audit-v1",
+  "reviewedOn": "2026-12-06",
+  "classification": "bounded_read_only_retained_evidence_custody_not_collection_approval",
+  "main": "8d17ebd62d8e11cc7319ea937724e3fae8896ef6",
+  "reviewedCandidate": "8add980430adc5808f71025bd6497ff9285e3586",
+  "canonicalGovernmentJournal": "cad84d88117f99d25d1644f118abda00f61d3858",
+  "operation": 51,
+  "operationReceiptId": "6debc3f08eae8065aca63dbb172c897be4a8eff0eb19b1982375f66bac1f4f71",
+  "scopeCount": 7,
+  "matchingScopeReservationOutcomeGitBlobs": 21,
+  "rawCaptureFiles": [
+    {
+      "sourceId": "boc-overnight-2025",
+      "path": "raw/88259545ffc1011a20680d98ce294e9b63783c280cc736ca9ea4ab94ba3196ab.json",
+      "sha256": "88259545ffc1011a20680d98ce294e9b63783c280cc736ca9ea4ab94ba3196ab",
+      "gitBlob": "e24a754797e1f4f0bcba750a3b379fbd7d6b22ad",
+      "bytes": 31118,
+      "journalArchiveBase64Equal": true,
+      "recomputedSHA256Matched": true
+    },
+    {
+      "sourceId": "statcan-halifax-population",
+      "path": "raw/5b3aed7b6187fbb55cc3333dad4be6b69a7440e53c315c76c68e608bbf313eb3.json",
+      "sha256": "5b3aed7b6187fbb55cc3333dad4be6b69a7440e53c315c76c68e608bbf313eb3",
+      "gitBlob": "fa780f812d9760230e953da02c048cadbc67ffa4",
+      "bytes": 1321,
+      "journalArchiveBase64Equal": true,
+      "recomputedSHA256Matched": true
+    },
+    {
+      "sourceId": "statcan-halifax-population",
+      "path": "raw/a0829228c2a3976a2bb6dfb4d5dffbe50abf99d1a8e58ab4f31200232215989e.json",
+      "sha256": "a0829228c2a3976a2bb6dfb4d5dffbe50abf99d1a8e58ab4f31200232215989e",
+      "gitBlob": "9358be2649e2e81fe3c0cd09dba4174e1c417723",
+      "bytes": 1379001,
+      "journalArchiveBase64Equal": true,
+      "recomputedSHA256Matched": true
+    },
+    {
+      "sourceId": "statcan-halifax-population",
+      "path": "raw/a2d80265186cf526ae753b81c85b913bad7dd19619f2ea752d7a0e7a87b25995.json",
+      "sha256": "a2d80265186cf526ae753b81c85b913bad7dd19619f2ea752d7a0e7a87b25995",
+      "gitBlob": "84c1e23d8ba39dde5f14de759ad048815e364916",
+      "bytes": 319,
+      "journalArchiveBase64Equal": true,
+      "recomputedSHA256Matched": true
+    }
+  ],
+  "scopes": [
+    {
+      "sourceId": "ns-bcsf-community-allocation-2026-27",
+      "branch": "source-journal/bcsf-allocation-2026-27",
+      "journalHead": "93f6bf46a72d6058fe0ee96f0b6f4654ea8cb6ce",
+      "archive": "government/evidence/bcsf-allocation-hold",
+      "matchingGitBlobs": {
+        "scope.json": "1ea2a839a02b120c8897ba6d5cfe477965b89437",
+        "attempts/000001/reservation.json": "4ab7b17d30140ef8736a8b7b8c9fbca8160b886b",
+        "attempts/000001/outcome.json": "e986965466c9ae8b95ce1a10058ac0b5a08d61fc"
+      },
+      "status": "held",
+      "observationsAdmitted": 0
+    },
+    {
+      "sourceId": "boc-overnight-2025",
+      "branch": "source-journal/boc-overnight-2025",
+      "journalHead": "d20d5bd3d8e3abccb20490ae48d69d4fa5d13d28",
+      "archive": "government/evidence/boc-overnight-2025/journal",
+      "matchingGitBlobs": {
+        "scope.json": "e7d00dd17a3903ef2e047c02f2fa67b74f304a3f",
+        "attempts/000001/reservation.json": "27712ee5bdba5b4d4acecc072520645fbfef7305",
+        "attempts/000001/outcome.json": "00365b9933b76ecb854cbe6de06aed4cf8290826"
+      },
+      "status": "qualified_historical_context",
+      "observationsAdmitted": 258
+    },
+    {
+      "sourceId": "statcan-census-2021-ns-csd-housing",
+      "branch": "source-journal/census-housing-2021",
+      "journalHead": "191b501d9ea4982580992ddeba14f0ac2d35f767",
+      "archive": "government/evidence/census-housing-2021-hold",
+      "matchingGitBlobs": {
+        "scope.json": "3638f8df6ba2e730462e3c6beb24ad314891ba42",
+        "attempts/000001/reservation.json": "9c33cc682d4ce9a4ed399365c140881e08234128",
+        "attempts/000001/outcome.json": "4f5a49a71f6004d3ad3738fd25174701cd393c8b"
+      },
+      "status": "held",
+      "observationsAdmitted": 0
+    },
+    {
+      "sourceId": "eccc-halifax-stanfield-2025",
+      "branch": "source-journal/eccc-halifax-stanfield-2025",
+      "journalHead": "558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4",
+      "archive": "government/evidence/eccc-halifax-stanfield-2025-hold",
+      "matchingGitBlobs": {
+        "scope.json": "864166b184871a1d72cb871a99217d422a1140a8",
+        "attempts/000001/reservation.json": "9dc177a5e33b9939617c371c90873e2ba9dd8bb9",
+        "attempts/000001/outcome.json": "37118489238dc44afce18a95ff628c74dfdbad87"
+      },
+      "status": "held",
+      "observationsAdmitted": 0
+    },
+    {
+      "sourceId": "federal-hrm-rental-grant-00058",
+      "branch": "source-journal/hrm-rental-grant-20261202",
+      "journalHead": "409d7904f80416b661db8ecf1de90ef8639b9a7c",
+      "archive": "government/evidence/hrm-rental-grant-hold",
+      "matchingGitBlobs": {
+        "scope.json": "a79d2486c2217f7300db81d10ad1b0a5cddf666b",
+        "attempts/000001/reservation.json": "3fa6ce269f9f42b8fede145d27d34f7965d35aa5",
+        "attempts/000001/outcome.json": "a2a34e070d3da9d0cf141e060898f297bcf8a107"
+      },
+      "status": "held",
+      "observationsAdmitted": 0
+    },
+    {
+      "sourceId": "statcan-halifax-cma-labour",
+      "branch": "source-journal/statcan-labour-cma",
+      "journalHead": "8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b",
+      "archive": "government/evidence/statcan-labour-hold/journal",
+      "matchingGitBlobs": {
+        "scope.json": "07443923a2c869dec880de51776a0ca0e8902adc",
+        "attempts/000001/reservation.json": "4c69c9a2e73b3ba1a0673400b1dc335203a99953",
+        "attempts/000001/outcome.json": "cd700998ae8306fdc5d866d822095694b440def2"
+      },
+      "status": "held",
+      "observationsAdmitted": 0
+    },
+    {
+      "sourceId": "statcan-halifax-population",
+      "branch": "source-journal/statcan-population",
+      "journalHead": "921d894f95c14ed6c7f32527bc42834cd06ee270",
+      "archive": "government/evidence/statcan-population/journal",
+      "matchingGitBlobs": {
+        "scope.json": "54054f8b1631c76f1fe8f0c546f92fc3c1e783dc",
+        "attempts/000001/reservation.json": "89fcf6b4b4b1a8b4e43fb9d1973c81737853fbd4",
+        "attempts/000001/outcome.json": "93b1de83614686b0176c791649093ffa4eac3458"
+      },
+      "status": "qualified_historical_context",
+      "observationsAdmitted": 5
+    }
+  ],
+  "restrictionRegisters": [
+    {
+      "path": "government/research/20261201/access-observations.json",
+      "gitBlob": "27e767a10dd868a8675e8047e599d6b8eb0c746c",
+      "rows": 17,
+      "distinctURLs": 16
+    },
+    {
+      "path": "government/research/20261201/retained-later-access-observations.json",
+      "gitBlob": "328e7bb33ca6d544925f2ea7d52fff8b9af85e19",
+      "rows": 35,
+      "distinctURLs": 35
+    }
+  ],
+  "canonicalRestrictionCounts": {
+    "legacyURLs": 19,
+    "laterRestrictions": 35
+  },
+  "readinessRegisterGitBlob": "04ec0886c77d8462f4ff1ba73da1c8e949f14ab2",
+  "migrationRegisterGitBlob": "62288a8c15d86a8abf2e1e8543171d2856b43948",
+  "knownRegisteredScopeHistoryMatches": true,
+  "legacyHistoryComplete": false,
+  "canonicalHistoryComplete": false,
+  "collectionAuthorized": false,
+  "publicationAuthorized": false,
+  "modelAdmissionAuthorized": false,
+  "sourceRequests": 0,
+  "newObservations": 0,
+  "holdsCleared": 0,
+  "simulatedAdoptions": 0,
+  "limitations": [
+    "Git blob identity compared for 21 archived scope/reservation/outcome files; raw file base64 byte equality and SHA-256 independently calculated for four files using a separate JavaScript implementation checked against empty and abc known vectors. No full historical policy replay, private legacy snapshot review or new source retrieval. Original capture outcome publication/model flags remain immutable; later qualified historical status is from operation 51, not a new authorization.",
+    "Legacy manual restriction register is 17 rows/16 distinct URLs, not all 19 legacy URLs in the canonical operational receipt. Remaining legacy restrictions remain in force. No inferred publisher-wide release or clearance.",
+    "Bank of Canada scope is fixed 2025 nonrecurring; population scope shares held labour WDS methods; neither scope can be treated as live municipal fiscal/traffic observation. No new source authorization or transport activation.",
+    "Current direct hosted web access and local Git DNS failed; existing production workflow four jobs reconfirmed, no fresh hosted asset or browser gate. No full successor qualification."
+  ],
+  "nextAction": "Evaluate one independent bounded primary municipal evidence scope against retained exact and shared-endpoint restrictions and unresolved private history; obtain source-specific policy/rights and original response before any new admission. Do not retry held paths or claim source completeness."
+}
