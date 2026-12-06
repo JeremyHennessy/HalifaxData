@@ -22,7 +22,7 @@ class WorkbenchPublication(unittest.TestCase):
         # earlier government receipts and the December 4 archive remain immutable.
         # The published default must include that newly registered hold, not
         # retain the older archive date or December 3 template anchor.
-        self.assertIn(b'id="cutoff" value="2026-12-05"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-03"',assets["cityos/index.html"])
         self.assertIn(b'../watchdog.html#/',assets["cityos/index.html"])
@@ -117,12 +117,12 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(reassessment["recurringGovernmentCycleEstablished"])
         checkins=c["evidenceCheckins"]
         self.assertTrue(checkins["originalBytesVerified"]);self.assertTrue(checkins["chainReplayPassed"])
-        self.assertEqual(checkins["recordCount"],45)
-        self.assertEqual(checkins["archivedJournalHead"],"668f6e62da30a2a2163ce58383919f2cef53a4cd")
-        self.assertEqual(checkins["pages"][-1]["records"][-1]["receiptId"],"e389170a4ae12408c9d787f83b4d477d0ab44c9fc8148c1792dc4971653efae8")
+        self.assertEqual(checkins["recordCount"],52)
+        self.assertEqual(checkins["archivedJournalHead"],"d981e56a7282d92a476921d16c169979dd3bccb8")
+        self.assertEqual(checkins["pages"][-1]["records"][-1]["receiptId"],"f0cfdab4b136e8e0d647776604f7a035b8abd74f0dfa67e31341c292336f1c4e")
         self.assertEqual(checkins["schemaVersion"],"public-evidence-checkpoint-history-v2")
         self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["checkpoint"]["evidenceComponentCount"],799)
-        self.assertEqual(checkins["scheduledEvidenceCheckinCount"],2)
+        self.assertEqual(checkins["scheduledEvidenceCheckinCount"],3)
         self.assertEqual(checkins["pages"][1]["records"][6]["body"]["workflowEvent"],"schedule")
         self.assertEqual(checkins["pages"][-1]["records"][-1]["body"]["workflowEvent"],"push")
         self.assertEqual(checkins["pages"][0]["records"][0]["body"]["workflowRunId"],"46909061350")

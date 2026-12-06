@@ -25,7 +25,9 @@ try{
   assert.ok(report.assertions.includes('Experimental Treasury complete date endpoints and narrow layout '+width));
   assert.ok(report.assertions.includes('Historical capital estimating follow-up preserves uncertainty '+width));
   assert.ok(report.assertions.some(x=>typeof x==='string'&&x.startsWith('Published evidence check-ins '+width+':')));
+  assert.ok(report.assertions.includes('Published third scheduled offline check-in and subsequent source-status history '+width));
  }
+ assert.ok(report.assertions.includes('December 5 cutoff withholds December 6 journal receipt without dropping earlier scheduled evidence'));
  assert.ok(report.assertions.includes('Published policy cutoff cancellation: aborted obsolete render cannot append duplicate panels'),'Hosted cancellation regression must execute');
  const last=await loadHostedManifest(base,report.expectedCommit);
  assert.deepEqual(last,first,'Hosted manifest changed during browser verification');
