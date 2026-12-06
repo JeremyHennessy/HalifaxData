@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "bissett-native-validation-receipt-v1",
+  "classification": "isolated_native_software_verification_not_source_or_scientific_qualification",
+  "date": "2026-12-06",
+  "candidateCommit": "868eb2eaa39903594bfe9ee11dde231b4d0b5daa",
+  "candidateTree": "f54baf55e886874939eca23d6180be6b9a485333",
+  "mainCommit": "8d17ebd62d8e11cc7319ea937724e3fae8896ef6",
+  "canonicalJournalCommit": "cad84d88117f99d25d1644f118abda00f61d3858",
+  "runtime": "Node.js v22.16.0",
+  "command": "node --test tests/*.test.mjs",
+  "workingDirectoryScope": "isolated subset with minimal type=module package.json; not full repository",
+  "fileIdentityVerification": "Python hashlib SHA-1 over Git blob header and exact local bytes, all matched connector returned Git blob identities before execution",
+  "files": {
+    "government/bissett-funding-model.js": "247483640fb8a2612c81c5cd4d0c90066a040f64",
+    "government/bissett-historical-authority.js": "017c09049719648a063787fd23936b0fd4a6ddcc",
+    "government/bissett-package-preflight.js": "40b332f06ef07fd0bc9a9d95bcee050dcae67613",
+    "tests/bissett-funding-model.test.mjs": "a220209e658c5c921ab808b6134f2b3093fea37b",
+    "tests/bissett-historical-authority.test.mjs": "78a903acc95a2153d8cd71bad86eb83db3292a2d",
+    "tests/bissett-decision-readiness.test.mjs": "65191078b8d9bbf890999df99df4b99ce8a27526",
+    "tests/bissett-package-preflight.test.mjs": "0a892df15a1720a25d450f27f7f946c0fd20eab9",
+    "government/research/20261206/bissett-run-funding-context.json": "3b1b4eda4f78544e2f5457552ae9eea48068db76",
+    "government/research/20261206/bissett-decision-readiness.json": "3a170da6b4f5805fcd5e42ec7f36c9aedd5bd17a",
+    "government/research/20261206/bissett-historical-authority.json": "a1a616685d6eb5ad2717f137e06da57284d6680b"
+  },
+  "results": {
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "durationMs": 117.999707
+  },
+  "fullAppQualification": false,
+  "scientificValidation": false,
+  "sourceCaptureAuthorized": false,
+  "sourceRequests": 0,
+  "observationsAdmitted": 0,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "realWorldActionAllowed": false,
+  "productionPromoted": false
+}
