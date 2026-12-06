@@ -1577,3 +1577,11 @@ export async function loadSchoolTravelResearch(opts){
  check(q.predecessorSchoolResearchGitBlob===r.sourceGitBlob&&q.classification==='bounded_reported_award_crosscheck_not_project_estimate_or_payment'&&q.knownOn===r.availableByDate&&['originalPublisherBytesRetained','sourceContentPublicationAllowed','collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','actualDecisionAdopted','simulatedDecisionAdopted'].every(k=>q[k]===false)&&q.actualLedgerPostings.length===0&&q.references.length===4&&q.references.every(x=>['currencyCode','taxBasis','paidAmountCents','currentFundingCents','unitCostCents','schoolInterventionCostCents'].every(k=>x[k]===null)),'School-travel procurement authority mismatch');
  return r;
 }
+
+// Bounded historical union of deficient workplan test results; not a current backlog.
+export function capitalAuditFollowup(doc){
+ const b=doc?.bundle,t=b?.documentationTests;
+ if(doc?.entry?.id!=='capital-sample'||doc.artifactSha256!=='a33e4b93da00253b70125f4a34163cffa996a2cad8dacfb514ed6a150b6def7e'||doc.receipt?.status!=='accepted'||doc.receipt?.bundleSha256!==doc.artifactSha256||doc.receipt?.evidenceId!=='hrm-capital-independent-review-20261111'||b?.reportedTotal?.projectsTested!==12||!Array.isArray(t)||t.length!==2||t[0].id!=='current-workplans'||t[1].id!=='carryover-workplans'||t[0].totalProjects!==12||t[1].totalProjects!==9||t[0].insufficientInformation!==6||t[1].insufficientInformation!==6||t[0].sufficientInformation!==6||t[1].sufficientInformation!==3)throw Error('Capital audit follow-up evidence mismatch');
+ const [a,c]=t.map(x=>x.insufficientInformation);
+ return {minimumDistinct:Math.max(a,c),maximumDistinct:a+c,insufficientTestResults:a+c,currentOpenProjects:null,implementationCost:null,currentImplementationVerified:false,actualLedgerPostings:[],simulatedDecisionAdopted:false};
+}

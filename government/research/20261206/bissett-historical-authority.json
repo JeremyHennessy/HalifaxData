@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "bissett-historical-authority-v1",
+  "projectId": "upper-bissett-run-stormwater-protection",
+  "knownOn": "2026-12-06",
+  "classification": "indexed_discovery_only_not_qualified_source_capture",
+  "priorAnnouncementBlob": "3b1b4eda4f78544e2f5457552ae9eea48068db76",
+  "priorReadinessBlob": "3a170da6b4f5805fcd5e42ec7f36c9aedd5bd17a",
+  "historicalEstimate": {
+    "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/220517rc142.pdf#page=4",
+    "date": "2022-05-03",
+    "stage": "staff_preferred_option_approximate_estimate",
+    "amount": 3600000,
+    "includesLand": true,
+    "scope": "daylighting, land acquisition, utility realignment and preferred precast bridge",
+    "priceBasis": null,
+    "comparabilityToAnnouncementEstablished": false
+  },
+  "utilityCapitalLine": {
+    "url": "https://halifaxwater.ca/sites/default/files/2025-03/2025_26%20Annual%20Business%20Plan%20Website%20Edition_1.pdf#page=30",
+    "corroboratingIndexURL": "https://halifaxwater.ca/sites/default/files/2025-01/Public%20Package%20January%2030%202025.pdf#page=67",
+    "fiscalLabel": "2025/26",
+    "projectCode": "1.0000351",
+    "stage": "indexed_annual_capital_plan_line",
+    "perimeter": "halifax-water",
+    "displayedValue": 100,
+    "displayScale": 1000,
+    "transactionIdentityVerified": false,
+    "countAsAdditionalFunding": false
+  },
+  "councilMinutesLead": {
+    "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/regional-council/220517rcmins.pdf#page=5",
+    "date": "2022-05-17",
+    "agendaItem": "14.2",
+    "classification": "information_item_questions_to_staff",
+    "referencedReportDate": "2021-12-10",
+    "matchesEstimateReportDate": false,
+    "appropriationMotionEstablished": false
+  },
+  "implementationLead": {
+    "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=1116#page=6",
+    "reportDate": "2025-02-11",
+    "prioritySite": 7,
+    "applicationMonth": "2023-07",
+    "approvalInPrincipleMonth": "2024-05",
+    "conditionsReportedPending": [
+      "greenhouse-gas assessment",
+      "Indigenous consultations"
+    ],
+    "signedAgreementEstablished": false
+  },
+  "ownershipLead": {
+    "historicalUpstreamOwner": "province",
+    "historicalCrossRoadCulvertOwner": "halifax-water",
+    "potentialBridgeOwner": "hrm",
+    "transferCompleted": null
+  },
+  "sourceCurrencyCode": null,
+  "sourceBytesRetained": false,
+  "directAcquisitionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "actualCurrentFunding": null,
+  "currentActualCost": null,
+  "costOverrun": null,
+  "approvedMunicipalAppropriation": null,
+  "exactCouncilResolution": null,
+  "actualLedgerPostings": [],
+  "simulatedDecisionAdopted": false,
+  "realWorldActionAllowed": false,
+  "limitations": [
+    "Search-index excerpts only; original document bytes, full page context, rights and source-path clearance not established. No direct document retrieval or retries.",
+    "The May 17 minutes cite a December 10, 2021 information report while the indexed staff estimate is dated May 3, 2022; do not join them as the exact same report version.",
+    "The 2025/26 utility line is a single-year capital plan amount, not actual spending, a separate grant or the total project contribution.",
+    "The 2022 preferred option differs in scope from the 2026 announced package; cost escalation, price basis and scope bridge are unknown.",
+    "The 2025 information report's historical approval in principle is not an authenticated signed agreement or current satisfaction of conditions. The adjacent soccer-field stormwater facility is not included in this project without exact scope evidence."
+  ]
+}

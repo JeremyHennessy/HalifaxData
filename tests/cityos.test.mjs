@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {CATALOG} from '../cityos/catalog.js';
-import {loadEvidence,recordsFor,searchEvidence,linkedTender,loadResponsibilityIndex} from '../cityos/evidence.js';
+import {loadEvidence,recordsFor,searchEvidence,linkedTender,loadResponsibilityIndex,capitalAuditFollowup} from '../cityos/evidence.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('39 exact retained projection and receipt pairs expose all configured sections',async()=>{
@@ -29,3 +29,10 @@ test('exact supplier observation and source-row pairing, no fuzzy join',async()=
  const s=await loadEvidence('suppliers',opts),row=s.bundle.records[0],match=await linkedTender(row,opts);assert.equal(match.id,row.observationId);assert.equal(match.sourceRowId,row.sourceRowId);
  assert.equal(await linkedTender({...row,sourceRowId:'wrong-id'},opts),null);
 });
+
+ test('capital audit follow-up bounds distinct historical projects without inferring current workload or cost',async()=>{
+ const d=await loadEvidence('capital-sample',opts),r=capitalAuditFollowup(d);
+ assert.deepEqual(r,{minimumDistinct:6,maximumDistinct:12,insufficientTestResults:12,currentOpenProjects:null,implementationCost:null,currentImplementationVerified:false,actualLedgerPostings:[],simulatedDecisionAdopted:false});
+ for(let overlap=0;overlap<=6;overlap++){const a=[0,1,2,3,4,5],b=Array.from({length:6},(_,i)=>i<overlap?i:6+i-overlap);const n=new Set([...a,...b]).size;assert.equal(n,12-overlap);assert.ok(n>=r.minimumDistinct&&n<=r.maximumDistinct);}
+ for(const mutate of [x=>x.entry.id='other',x=>x.artifactSha256='wrong',x=>x.receipt.status='pending',x=>x.receipt.bundleSha256='wrong',x=>x.bundle.reportedTotal.projectsTested=13,x=>x.bundle.documentationTests[0].insufficientInformation=5,x=>x.bundle.documentationTests[1].totalProjects=10,x=>x.bundle.documentationTests.reverse()]){const x=structuredClone(d);mutate(x);assert.throws(()=>capitalAuditFollowup(x),/evidence mismatch/);}
+ });
