@@ -255,7 +255,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    report.assertions.push('Recovered provincial allocation hold retains zero admitted funding and no retry '+width);
    if(width===1440){
     const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
-    await cutoff.fill('2026-12-05');await page.locator('#evidence-checkin option[value="51"]').waitFor({state:'attached'});assert.equal(await page.locator('#evidence-checkin option[value="52"]').count(),0);
+    await cutoff.fill('2026-12-05');await page.locator('#evidence-checkin option[value="52"]').waitFor({state:'detached'});await page.locator('#evidence-checkin option[value="51"]').waitFor({state:'attached'});assert.equal(await page.locator('#evidence-checkin option[value="52"]').count(),0);
     await page.locator('#evidence-checkin').selectOption('50');assert.match(await page.locator('#evidence-checkin-detail').innerText(),/schedule/);
     await cutoff.fill(original);await page.locator('#evidence-checkin option[value="52"]').waitFor({state:'attached'});
     report.assertions.push('December 5 cutoff withholds December 6 journal receipt without dropping earlier scheduled evidence');
