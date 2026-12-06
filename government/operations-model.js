@@ -1,6 +1,10 @@
 const need=(ok,message)=>{if(!ok)throw Error(message);};
 const integer=n=>Number.isSafeInteger(n);
 export function exactResidual(terms){
+ // Validate every term even when another term is legitimately missing.
+ for(const [m,sign] of terms){
+  need([1,-1].includes(sign)&&(m?.presence==='missing'&&m.rawValue===null||m?.presence==='present'&&typeof m.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(m.rawValue)),'Unsupported exact source number');
+ }
  if(terms.some(([m])=>m?.presence==='missing'&&m.rawValue===null))return null;
  const parsed=terms.map(([m,sign])=>{
   need(m?.presence==='present'&&typeof m.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(m.rawValue)&&[1,-1].includes(sign),'Unsupported exact source number');
