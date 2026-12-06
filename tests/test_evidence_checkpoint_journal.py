@@ -112,7 +112,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
     def test_observed_v1_prefix_and_v2_checkpoint_compatibility(self):
         from government import evidence_checkpoint_public as public
         rows=journal.inspect(public.archive())
-        self.assertEqual(len(rows),45)
+        self.assertEqual(len(rows),52)
         self.assertEqual([x["receiptId"] for x in rows[42:45]],["54ba46d427329fdca9cb7921b38a02d4fd3288a049a5fb589e183ec8d2a7a871","9e0959297698ef0e2dca07e4cfab9bec65286cd85c75bd8c9d9adadfcdf00ee4","e389170a4ae12408c9d787f83b4d477d0ab44c9fc8148c1792dc4971653efae8"])
         self.assertEqual([x["body"]["previousReceiptId"] for x in rows[42:45]],[x["receiptId"] for x in rows[41:44]])
         self.assertEqual([x["body"]["workflowEvent"] for x in rows[42:45]],["push","push","push"])
@@ -175,7 +175,7 @@ class EvidenceCheckpointJournalTests(unittest.TestCase):
                             and x["body"]["observationsAdmittedDuringCheck"]==0
                             and x["body"]["actualDecisionAdopted"] is False
                             and x["body"]["simulatedDecisionAdopted"] is False for x in rows[28:41]))
-        self.assertEqual(sum(x["body"]["workflowEvent"]=="schedule" for x in rows),2)
+        self.assertEqual([x["body"]["sequence"] for x in rows if x["body"]["workflowEvent"]=="schedule"],[17,42,50])
         self.assertEqual([x["receiptId"] for x in rows[8:10]],[
             "49f82acc4b25f3b2c39abac914f541935c00606f962cdbbe02c63b412c83aa0e",
             "cc35d924b04fe44276be6b381ae2da9978b25e31322dde34250f3c7676b44752"])
