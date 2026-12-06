@@ -13,6 +13,17 @@ test('exact decimal arithmetic preserves missing, explicit zero and arbitrary de
  assert.equal(exactResidual([[m('0'),1],[{presence:'missing',rawValue:null},-1]]),null);
  assert.throws(()=>exactResidual([[m('1e4'),1]]));
 });
+test('missing fiscal terms never conceal malformed inputs or invalid arithmetic signs',()=>{
+ const missing={presence:'missing',rawValue:null};
+ const invalid=[
+  [[missing,1],[m('1e4'),-1]], [[m('1e4'),1],[missing,-1]],
+  [[missing,0],[m('1'),1]], [[missing,1],[{presence:'missing',rawValue:'0'},1]],
+  [[missing,1],[null,-1]], [[missing,1],[m('2'),2]]
+ ];
+ for(const terms of invalid)assert.throws(()=>exactResidual(terms),/Unsupported exact source number/);
+ assert.equal(exactResidual([[missing,1],[m('1'),-1]]),null);
+ assert.equal(exactResidual([[m('0'),1],[m('0'),-1]]),'0');
+});
 test('historical HRM operating equations reconcile only where reported inputs exist',()=>{
  const b=read('data/municipal/records.json'),rows=b.records.filter(r=>r.municipalityLabel==='HRM'&&r.municipalityType==='Regional Municipality');
  const v=operatingChecks(rows);
