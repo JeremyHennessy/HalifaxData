@@ -976,7 +976,7 @@ async function experimentalTreasury(ctx,initialPeriod=null){
   host.append(tag('Executed synthetic budgetary memos','historical'),
    note('These are allocations inside the registered hypothetical experiment, not an approved HRM budget, cash expenditure, debt, balance or actual affordability result. Each simulated year renews its assumed envelope; no carryover of unused capacity is inferred.'),
    table(['Simulated period','Assumed envelope','Reserved','Allocated','Unallocated reserved','Unassigned'],
-    [...periods.map(p=>[p.window.startInclusive+' to '+p.window.endExclusive,...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(p.simulatedBudget[k]))]),
+    [...periods.map(p=>[append(el('span','','treasury-period-range'),el('span',p.window.startInclusive,'treasury-period-date'),document.createTextNode(' '),el('span','to '+p.window.endExclusive,'treasury-period-date')),...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(p.simulatedBudget[k]))]),
      ['All retained periods',...['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'].map(k=>money(all[k]))]]));
   const picker=select('treasury-sim-period',[['all','All retained periods'],...periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive])]),detail=el('div');detail.id='treasury-sim-detail';if(periods.some(p=>String(p.period)===initialPeriod))picker.value=initialPeriod;
   const render=()=>{
