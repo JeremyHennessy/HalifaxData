@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "municipal-fir-matched-cohort-diagnostic-v1",
+  "classification": "unadmitted_offline_diagnostic",
+  "sourceGitBlob": "f5cf71211e5e7c73226c46544cbac47d86177104",
+  "sourceSha256FromAcceptedReceipt": "11e06c5f27b27eeb0f64075d94fa082ca2b9a7fb366b2385397ec81ceba6e628",
+  "retainedRows": 555,
+  "yearCount": 11,
+  "testableYears": 8,
+  "year2019_20": {
+    "original": {
+      "offset": 0,
+      "pairs": 38,
+      "exact": 16,
+      "nonzeroExpected": 15,
+      "nonzeroExact": 0,
+      "withinOne": 16,
+      "matchedCohort": {
+        "pairs": 38,
+        "originalExact": 16,
+        "shiftedExact": 16,
+        "nonzeroExpected": 15,
+        "originalNonzeroExact": 0,
+        "shiftedNonzeroExact": 0
+      }
+    },
+    "shift12": {
+      "offset": 12,
+      "pairs": 38,
+      "exact": 34,
+      "nonzeroExpected": 14,
+      "nonzeroExact": 10,
+      "withinOne": 35,
+      "matchedCohort": {
+        "pairs": 26,
+        "originalExact": 10,
+        "shiftedExact": 22,
+        "nonzeroExpected": 12,
+        "originalNonzeroExact": 0,
+        "shiftedNonzeroExact": 8
+      }
+    },
+    "otherOffsetsWithNonzeroExact": 0,
+    "missingReportedAnnualRows": 12
+  },
+  "otherSevenTestableYearsOriginalOffsetWins": true,
+  "hrm2019_20ReportedAnnualBalance": "missing",
+  "sourceRequests": 0,
+  "correctionAuthorized": false,
+  "publicationAuthorized": false,
+  "modelAdmissionAuthorized": false,
+  "limits": [
+    "Exploratory offset selected after inspecting data; not an independent holdout or proof of publisher error.",
+    "Only 26 expected rows have both comparisons; 12 are nonzero. Source monetary scale and accounting policies remain unverified.",
+    "The accepted source projection is unchanged; original raw publisher response and transformation replay still required."
+  ]
+}
