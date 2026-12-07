@@ -30,10 +30,11 @@ export function operatingChecks(rows){
  }).sort((a,b)=>a.year.localeCompare(b.year));
  return {classification:'historical_within_row_arithmetic_only',rows:checks,identityCount:checks.length*2,testable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v!==null).length,matched:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v==='0').length,untestable:checks.flatMap(r=>[r.operatingResidual,r.annualResidual]).filter(v=>v===null).length,currency:null,multiplier:null,currentBalance:null,actualLedgerPostings:[],predictionAllowed:false};
 }
-// Reconcile the exact nine reported operating-fund expenditure components within one source row.
+// Reconcile the eight selected operating-fund expense fields within one source row.
+// Intergovernmental service receipts are tested with revenue, not expenses; original period-specific definitions remain unverified.
 export function operatingExpenditureBridge(row){
  need(row.municipalityLabel==='HRM'&&row.municipalityType==='Regional Municipality'&&row.stage==='reported_fir_observation'&&row.unit==='source_reported_monetary_unit'&&row.currency===null&&row.multiplier===null&&row.exactAccountingPolicyVerified===false,'Unexpected operating expenditure scope');
- const keys=['general_government_services','protective_services','transportation_services','environmental_health_services','public_health_services','environmental_development_services','recreation_and_cultural_services','services_provided_to_other_governments','extraordinary_or_special_items'];
+ const keys=['general_government_services','protective_services','transportation_services','environmental_health_services','public_health_services','environmental_development_services','recreation_and_cultural_services','extraordinary_or_special_items'];
  const m=row.measures;
  const value=k=>{const v=m[k];need(v&&(v.presence==='missing'&&v.rawValue===null||v.presence==='present'&&typeof v.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(v.rawValue)),'Invalid expenditure measure');return v.rawValue;};
  const components=keys.map(key=>({key,rawValue:value(key)}));
@@ -50,7 +51,7 @@ export function operatingRevenueBridge(row){
  const old=['assessable_property_taxes_net_of_school_board_appropriations_corrections_housing_deficits_','conditional_transfers_from_federal_or_provincial_governments_or_agencies','conditional_transfers_from_other_local_governments'];
  const modern=['net_property_taxes_and_payments_in_lieu_of_taxes','conditional_transfers_from_other_governments'];
  const legacy=early.includes(row.fiscalYearLabel),m=row.measures;
- const keys=[...(legacy?old:modern),'grants_in_lieu_of_taxes','other_revenue_from_own_sources','sales_of_services','unconditional_transfers_from_other_governments'];
+ const keys=[...(legacy?old:modern),'grants_in_lieu_of_taxes','services_provided_to_other_governments','other_revenue_from_own_sources','sales_of_services','unconditional_transfers_from_other_governments'];
  const value=k=>{const v=m[k];need(v&&(v.presence==='missing'&&v.rawValue===null||v.presence==='present'&&typeof v.rawValue==='string'&&/^-?\d{1,24}(?:\.\d{1,12})?$/.test(v.rawValue)),'Invalid revenue measure');return v.rawValue;};
  for(const k of legacy?modern:old)need(value(k)===null,'Overlapping revenue schema');
  const components=keys.map(key=>({key,rawValue:value(key)})),total=value('total_revenues'),terms=keys.map(k=>[m[k],1]);
