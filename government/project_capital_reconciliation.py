@@ -86,3 +86,63 @@ def reconcile(raw, *, expected_sha256):
             "actualPayments": None, "actualLedgerPostings": [], "sourceArtifactVerified": False,
             "scopeVerified": False, "financialAuthorityVerified": False, "collectionAuthorized": False,
             "publicationAllowed": False, "modelAdmissionAllowed": False, "realWorldActionAllowed": False}
+
+
+def screen_transfer(*, donor_id, recipient_id, amount, unit, cutoff, donor_kind, donor=None, recipient=None):
+    """Counterfactual internal budget transfer, not cash or spending authority.
+
+    Each supplied quarter is (candidate_bytes, expected_sha256). Require one
+    matched HRM report, explicit CAD cents and a caller-classified project
+    donor; do not bridge unknown units or an unverified pool/reserve scope. Both balances remain candidate arithmetic.
+    """
+    require(all(type(x) is str and re.fullmatch(r"[A-Z0-9]{3,24}", x)
+                for x in (donor_id, recipient_id)) and donor_id != recipient_id,
+            "Two distinct source-local project IDs required")
+    require(type(amount) is int and 0 < amount <= LIMIT, "Positive transfer integer required")
+    require(unit in ("integer_cad_cents", "unlabelled_source_integer"), "Explicit transfer unit required")
+    require(donor_kind in ("project_candidate", "unverified"), "Explicit donor scope required")
+    known_cutoff = date(cutoff)
+    results, blockers = {}, []
+    if donor_kind != "project_candidate":
+        blockers.append("donor_project_scope_unverified")
+    for role, project_id, item in (("donor", donor_id, donor), ("recipient", recipient_id, recipient)):
+        if item is None:
+            blockers.append(role + "_quarter_missing")
+            continue
+        require(type(item) is tuple and len(item) == 2, "Exact candidate bytes and hash required")
+        result = reconcile(item[0], expected_sha256=item[1])
+        require(result["projectId"] == project_id, "Project ID mismatch")
+        require(date(result["knownOn"]) <= known_cutoff, "Quarter not known at cutoff")
+        results[role] = result
+        if result["arithmeticRemainder"] is None:
+            blockers.append(role + "_quarter_not_reconciled")
+        if result["unit"] != "integer_cad_cents":
+            blockers.append(role + "_currency_or_scale_unverified")
+    if unit != "integer_cad_cents":
+        blockers.append("transfer_currency_or_scale_unverified")
+    if len(results) == 2:
+        match_fields = ("perimeter", "fiscalStart", "asOf", "knownOn", "claimedSourceArtifactSha256")
+        require(all(results["donor"][k] == results["recipient"][k] for k in match_fields),
+                "Both projects must belong to one matched quarterly report")
+    scenario = None
+    if not blockers:
+        d = results["donor"]["arithmeticRemainder"]
+        r = results["recipient"]["arithmeticRemainder"]
+        scenario = {"noTransfer": {"donorRemainderCents": d, "recipientRemainderCents": r},
+                    "withTransfer": {"donorRemainderCents": d - amount, "recipientRemainderCents": r + amount},
+                    "donorBudgetDeltaCents": -amount, "recipientBudgetDeltaCents": amount,
+                    "pairedBudgetDeltaCents": 0,
+                    "donorRemainderNegative": d - amount < 0,
+                    "recipientRemainderNegative": r + amount < 0}
+    return {"classification": "conditional_matched_project_transfer_arithmetic_not_authority",
+            "donorProjectId": donor_id, "recipientProjectId": recipient_id, "donorKind": donor_kind,
+            "proposedAmount": amount, "proposedUnit": unit, "cutoff": cutoff,
+            "quarterCandidates": {role: {k: result[k] for k in ("candidateSha256", "claimedSourceArtifactSha256", "fiscalStart", "asOf", "knownOn", "unit")}
+                                  for role, result in results.items()},
+            "arithmeticBlockers": blockers, "scenario": scenario,
+            "financialAuthorityVerified": False, "donorServiceObligationsVerified": False,
+            "recipientProjectCostVerified": False, "sourceArtifactVerified": False,
+            "currentFundingAvailable": None, "actualPayments": None, "actualLedgerPostings": [],
+            "collectionAuthorized": False, "modelAdmissionAllowed": False,
+            "publicationAllowed": False, "realWorldActionAllowed": False,
+            "actualDecisionAdopted": False, "simulatedDecisionAdopted": False}
