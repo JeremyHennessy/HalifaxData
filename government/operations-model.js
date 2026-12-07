@@ -119,10 +119,26 @@ export function waterCloseouts(bundle){
 // Historical report receipt coverage is not report validity or service performance.
 export function winterReportReadiness(bundle){
  need(bundle.schemaVersion==='hrm-winter-operations-tables-v1'&&bundle.sourceSha256==='6ea71b5adfb05d2583caef8d73beff541f7c83f64efd7eb5cecdff0e77e5ab11'&&bundle.currentStatusVerified===false&&bundle.sampleContext?.populationExtrapolationAllowed===false&&bundle.sampleContext?.combinedRateAllowed===false,'Unexpected historical winter scope');
- const rows=bundle.records.filter(r=>r.groupId==='reports'),ids=['hrm-winter-report-1','hrm-winter-report-2','hrm-winter-report-3','hrm-winter-report-4','hrm-winter-report-5'];
+ // Keep the downstream decision slice bound to the exact reviewed sample, even after byte-verified loading.
+ const expected=[
+  ['hrm-winter-report-1','Operational Plan','All','Weather event',12,30,13],
+  ['hrm-winter-report-2','Operations Status','Sidewalk Only','Weather event',0,10,13],
+  ['hrm-winter-report-3','Post Event Summary','Two Contracts','Weather event',0,9,13],
+  ['hrm-winter-report-4','Morning Report','Streets Only','Daily',59,60,13],
+  ['hrm-winter-report-5','Contractor Diary','All','Weekly',58,90,13]
+ ];
+ const rows=bundle.records.filter(r=>r.groupId==='reports'),ids=expected.map(r=>r[0]);
+ need(bundle.sourceURL==='https://hrmauditorgeneral.ca/themes/user/site/default/asset/img/common/Management_of_Winter_Operations_Audit_Report.pdf'&&bundle.statusObservationAsOf===null,'Winter source identity mismatch');
+ need(expected.every(([id,label,scope,frequency,obtained,expectedCount,page])=>{
+  const r=rows.find(x=>x.id===id);
+  return r&&r.reportAsReported===label&&r.applicableContractsAsReported===scope&&r.frequencyAsReported===frequency&&r.reportsObtained===obtained&&r.reportsExpected===expectedCount&&r.pdfPage===page;
+ }),'Winter reviewed report facts mismatch');
  need(rows.length===5&&new Set(rows.map(r=>r.id)).size===5&&ids.every(id=>rows.some(r=>r.id===id)),'Winter report identities mismatch');
  const categories=ids.map(id=>{const r=rows.find(x=>x.id===id);need(integer(r.reportsExpected)&&r.reportsExpected>0&&integer(r.reportsObtained)&&r.reportsObtained>=0&&r.reportsObtained<=r.reportsExpected,'Invalid winter sample counts');return {id,label:r.reportAsReported,contractScope:r.applicableContractsAsReported,expected:r.reportsExpected,obtained:r.reportsObtained,notObtained:r.reportsExpected-r.reportsObtained,validObtainedLower:0,validObtainedUpper:r.reportsObtained,sourcePage:r.pdfPage};});
- const recommendations=[2,7].map(number=>{const matches=bundle.managementContext.filter(m=>m.recommendationNumber===number);need(matches.length===1&&matches[0].responseAsReported==='Agree'&&matches[0].implementationVerified===false,'Winter management scope mismatch');return {number,reportedPlan:matches[0].summary,sourcePage:matches[0].pdfPage,currentImplementation:null};});
+ const recommendations=[
+  [2,'Management planned a policy defining performance data, collection processes and indicators.',7],
+  [7,'Management planned to revise required reports and centrally track reporting compliance.',14]
+ ].map(([number,summary,page])=>{const matches=bundle.managementContext.filter(m=>m.recommendationNumber===number);need(matches.length===1&&matches[0].responseAsReported==='Agree'&&matches[0].implementationVerified===false&&matches[0].summary===summary&&matches[0].pdfPage===page,'Winter management scope mismatch');return {number,reportedPlan:matches[0].summary,sourcePage:matches[0].pdfPage,currentImplementation:null};});
  need(bundle.managementContext.length===2,'Winter management identities mismatch');
  return {classification:'historical_reporting_evidence_readiness_only',categories,recommendations,currentServicePerformance:null,currentImplementation:null,implementationCost:null,availableFunding:null,policyAdoptionAllowed:false,combinedRateAllowed:false};
 }
