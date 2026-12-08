@@ -414,9 +414,15 @@ function herringCoveDecisionPanel(ctx){
  loadHerringCoveDecision(context(ctx)).then(r=>{
   if(!active(ctx)||!s.isConnected)return;
   if(!r){st.textContent='Unavailable at selected cutoff.';return;}
-  st.textContent='Known on '+r.availableByDate+' · '+(ctx.cutoff<r.meetingOn?'Meeting is upcoming; outcome unknown.':'Meeting outcome unverified.');
+  st.textContent='Known on '+r.availableByDate+' · '+(ctx.cutoff<r.meetingOn?'Meeting is upcoming; outcome unknown.':'Meeting outcome unknown; not authenticated.');
   const a=r.archive,l=r.indexedResearchLead;
   s.append(el('p',r.proposal),el('p','Reported design-service tender '+a.row.tenderId+': '+num(Number(a.row.reportedAmount))+' (source monetary units; currency and tax basis unverified).'),note('Not construction cost, actual payment, available funding or savings. Construction authority and costs remain unknown.'),el('p','Next action: '+r.nextAction),link('Explore historical procurement','investigate?scope=tenders'));
+  if(r.designHandoff){
+   const h=r.designHandoff,p=h.priorAward.row,d=el('div');d.id='herring-cove-design-handoff';
+   const source=el('a',h.source.label);source.href=h.source.url;source.rel='noopener noreferrer';source.target='_blank';
+   d.append(el('h3','Existing design obligations'),el('p','Earlier reported service award '+p.tenderId+': '+num(Number(p.reportedAmount))+' ('+p.dateFields.awarded_date+'; source monetary units). '+h.scopeLead),el('p',h.currentScopeLead),note('Separate awards are not payments, combined project cost or savings. Deliverable acceptance, overlap, remaining design costs and funding are unknown.'),el('h4','Before recommending further funding'),append(el('ul'),...h.checks.map(x=>el('li',x))),append(el('p'),source));
+   s.append(d);
+  }
   const detail=el('details');detail.append(el('summary','Options, measurements and source evidence'),el('p','Indexed pre-tender estimate: $'+num(Number(l.preTenderEstimateDisplayed))+'; indexed award: $'+num(Number(l.reportedAwardDisplayed))+' (reported source dollars, not independently authenticated currency or savings). '+l.limitations+' Vendor summary/table discrepancy unresolved.'),table(['Alternative','Evidence gate'],r.alternatives.map(x=>[x.label,x.test])),el('h3','Required measurements'),append(el('ul'),...r.measurement.map(x=>el('li',x))));
   for(const src of r.sources){const a=el('a',src.label);a.href=src.url;a.rel='noopener noreferrer';a.target='_blank';detail.append(append(el('p'),a));}
   detail.append(el('p',a.attribution),disclose('Exact archive and decision provenance',{projectionId:r.projectionId,archive:r.archive,actualDecisionAuthenticated:r.actualDecisionAuthenticated,simulatedDecisionAdopted:r.simulatedDecisionAdopted}));

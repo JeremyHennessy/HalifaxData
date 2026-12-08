@@ -37,6 +37,23 @@ def public_projection(root=archive.ROOT):
          {"construction": "N", "goods": "N", "service": "Y"} and
          row["dateFields"] == {"awarded_date": "2026-02-04", "tender_close_date": "2026-01-23",
                                "tender_start_date": "2025-12-11"}, "Tender row mismatch")
+    prior_path = "data/tenders/tenders-031.json"
+    prior_meta = next(x for x in index["shards"] if x["path"] == "tenders-031.json")
+    prior_data = archive.read(root, prior_path, 1048576)
+    need(len(prior_data) == prior_meta["bytes"] and sha256(prior_data).hexdigest() ==
+         prior_meta["sha256"] == "277a375adba7d5a1ed2a2082b858473e013173f3a086fa4f401f623678a67fef",
+         "Exact retained southern design tender shard required")
+    prior_rows = json.loads(prior_data)["records"]
+    prior_matches = [x for x in prior_rows if x["tenderId"] == "HRM-2023-303"]
+    need(len(prior_rows) == prior_meta["records"] and len(prior_matches) == 1, "Southern tender identity ambiguous")
+    prior = prior_matches[0]
+    need(prior["id"] == "tender-observation-dca010f4c09bdbc070a80758" and
+         prior["sourceRowId"] == "row-hvmj.9wma.ragb" and
+         prior["publisherEntityLabel"] == "Halifax Regional Municipality" and
+         prior["reportedAmount"] == "451140.01" and
+         prior["categories"] == {"construction": "N", "goods": "N", "service": "Y"} and
+         prior["dateFields"] == {"awarded_date": "2023-10-30", "tender_close_date": "2023-09-20",
+                                 "tender_start_date": "2023-08-21"}, "Southern design tender row mismatch")
     body = {
         "schemaVersion": "public-herring-cove-decision-v1",
         "classification": "retained_procurement_and_reported_proposal_not_authenticated_decision",
@@ -74,6 +91,23 @@ def public_projection(root=archive.ROOT):
             {"label": "Reviewed historical tender archive (publisher dataset)", "url": index["sourceURL"]},
             {"label": "Tender notice (indexed research lead)", "url": "https://halifax.bidsandtenders.ca/Module/Tenders/en/Tender/Detail/da6ae81b-4d6a-4752-80ad-846107ae2311/"},
             {"label": "Procurement report (indexed research lead)", "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=5001#page=3"}
+        ]
+    }
+    body["designHandoff"] = {
+        "availableByDate": "2026-12-08",
+        "classification": "retained_award_and_indexed_scope_leads_not_verified_deliverables",
+        "priorAward": {"row": prior, "shardPath": prior_path, "shardSha256": prior_meta["sha256"]},
+        "scopeLead": "Southern preliminary design, Glenora Avenue to Greystone Drive (indexed notice; original bytes not authenticated).",
+        "currentScopeLead": "Corridor traffic assessment and capacity analysis (indexed notice).",
+        "source": {"label": "2023 southern design tender (indexed notice)", "url": "https://halifax.bidsandtenders.ca/Module/Tenders/en/Tender/Detail/8dc5eb6c-100e-456f-bfc2-ae3f5bc87077"},
+        "acceptedDeliverables": None, "remainingDesignCost": None, "scopeOverlap": None,
+        "combinedProjectCost": None, "availableFunding": None, "verifiedPayments": None,
+        "aggregationAllowed": False, "originalBytesAuthenticated": False, "vendorSummaryTableConflict": True,
+        "checks": [
+            "Obtain the accepted northern and southern design deliverable and revision registers; identify remaining work by segment.",
+            "Reconcile traffic assessment and design change orders; test overlap rather than assume duplication.",
+            "Reconcile pooled CT220001 and dedicated CT190005/CT19005 project identifiers, authority, appropriation, payments and commitments.",
+            "Withhold construction recommendation until remaining scope, funding, matched traffic outcomes and lifecycle costs are established."
         ]
     }
     return {**body, "projectionId": sha256(archive.canonical(body)).hexdigest()}
