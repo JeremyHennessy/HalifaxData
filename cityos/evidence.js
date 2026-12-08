@@ -1586,3 +1586,17 @@ export function capitalAuditFollowup(doc){
  const [a,c]=t.map(x=>x.insufficientInformation);
  return {minimumDistinct:Math.max(a,c),maximumDistinct:a+c,insufficientTestResults:a+c,currentOpenProjects:null,implementationCost:null,currentImplementationVerified:false,actualLedgerPostings:[],simulatedDecisionAdopted:false};
 }
+
+export async function loadHerringCoveDecision(opts){
+ check(dateString(opts.cutoff),'Valid cutoff required');
+ if(opts.cutoff<'2026-12-07')return null;
+ const r=isStatic()?(await publishedContext()).herringCoveDecision:await fetch(new URL('api/herring-cove-decision',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Herring Cove decision unavailable');return x.json();});
+ check(r?.schemaVersion==='public-herring-cove-decision-v1'&&r.classification==='retained_procurement_and_reported_proposal_not_authenticated_decision'&&r.availableByDate==='2026-12-07'&&r.meetingOn==='2026-12-08'&&r.agendaItem==='15.1.1','Herring Cove date boundary');
+ check(['actualDecisionAuthenticated','simulatedDecisionAdopted','collectionAuthorized','modelAdmissionAllowed','realWorldActionAllowed','newPublisherBytesRetained','sourceContentPublicationAllowed'].every(k=>r[k]===false)&&Array.isArray(r.actualLedgerPostings)&&!r.actualLedgerPostings.length&&['reportedDecision','currentAppropriation','actualExpenditure','outstandingCommitments','constructionCost','verifiedCashSavings','measuredOutcome','selectedOption'].every(k=>r[k]===null),'Herring Cove authority boundary');
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ const {projectionId,...body}=r;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Herring Cove projection identity');
+ const a=r.archive,l=r.indexedResearchLead;
+ check(a.indexSha256==='4118d8b43061fafc195c9b65504f7ef8589edd4cfec93ddc62e9a3126bbce062'&&a.reviewSha256==='5c3127455432454e413ed4b8d220dc4bc58a56038b73a6ea01f084d997c29827'&&a.shardSha256==='8d52ea9f92ce051ad8005434ae793b880a70c3669d58ef260aedced0f6895aa2'&&a.row.id==='tender-observation-cc598d14a22e1e38ef6d221f'&&a.row.tenderId==='HRM-2025-0472'&&a.row.reportedAmount==='387740'&&a.currency===null&&a.taxBasis===null&&a.paymentEvidence===false&&l.originalBytesAuthenticated===false&&l.actualSavings===null&&l.projectIdentifier===null&&l.vendorSummaryTableConflict===true&&r.alternatives.map(x=>x.id).join(',')==='defer,design,phased','Herring Cove evidence boundary');
+ return r;
+}
