@@ -345,6 +345,13 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,OverflowError,OSError):
                 self.send_json(503,{"error":"Robie research unavailable"})
             return
+        if self.path=="/cityos/api/herring-cove-decision":
+            try:
+                from government import herring_cove_decision
+                self.send_json(200,herring_cove_decision.public_projection(ROOT))
+            except (ValueError,TypeError,KeyError,OverflowError,OSError,StopIteration):
+                self.send_json(503,{"error":"Herring Cove decision unavailable"})
+            return
         if self.path=="/cityos/api/council-decision-briefs":
             try:
                 self.send_json(200,council_decision_briefs.public_projection(ROOT))
