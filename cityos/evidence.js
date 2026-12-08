@@ -1598,5 +1598,11 @@ export async function loadHerringCoveDecision(opts){
  check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Herring Cove projection identity');
  const a=r.archive,l=r.indexedResearchLead;
  check(a.indexSha256==='4118d8b43061fafc195c9b65504f7ef8589edd4cfec93ddc62e9a3126bbce062'&&a.reviewSha256==='5c3127455432454e413ed4b8d220dc4bc58a56038b73a6ea01f084d997c29827'&&a.shardSha256==='8d52ea9f92ce051ad8005434ae793b880a70c3669d58ef260aedced0f6895aa2'&&a.row.id==='tender-observation-cc598d14a22e1e38ef6d221f'&&a.row.tenderId==='HRM-2025-0472'&&a.row.reportedAmount==='387740'&&a.currency===null&&a.taxBasis===null&&a.paymentEvidence===false&&l.originalBytesAuthenticated===false&&l.actualSavings===null&&l.projectIdentifier===null&&l.vendorSummaryTableConflict===true&&r.alternatives.map(x=>x.id).join(',')==='defer,design,phased','Herring Cove evidence boundary');
+ const h=r.designHandoff;
+ check(h?.availableByDate==='2026-12-08'&&h.classification==='retained_award_and_indexed_scope_leads_not_verified_deliverables'&&h.priorAward.shardSha256==='277a375adba7d5a1ed2a2082b858473e013173f3a086fa4f401f623678a67fef'&&h.priorAward.row.id==='tender-observation-dca010f4c09bdbc070a80758'&&h.priorAward.row.tenderId==='HRM-2023-303'&&h.priorAward.row.reportedAmount==='451140.01'&&h.aggregationAllowed===false&&h.originalBytesAuthenticated===false&&h.vendorSummaryTableConflict===true&&['acceptedDeliverables','remainingDesignCost','scopeOverlap','combinedProjectCost','availableFunding','verifiedPayments'].every(k=>h[k]===null),'Herring Cove design handoff boundary');
+ if(opts.cutoff<h.availableByDate){
+  const {designHandoff,...historical}=body;
+  return {...historical,projectionId:hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(historical))))};
+ }
  return r;
 }

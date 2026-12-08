@@ -20,11 +20,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertIn(b'content="static"',assets["cityos/index.html"])
         # The recovered allocation hold was registered December 5 UTC;
         # earlier government receipts and the December 4 archive remain immutable.
-        # Include the published December 7 decision brief at its known-at date,
-        # not its December 8 meeting date or the earlier archive/template date.
-        self.assertIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
+        # Include the December 8 contract linkage at its own known-at date, not an assumed meeting outcome.
+        self.assertIn(b'id="cutoff" value="2026-12-08"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
-        self.assertNotIn(b'id="cutoff" value="2026-12-08"',assets["cityos/index.html"])
+        self.assertNotIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-03"',assets["cityos/index.html"])
         self.assertIn(b'../watchdog.html#/',assets["cityos/index.html"])
