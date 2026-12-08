@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "harbour-bridge-reference-eligibility-addendum-v1",
+  "knownOn": "2026-12-08",
+  "classification": "prospective_reference_eligibility_screen_based_on_indexed_notice_not_observed_closure",
+  "baseCommit": "267965da7c34e8216bb88d682b1944973290c9a4",
+  "originalProtocol": {
+    "path": "government/research/20261206/harbour-bridge-evaluation-preregistration.json",
+    "gitBlob": "aa8450c296ea99638460f5bba1241c7d1d3b210a",
+    "unchanged": true
+  },
+  "discoveredNotice": {
+    "publisher": "Halifax Harbour Bridges",
+    "publishedOn": "2026-11-24",
+    "url": "https://halifaxharbourbridges.ca/news/macdonald-bridge-weekend-closure-nov-27-30/",
+    "scope": "Announced Macdonald Bridge closure to vehicles for Dartmouth plaza preparation; MacKay expected to remain open; pedestrian and bicycle arrangements also change.",
+    "announcedStart": "2026-11-27T21:00:00-04:00",
+    "announcedEnd": "2026-11-30T05:30:00-04:00",
+    "actualStart": null,
+    "actualEnd": null,
+    "method": "publisher public search-index excerpt only",
+    "originalBytesRetained": false,
+    "sourceSha256": null,
+    "licenceForRetentionOrPublication": null
+  },
+  "timezone": "America/Halifax",
+  "calculation": "Half-open interval overlap, each reference or baseline holdout night split into 32 fifteen-minute bins; a bin overlaps when its start is before the announced end and its end is after the announced start.",
+  "pairs": [
+    {
+      "interventionNight": "2026-12-08",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-24",
+      "baselineHoldoutNight": "2026-12-01",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    },
+    {
+      "interventionNight": "2026-12-09",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-25",
+      "baselineHoldoutNight": "2026-12-02",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    },
+    {
+      "interventionNight": "2026-12-10",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-26",
+      "baselineHoldoutNight": "2026-12-03",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    },
+    {
+      "interventionNight": "2026-12-11",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-27",
+      "baselineHoldoutNight": "2026-12-04",
+      "referenceBinsOverlappingAnnouncedClosure": 32,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "withhold_pending_actual_open_bridge_evidence"
+    },
+    {
+      "interventionNight": "2026-12-12",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-28",
+      "baselineHoldoutNight": "2026-12-05",
+      "referenceBinsOverlappingAnnouncedClosure": 32,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "withhold_pending_actual_open_bridge_evidence"
+    },
+    {
+      "interventionNight": "2026-12-13",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-29",
+      "baselineHoldoutNight": "2026-12-06",
+      "referenceBinsOverlappingAnnouncedClosure": 32,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "withhold_pending_actual_open_bridge_evidence"
+    },
+    {
+      "interventionNight": "2026-12-14",
+      "role": "initial_estimation",
+      "referenceNight": "2026-11-30",
+      "baselineHoldoutNight": "2026-12-07",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    },
+    {
+      "interventionNight": "2026-12-15",
+      "role": "withheld_intervention_check",
+      "referenceNight": "2026-11-24",
+      "baselineHoldoutNight": "2026-12-01",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    },
+    {
+      "interventionNight": "2026-12-16",
+      "role": "withheld_intervention_check",
+      "referenceNight": "2026-11-25",
+      "baselineHoldoutNight": "2026-12-02",
+      "referenceBinsOverlappingAnnouncedClosure": 0,
+      "baselineHoldoutBinsOverlappingAnnouncedClosure": 0,
+      "disposition": "unverified_candidate_not_qualified"
+    }
+  ],
+  "counts": {
+    "originalInitialInterventionBins": 224,
+    "initialBinsWithReferenceOverlappingAnnouncedClosure": 96,
+    "initialBinsNotFlaggedByThisNotice": 128,
+    "originalWithheldInterventionBins": 64,
+    "withheldBinsNotFlaggedByThisNotice": 64,
+    "distinctReferenceNightsFlagged": 3,
+    "distinctReferenceNightsNotFlaggedByThisNotice": 4,
+    "baselineHoldoutBinsFlaggedByThisNotice": 0,
+    "actualQualifiedBins": 0
+  },
+  "rule": "Preserve the December 6 protocol and date split; do not substitute dates after inspecting outcomes. Withhold the Dec 11–13 reference comparisons until actual both-bridge open status is authenticated. No overall or weekend-effect inference from surviving strata. Unflagged nights remain unverified and must meet every original eligibility criterion. Repeated Tue/Wed references remain dependent. Actual closure, traffic, cost, safety, exposure and intervention outcome are unknown.",
+  "sourceHistory": {
+    "canonicalJournal": "fab8a01e02263b0eec70a99ab148bc5bf0ac8efd",
+    "legacyResearchRegister": "27e767a10dd868a8675e8047e599d6b8eb0c746c",
+    "laterResearchRegister": "328e7bb33ca6d544925f2ea7d52fff8b9af85e19",
+    "readiness": "04ec0886c77d8462f4ff1ba73da1c8e949f14ab2",
+    "migration": "62288a8c15d86a8abf2e1e8543171d2856b43948",
+    "exactNoticeFoundInTwoResearchRegisters": false,
+    "completeHistoryEstablished": false,
+    "sourceSpecificRightsEstablished": false,
+    "holdsCleared": 0
+  },
+  "actualObservations": [],
+  "actualEffect": null,
+  "actualCost": null,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "realWorldActionAllowed": false,
+  "limitations": [
+    "This notice predates preregistration; the conflict was discovered before the first scheduled intervention window and without inspecting outcome data. This does not certify that no earlier outcome data existed or was seen elsewhere.",
+    "A scheduled closure does not establish actual closure; no direct source acquisition, historical counts, signed source permission, or independent reviewer. No baseline bin is qualified by this screening.",
+    "Retain this research-only addendum with the next compatible material candidate, not as a status-only production release."
+  ]
+}
