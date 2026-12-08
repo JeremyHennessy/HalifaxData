@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "harbour-bridge-transit-fare-confounder-addendum-v1",
+  "knownOn": "2026-12-08",
+  "classification": "prospective_research_screen_secondary_index_not_actual_service_or_outcome",
+  "baseCommit": "7791b22dd9930c469cb6adcf9488aecbe990104e",
+  "originalProtocol": {
+    "path": "government/research/20261206/harbour-bridge-evaluation-preregistration.json",
+    "gitBlob": "aa8450c296ea99638460f5bba1241c7d1d3b210a"
+  },
+  "closureAddendum": {
+    "path": "government/research/20261208/harbour-bridge-reference-eligibility-addendum.json",
+    "gitBlob": "d8d8a5b6a3243fc9e71e60d0d293808f9c79a291"
+  },
+  "newDiscovery": {
+    "publisher": "Haligonia",
+    "publishedOn": "2026-12-05",
+    "url": "https://haligonia.ca/nslc-partners-with-alexander-keiths-and-cbrm-for-free-transit-rides-this-december-324891/",
+    "basis": "secondary indexed account of NSLC announcement; original announcement and implementation not independently authenticated",
+    "reportedHalifaxDates": [
+      "2026-12-05",
+      "2026-12-12"
+    ],
+    "reportedStartLocal": "18:00",
+    "reportedEnd": "end of service; exact times unknown",
+    "reportedModes": [
+      "bus",
+      "ferry",
+      "Access-A-Bus"
+    ],
+    "actualFareTreatment": null,
+    "actualServiceEnd": null,
+    "sourceBytesRetained": false,
+    "sourceSpecificRightsEstablished": false
+  },
+  "affectedPair": {
+    "interventionNight": "2026-12-12",
+    "interventionRole": "initial_estimation",
+    "referenceNight": "2026-11-28",
+    "baselineHoldoutNight": "2026-12-05",
+    "weekday": 6,
+    "intervalMinutes": 15,
+    "intervals": 32
+  },
+  "interpretation": {
+    "reference": "November 28 is already withheld by the announced Macdonald closure; fare regime unknown.",
+    "baselineHoldout": "December 5 may also differ from an ordinary Saturday owing to reported sponsored transit. Holdout is not an ordinary-fare validation case without authentication.",
+    "intervention": "December 12 has the same reported sponsorship schedule as December 5; matching announced fare policy alone cannot establish actual comparability, and the November 28 reference remains compromised.",
+    "plannedBinsInBaselineHoldoutNight": 32,
+    "plannedBinsInInterventionNight": 32,
+    "plannedStartHoursAfterReportedOfferStart": 3,
+    "actualFareAffectedBins": null,
+    "additionalDistinctInitialBinsWithheld": 0,
+    "initialBinsFlaggedByPriorClosureNotice": 96,
+    "initialBinsNotFlaggedByPriorClosureNotice": 128,
+    "qualifiedBins": 0
+  },
+  "decision": "Keep both prior protocols immutable and retain original date split. Do not use December 5 as a clean baseline holdout or December 12 to isolate a closure effect without exact service/fare/exposure evidence. No substitution, weekend effect estimate or mode-shift attribution. Authenticate actual fare regime, passenger exposure, actual service end by mode, and both bridge closure logs before any comparison. December 5 is not an additional 32 intervention bins; it is the holdout for the already-flagged Saturday pair.",
+  "sourceHistory": {
+    "canonicalJournal": "fab8a01e02263b0eec70a99ab148bc5bf0ac8efd",
+    "legacyRegister": "27e767a10dd868a8675e8047e599d6b8eb0c746c",
+    "laterRegister": "328e7bb33ca6d544925f2ea7d52fff8b9af85e19",
+    "readiness": "04ec0886c77d8462f4ff1ba73da1c8e949f14ab2",
+    "migration": "62288a8c15d86a8abf2e1e8543171d2856b43948",
+    "completeHistoryEstablished": false,
+    "holdsCleared": 0
+  },
+  "actualObservations": [],
+  "actualEffect": null,
+  "actualCost": null,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "realWorldActionAllowed": false
+}
