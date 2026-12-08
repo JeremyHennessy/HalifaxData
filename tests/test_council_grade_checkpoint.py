@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),35)
+        self.assertEqual(len(rows),38)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -58,7 +58,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-04T20:19:50.999999+00:00"),rows[:32])
         self.assertEqual(c.restrictions_at(rows,c.FISCAL_SAFETY_REVIEW_NOT_BEFORE),rows[:34])
         self.assertEqual(c.restrictions_at(rows,"2026-12-05T01:48:48.999999+00:00"),rows[:34])
-        self.assertEqual(c.restrictions_at(rows,c.HYDROGEN_REPORT_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.HYDROGEN_REPORT_NOT_BEFORE),rows[:35])
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
         for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
             bad=copy.deepcopy(rows)
@@ -204,7 +204,22 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
         rows=recovery.inspect()["laterResearchRestrictions"]
         with self.assertRaisesRegex(ValueError,"Missing or duplicate hydrogen demonstration restriction"):
-            c.verify_restrictions(state.ROOT,rows[:-1])
+            c.verify_restrictions(state.ROOT,[row for row in rows if row["id"] != c.HYDROGEN_REPORT_HOLD])
+
+    def test_herring_cove_holds_preserve_operation_64_source_status(self):
+        from government import evidence_checkpoint_journal as journal
+        prior=journal.checkpoint(state.ROOT,"2026-12-08T21:27:40.973764+00:00")
+        after=journal.checkpoint(state.ROOT,c.HERRING_COVE_HOLDS_NOT_BEFORE)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionCount"],35)
+        self.assertEqual(prior["sourceStatus"]["laterResearchRestrictionsIdentity"],"d5c439ab5e24a35ddb2d33d415c1e829178b0f16cff712ab5fda9f5d9ee09baf")
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],38)
+        self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+        rows=recovery.inspect()["laterResearchRestrictions"]
+        self.assertEqual(c.restrictions_at(rows,"2026-12-08T23:46:56.999999+00:00"),rows[:35])
+        self.assertEqual(c.restrictions_at(rows,c.HERRING_COVE_HOLDS_NOT_BEFORE),rows)
+        for ident in c.HERRING_COVE_HOLDS:
+            with self.assertRaisesRegex(ValueError,"Missing or duplicate Herring Cove"):
+                c.verify_restrictions(state.ROOT,[row for row in rows if row["id"] != ident])
 
     def test_fresh_process_source_and_local_server_import_orders(self):
         # Reproduce both cold-start paths that failed the original candidate.

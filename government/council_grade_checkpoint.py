@@ -67,6 +67,9 @@ HYDROGEN_REPORT_NOT_BEFORE = "2026-12-05T01:48:49+00:00"
 HYDROGEN_REPORT_HOLD = "hrm-hydrogen-transit-staff-report-page-render"
 HYDROGEN_REPORT_URL = "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250521afsc1314.pdf"
 HYDROGEN_REPORT_RECORDED_EVIDENCE = "PR212 comment 7428720342; text rendered; page image unavailable; no HTTP status or original bytes."
+# Conservative registration boundary after #64, not request or deployment time.
+HERRING_COVE_HOLDS_NOT_BEFORE = "2026-12-08T23:46:57+00:00"
+HERRING_COVE_HOLDS = {row["id"]: row for row in [{"collectionAuthorized":False,"httpStatus":None,"id":"hrm-2025-26-q2-capital-report-render","observedOn":"2026-12-08","recordedEvidence":"PR236 comment 7520618373; renderer error; no HTTP status or bytes. No retry.","result":"research_renderer_unavailable","retryAllowed":False,"sourceBytesRetained":False,"url":"https://cdn.halifax.ca/sites/default/files/documents/city-hall/boards-committees-commissions/251125afsc1326.pdf"},{"collectionAuthorized":False,"httpStatus":None,"id":"hrm-final-2025-26-capital-plan-render","observedOn":"2026-12-08","recordedEvidence":"PR236 comment 7533620798; renderer error; no HTTP status or bytes. No retry.","result":"research_renderer_unavailable","retryAllowed":False,"sourceBytesRetained":False,"url":"https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2025-26-capital-plan.pdf"},{"collectionAuthorized":False,"httpStatus":None,"id":"hrm-2021-05-18-council-minutes-render","observedOn":"2026-12-08","recordedEvidence":"2026-12-08 continuation; renderer error; no HTTP status or bytes. No retry.","result":"research_renderer_unavailable","retryAllowed":False,"sourceBytesRetained":False,"url":"https://www.halifax.ca/sites/default/files/documents/city-hall/regional-council/210518rc-mins.pdf"}]}
 CONTEXTS = (
     ("council-leads", council_intelligence_leads, "collectionAuthorized"),
     ("budget-direction", budget_direction_context, "collectionAuthorized"),
@@ -231,6 +234,10 @@ def verify_restrictions(root, rows):
     matches=[row for row in rows if row["id"]==HYDROGEN_REPORT_HOLD]
     state.require(len(matches)==1,"Missing or duplicate hydrogen demonstration restriction")
     state.require(matches[0]=={"id":HYDROGEN_REPORT_HOLD,"url":HYDROGEN_REPORT_URL,"result":"research_renderer_unavailable","recordedEvidence":HYDROGEN_REPORT_RECORDED_EVIDENCE,"observedOn":"2026-12-05","httpStatus":None,"sourceBytesRetained":False,"retryAllowed":False,"collectionAuthorized":False},"Hydrogen demonstration restriction must remain held")
+    for ident, expected in HERRING_COVE_HOLDS.items():
+        matches = [row for row in rows if row["id"] == ident]
+        state.require(len(matches) == 1, "Missing or duplicate Herring Cove research restriction")
+        state.require(matches[0] == expected, "Herring Cove research restriction must remain held")
     return rows
 
 def restrictions_at(rows, observed_at):
@@ -251,4 +258,5 @@ def restrictions_at(rows, observed_at):
             and (row["id"] != FINAL_BUDGET_HOLD or observed >= timestamp(FINAL_BUDGET_NOT_BEFORE))
             and (row["id"] != SCHOOL_TRAVEL_HOLD or observed >= timestamp(SCHOOL_TRAVEL_NOT_BEFORE))
             and (row["id"] not in FISCAL_SAFETY_HOLDS or observed >= timestamp(FISCAL_SAFETY_REVIEW_NOT_BEFORE))
-            and (row["id"] != HYDROGEN_REPORT_HOLD or observed >= timestamp(HYDROGEN_REPORT_NOT_BEFORE))]
+            and (row["id"] != HYDROGEN_REPORT_HOLD or observed >= timestamp(HYDROGEN_REPORT_NOT_BEFORE))
+            and (row["id"] not in HERRING_COVE_HOLDS or observed >= timestamp(HERRING_COVE_HOLDS_NOT_BEFORE))]
