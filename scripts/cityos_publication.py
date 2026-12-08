@@ -197,7 +197,11 @@ def workbench_assets(root,validated):
     html=read(root,"cityos/index.html").decode()
     cutoff='id="cutoff" value="2026-12-03"'
     need(html.count(cutoff)==1,"Default evidence date anchor")
-    latest=max(context["sourceOperations"]["latestCheckpointAvailableByDate"],context["evidenceCheckins"]["latestArchivedObservedAt"][:10])
+    # Include the explicit known-at date of the admitted public decision brief,
+    # not its future meeting date or the runtime clock. The cutoff is not a freshness claim.
+    latest=max(context["sourceOperations"]["latestCheckpointAvailableByDate"],
+               context["evidenceCheckins"]["latestArchivedObservedAt"][:10],
+               context["herringCoveDecision"]["availableByDate"])
     html=html.replace(cutoff,'id="cutoff" value="'+latest+'"')
     old='<link rel="stylesheet" href="shell.css"><script type="module" src="main.js"></script>'
     need(html.count(old)==1 and "</footer>" in html,"Workbench entry shape")
