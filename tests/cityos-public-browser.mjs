@@ -27,6 +27,43 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
  }
  assert.equal(manifest.files['watchdog.html'],await sha(await (await fetch(base+'watchdog.html')).arrayBuffer()));
  for(const path of ['government/research/20261201/provincial-profile.json','government/source-map.json','government/evidence_intake.py','cityos/local_server.py','cityos/serve-paths.json','government/evidence/operating-world-20261202/manifest.json','government/evidence/operating-world-20261202/periods/000001.json','government/evidence/boc-overnight-2025/journal/raw/88259545ffc1011a20680d98ce294e9b63783c280cc736ca9ea4ab94ba3196ab.json'])assert.equal((await fetch(base+path)).status,404,path);
+ // Probe the new module in an isolated same-origin document; no municipal source requests.
+ const partitionURL=base+codePath+'cityos/public-evidence-checkins.js';
+ const evidenceURL=base+codePath+'cityos/evidence.js';
+ const partitionResponse=await fetch(partitionURL);assert.equal(partitionResponse.status,200);
+ const partitionText=await partitionResponse.text();
+ const partition=JSON.parse(partitionText.slice('export default '.length,-2));
+ for(const mode of ['normal','missing','mutated']){
+  const probeContext=await browser.newContext();const probe=await probeContext.newPage();const requested=[];
+  probe.on('request',req=>requested.push(req.url()));
+  const probeURL=base+'partition-probe.html';
+  await probe.route(probeURL,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="cityos-runtime" content="static">'}));
+  if(mode==='missing')await probe.route(partitionURL,route=>route.fulfill({status:404,body:'missing'}));
+  if(mode==='mutated')await probe.route(partitionURL,route=>route.fulfill({contentType:'application/javascript',body:'export default '+JSON.stringify({...partition,recordCount:partition.recordCount+1})+';'}));
+  try{
+   await probe.goto(probeURL);
+   await probe.evaluate(async url=>{const m=await import(url);await m.loadPopulationHistory({cutoff:'2026-12-09'});},evidenceURL);
+   assert.equal(requested.filter(url=>url===partitionURL).length,0,'Unrelated evidence must not request history partition');
+   const result=await probe.evaluate(async ({url,mode})=>{
+    const m=await import(url);
+    try{
+     const rows=[];
+     for(const cutoff of ['2026-12-01','2026-12-04','2026-12-08','2026-12-09']){
+      const v=await m.loadEvidenceCheckins({cutoff});rows.push({count:v.visibleCount,scheduled:v.scheduledCount,projectionId:v.projectionId});
+     }
+     return {rows};
+    }catch(e){return {error:String(e)};}
+   },{url:evidenceURL,mode});
+   assert.equal(requested.filter(url=>url===partitionURL).length,1,'One version-bound request per page');
+   if(mode==='normal'){
+    assert.deepEqual(result.rows.map(x=>x.count),[0,45,52,52]);
+    assert.deepEqual(result.rows.map(x=>x.scheduled),[0,2,3,3]);
+    assert.equal(result.rows.at(-1).projectionId,partition.projectionId);
+   }else if(mode==='mutated')assert.match(result.error,/projection identity mismatch/);
+   else assert.ok(result.error,'Missing partition must reject, not return empty evidence');
+  }finally{await probeContext.close();}
+  report.assertions.push('Version-bound historical partition: '+mode+'; unrelated evidence load and cutoff parity');
+ }
  for(const width of [360,768,1440]){
   const c=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});const page=await c.newPage();
   const requested=[];page.on('pageerror',e=>report.errors.push('published CityOS: '+e.message));

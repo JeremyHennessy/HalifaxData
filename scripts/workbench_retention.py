@@ -2,18 +2,19 @@
 import json
 import re
 from code_bundles import MAX_RELEASES, bundle_id, digest
-from cityos_publication import CODE_FILES, GENERATED, MAX_GENERATED_CONTEXT, read
+from cityos_publication import CODE_FILES, GENERATED, EVIDENCE_PARTITION, MAX_GENERATED_CONTEXT, MAX_EVIDENCE_PARTITION, read
 
 # Explicit supported release shapes; do not allow an arbitrary source path.
-CURRENT_PATHS = frozenset((*CODE_FILES, GENERATED))
-ORIGINAL_PATHS = CURRENT_PATHS - {"cityos/history-view.js"}
-SUPPORTED_PATHS = (ORIGINAL_PATHS, CURRENT_PATHS)
+INLINE_PATHS = frozenset((*CODE_FILES, GENERATED))
+ORIGINAL_PATHS = INLINE_PATHS - {"cityos/history-view.js"}
+CURRENT_PATHS = INLINE_PATHS | {EVIDENCE_PARTITION}
+SUPPORTED_PATHS = (ORIGINAL_PATHS, INLINE_PATHS, CURRENT_PATHS)
 MAX_FILE = 512_000
 MAX_TOTAL = 32_000_000
 MANIFEST = "workbench-manifest.json"
 
 def file_limit(name):
-    return MAX_GENERATED_CONTEXT if name == GENERATED else MAX_FILE
+    return MAX_GENERATED_CONTEXT if name == GENERATED else MAX_EVIDENCE_PARTITION if name == EVIDENCE_PARTITION else MAX_FILE
 
 def validate_entry(entry):
     if not isinstance(entry, dict) or set(entry) != {"id", "files"}:

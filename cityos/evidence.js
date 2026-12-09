@@ -167,8 +167,16 @@ export async function loadOperatingWorld(opts){
  }
  return r;
 }
+async function publishedEvidenceCheckins(){
+ const ref=(await publishedContext()).evidenceCheckins;
+ check(ref?.schemaVersion==='public-evidence-checkins-partition-v1'&&Object.keys(ref).length===2&&/^[a-f0-9]{64}$/.test(ref.projectionId),'Evidence check-in partition reference mismatch');
+ // The relative import is bound to this exact content-addressed workbench, never the latest release.
+ const history=(await import('./public-evidence-checkins.js')).default;
+ check(history?.projectionId===ref.projectionId,'Evidence check-in partition identity mismatch');
+ return history;
+}
 export async function loadEvidenceCheckins(opts){
- const r=isStatic()?(await publishedContext()).evidenceCheckins:
+ const r=isStatic()?await publishedEvidenceCheckins():
    await fetch(new URL('api/evidence-checkins',import.meta.url),{signal:opts.signal,redirect:'error',cache:'no-cache'}).then(x=>{check(x.ok,'Evidence check-ins unavailable');return x.json();});
  const ids=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),gitId=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x),nn=x=>Number.isSafeInteger(x)&&x>=0;
  const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
