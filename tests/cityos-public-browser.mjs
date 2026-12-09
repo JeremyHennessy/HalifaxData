@@ -53,7 +53,7 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    await agendaCutoff.fill('2026-12-09');
    await executive.getByText(/^Evidence cutoff 2026-12-09 ·/).waitFor();
    assert.equal(await executive.locator('#executive-dates .entry').count(),3);
-   assert.match(await executive.locator('#executive-dates').innerText(),/2026-12-18[\\s\\S]*2027-01-06/);
+   const rolledDates=await executive.locator('#executive-dates').innerText();assert.ok(rolledDates.indexOf('2026-12-18')>=0&&rolledDates.indexOf('2027-01-06')>rolledDates.indexOf('2026-12-18'));
    assert.doesNotMatch(await executive.locator('#executive-dates').innerText(),/Capital program and early procurement review/);
    assert.match(await executive.innerText(),/elapsed reported windows; actual outcomes unverified/);
    assert.equal(await executive.locator('#executive-decisions .entry').count(),2);
