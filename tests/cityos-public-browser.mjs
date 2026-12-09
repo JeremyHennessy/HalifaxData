@@ -34,6 +34,11 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
   try{
    await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');assert.ok(page.url().startsWith(base+'cityos/'));
    assert.ok(requested.includes(new URL(base+codePath+'cityos/main.js').pathname),'Browser must execute the current manifest workbench, not a retained older bundle');
+   // The retained agenda is a function of the selected evidence date, not the release date.
+   const agendaCutoff=page.locator('#cutoff'),releaseCutoff=await agendaCutoff.inputValue();
+   assert.ok(releaseCutoff>='2026-12-09','Published default must expose the retained award update');
+   await agendaCutoff.fill('2026-12-08');
+   await page.locator('#command-executive-agenda').getByText(/^Evidence cutoff 2026-12-08 ·/).waitFor();
    const executive=page.locator('#command-executive-agenda'),research=page.locator('#command-research-details');await executive.getByRole('heading',{name:'Open decision gates',exact:true}).waitFor();await research.waitFor();assert.equal(await research.evaluate(n=>n.open),false);assert.equal(await research.locator('#council-decision-briefs').isVisible(),false);assert.equal(await executive.locator('#executive-dates .entry').count(),4);assert.match(await executive.locator('#executive-dates').innerText(),/Barrington and South streets[\s\S]*Capital program and early procurement review[\s\S]*2026-12-18[\s\S]*2027-01-06/);assert.match(await executive.innerText(),/Indexed deadline not verified in opened page/);assert.match(await executive.innerText(),/No official follow-up date established/);assert.equal(await executive.locator('#executive-decisions .entry').count(),2);assert.match(await executive.innerText(),/Cost \/ outcome: unknown/);
    assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#command-executive-agenda').compareDocumentPosition(document.querySelector('#command-research-details'))&Node.DOCUMENT_POSITION_FOLLOWING)));await research.locator(':scope > summary').click();await research.locator('#council-brief-select').waitFor();assert.ok(await research.locator('#council-decision-briefs').isVisible());await research.locator(':scope > summary').click();assert.equal(await research.evaluate(n=>n.open),false);await page.locator('#command-perspective').selectOption('ai');assert.equal(await executive.isVisible(),false);assert.equal(await research.isVisible(),false);await page.locator('#command-perspective').selectOption('real');assert.ok(await executive.isVisible());assert.ok(await research.isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    const agendaSnapshot=()=>executive.locator('.entry').evaluateAll(rows=>rows.map(row=>({text:row.textContent,links:Array.from(row.querySelectorAll('a'),a=>[a.textContent,a.getAttribute('href')])})));
@@ -45,6 +50,16 @@ export async function publishedCityosJourneys(browser,out,report,root,{expectedC
    report.assertions.push('Executive agenda complete phone-width layout, desktop parity, exact perspective content and keyboard focus '+width);
    if(width===1440){const waiting=page.waitForEvent('download');await executive.getByRole('button',{name:'Export executive decision agenda',exact:true}).click();const file=await waiting;assert.equal(file.suggestedFilename(),'halifax-executive-decision-agenda.json');const {readFile}=await import('node:fs/promises'),q=JSON.parse(await readFile(await file.path(),'utf8'));assert.equal(q.dated.length,4);assert.equal(q.decisionGates.length,2);assert.equal(q.modelAdmissionAllowed,false);assert.equal(q.realWorldActionAllowed,false);assert.deepEqual(q.actualLedgerPostings,[]);}
    report.assertions.push('Executive source-linked agenda: chronological dates, decision gates, progressive disclosure and perspective isolation '+width);
+   await agendaCutoff.fill('2026-12-09');
+   await executive.getByText(/^Evidence cutoff 2026-12-09 ·/).waitFor();
+   assert.equal(await executive.locator('#executive-dates .entry').count(),3);
+   assert.match(await executive.locator('#executive-dates').innerText(),/2026-12-18[\\s\\S]*2027-01-06/);
+   assert.doesNotMatch(await executive.locator('#executive-dates').innerText(),/Capital program and early procurement review/);
+   assert.match(await executive.innerText(),/elapsed reported windows; actual outcomes unverified/);
+   assert.equal(await executive.locator('#executive-decisions .entry').count(),2);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(releaseCutoff!=='2026-12-09'){await agendaCutoff.fill(releaseCutoff);await executive.getByText(new RegExp('^Evidence cutoff '+releaseCutoff+' ·')).waitFor();}
+   report.assertions.push('Executive calendar rolls elapsed dates out without inferring outcomes '+width);
    {const cutoff=page.locator('#cutoff'),original=await cutoff.inputValue();
     assert.ok(original>='2026-12-07','Published default must expose the decision brief without changing the cutoff');const brief=page.locator('#herring-cove-decision');await brief.getByRole('button',{name:'Export Herring Cove decision brief',exact:true}).waitFor();assert.ok(await brief.isVisible());const handoff=brief.locator('#herring-cove-design-handoff');await handoff.waitFor();assert.match(await handoff.innerText(),/451,140\.01/);
     assert.match(await brief.innerText(),/387,740/);assert.match(await brief.innerText(),/outcome unknown/);assert.match(await brief.innerText(),/Not construction cost, actual payment, available funding or savings/);
