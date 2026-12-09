@@ -1,6 +1,7 @@
 """Dated council proposal metadata and a primary tender notice; not decisions."""
 import json
-from government import city_state as state, population_evidence
+from hashlib import sha256
+from government import city_state as state, population_evidence, school_travel_procurement as archive
 
 PATH="government/research/20261204/council-capital-docket-context.json"
 BLOB="52a3f2c07fc33f2f2632c3922877efa70ce7ce84"
@@ -47,9 +48,44 @@ def award_followup(root=state.ROOT):
     state.require(all(d[k] is None for k in ("currencyCode","taxBasis","councilResolution","executedContractValue","actualExpenditure","outstandingCommitments","currentAppropriation","actualDeliveryOn")) and all(d[k] is False for k in ("sourceBytesRetained","broadReuseLicenceEstablished","sourceContentPublicationAllowed","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted")) and d["actualLedgerPostings"]==[],"Award research cannot establish financial authority")
     return {"availableByDate":AWARD_KNOWN,"sourceGitBlob":AWARD_BLOB,"sourceRecordSha256":state.digest(raw),"record":d}
 
-def public_projection(root=state.ROOT):
+def award_projection(root=state.ROOT):
     historical=historical_projection(root)
     body={k:v for k,v in historical.items() if k!="projectionId"}
     body["priorProjectionId"]=historical["projectionId"]
     body["awardFollowup"]=award_followup(root)
+    return {**body,"projectionId":state.identity(body)}
+
+# The reviewed archive row is a separate procurement observation, not a
+# verified Phase 2 purchase order, payment or addition to construction costs.
+DESIGN_SHARD="data/tenders/tenders-008.json"
+DESIGN_SHARD_SHA="cc81ae9b841443d2d52c6f16dffc4510ebaa325abafb47aa103138df098feaef"
+DESIGN_KNOWN="2026-12-09"
+
+def design_archive(root=state.ROOT):
+    raw=archive.read(root,"data/tenders/tender-index.json",65536)
+    review=archive.read(root,"data/tenders/publication-review.json",16384)
+    state.require(sha256(raw).hexdigest()==archive.INDEX_SHA and sha256(review).hexdigest()==archive.REVIEW_SHA,"Exact reviewed procurement archive required")
+    index,accepted=json.loads(raw),json.loads(review)
+    state.require(accepted["status"]=="accepted" and accepted["indexSha256"]==archive.INDEX_SHA and index["recordCount"]==33670 and index["amountSemantics"]["currency"] is None and index["amountSemantics"]["aggregationAllowed"] is False and index["amountSemantics"]["paymentEvidence"] is False,"Procurement interpretation boundary")
+    meta=next(x for x in index["shards"] if x["path"]=="tenders-008.json")
+    data=archive.read(root,DESIGN_SHARD,1048576)
+    state.require(len(data)==meta["bytes"] and sha256(data).hexdigest()==meta["sha256"]==DESIGN_SHARD_SHA,"Exact design tender shard required")
+    rows=json.loads(data)["records"]
+    matches=[x for x in rows if x["tenderId"]=="HRM-18-186"]
+    state.require(len(rows)==meta["records"] and len(matches)==1,"Design tender identity ambiguous in retained shard")
+    row=matches[0]
+    state.require(row=={"categories":{"construction":"Y","goods":"N","service":"Y"},"dateFields":{"awarded_date":"2018-10-10","tender_close_date":"2018-08-14","tender_start_date":"2018-07-17"},"id":"tender-observation-9714e74e80c26b9c2f93d5ec","publisherEntityLabel":"Halifax Regional Municipality (HRM)","reportedAmount":"91510.00","sourceRowId":"row-fjun~2hbc_pgm6","tenderId":"HRM-18-186"},"Exact historical design tender row required")
+    return {"availableByDate":DESIGN_KNOWN,"classification":"retained_tender_and_indexed_identifier_lead_not_verified_project_obligation",
+            "row":row,"shardPath":DESIGN_SHARD,"shardSha256":DESIGN_SHARD_SHA,"indexSha256":archive.INDEX_SHA,"reviewSha256":archive.REVIEW_SHA,"capturedOn":index["capturedOn"],"attribution":index["attribution"],"archiveSourceURL":index["sourceURL"],
+            "identifierLeadURL":"https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/241009afscinfo2.pdf#page=9",
+            "identifierLead":"Indexed amendment report mentions RFP 18-186 and Phase 2 purchase order 2070924188; original report not authenticated. Archive does not identify vendor, description or contract phase.",
+            "currency":None,"taxBasis":None,"phase":None,"acceptedDeliverables":None,"currentAppropriation":None,"actualPayments":None,"outstandingCommitments":None,"remainingCost":None,"combinedProjectCost":None,"availableFunding":None,
+            "phaseLinkAuthenticated":False,"originalReportAuthenticated":False,"aggregationAllowed":False,"paymentEvidence":False,"collectionAuthorized":False,"modelAdmissionAllowed":False,"realWorldActionAllowed":False,"actualLedgerPostings":[],
+            "decisionGate":"Reconcile purchase-order phase, approved amendments, accepted deliverables, actual payments and commitments against CR000007 before recommending new funding; compare deferral, completing contracted work and additional scope only after establishing costs and service benefits."}
+
+def public_projection(root=state.ROOT):
+    prior=award_projection(root)
+    body={k:v for k,v in prior.items() if k!="projectionId"}
+    body["priorAwardProjectionId"]=prior["projectionId"]
+    body["designArchive"]=design_archive(root)
     return {**body,"projectionId":state.identity(body)}
