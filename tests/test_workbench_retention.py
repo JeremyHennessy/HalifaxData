@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from code_bundles import bundle_id, digest
 from retain_code import BASE, retain, one_transient_retention_retry
-from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, MANIFEST, MAX_FILE,
+from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, INLINE_PATHS, MANIFEST, MAX_FILE,
                                  GENERATED, MAX_GENERATED_CONTEXT, file_limit,
                                  assemble_workbenches, prior_entries, validate_entry)
 
@@ -82,6 +82,14 @@ class WorkbenchRetention(unittest.TestCase):
         (self.root/"retained-code"/next(iter(self.assets))).write_bytes(b"corrupt")
         with self.assertRaisesRegex(ValueError, "checksum"):
             assemble_workbenches(self.root, self.current, dict(self.new_assets))
+
+    def test_inline_predecessor_retains_exact_bytes(self):
+        old, assets = release(INLINE_PATHS, "inline")
+        m = manifest([old], assets)
+        retain(self.root,lambda url,limit: json.dumps(m).encode() if "/release.json?" in url else assets[url.removeprefix(BASE)])
+        combined=dict(self.new_assets)
+        self.assertEqual(assemble_workbenches(self.root,self.current,combined),[self.current,old])
+        self.assertEqual(combined,{**self.new_assets,**assets})
 
     def test_current_plus_six_prior_and_duplicate_current(self):
         pairs = [release(CURRENT_PATHS, str(i)) for i in range(7)]

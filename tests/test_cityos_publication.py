@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
-from cityos_publication import workbench_assets,default_entry,is_retired_workbench_path,registry,safe_context,CODE_FILES,GENERATED
+from cityos_publication import workbench_assets,default_entry,is_retired_workbench_path,registry,safe_context,CODE_FILES,GENERATED,EVIDENCE_PARTITION,MAX_EVIDENCE_PARTITION
 from code_bundles import digest,version_html
 
 class WorkbenchPublication(unittest.TestCase):
@@ -15,7 +15,7 @@ class WorkbenchPublication(unittest.TestCase):
         return json.loads((ROOT/"cityos/serve-paths.json").read_text())
     def test_public_code_and_neutral_context_exact(self):
         release,assets=workbench_assets(ROOT,self.paths())
-        self.assertEqual(len(release["files"]),len(CODE_FILES)+1)
+        self.assertEqual(len(release["files"]),len(CODE_FILES)+2)
         self.assertTrue(all(digest(assets["workbench/"+release["id"]+"/"+p])==h for p,h in release["files"].items()))
         self.assertIn(b'content="static"',assets["cityos/index.html"])
         # The recovered allocation hold was registered December 5 UTC;
@@ -30,6 +30,15 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(all(p.startswith("workbench/") or p=="cityos/index.html" for p in assets))
         self.assertFalse(any(p.endswith(".py") or "research/" in p for p in assets))
         c=safe_context(ROOT)
+        prefix="workbench/"+release["id"]+"/"
+        core_bytes=assets[prefix+GENERATED]; history_bytes=assets[prefix+EVIDENCE_PARTITION]
+        decode=lambda body:json.loads(body.decode().removeprefix("export default ").removesuffix(";\n"))
+        core,history=decode(core_bytes),decode(history_bytes)
+        self.assertEqual(core["evidenceCheckins"],{"schemaVersion":"public-evidence-checkins-partition-v1","projectionId":history["projectionId"]})
+        core["evidenceCheckins"]=history
+        self.assertEqual(core,c)
+        self.assertLess(len(core_bytes),len(("export default "+json.dumps(c,ensure_ascii=True,separators=(",",":"))+";\n").encode()))
+        self.assertLessEqual(len(history_bytes),MAX_EVIDENCE_PARTITION)
         self.assertEqual(len(c["map"]["mapping"]),139)
         self.assertEqual(len(c["map"]["departments"]),14)
         self.assertTrue(all(r["authorizer"]=="Not established" for r in c["authority"]["register"]))
@@ -348,6 +357,12 @@ class WorkbenchPublication(unittest.TestCase):
 
     def test_generated_public_context_has_explicit_retention_compatible_bound(self):
         with patch("cityos_publication.MAX_GENERATED_CONTEXT", 1), \
-             patch("cityos_publication.safe_context", return_value={"bounded": True}):
+             patch("cityos_publication.safe_context", return_value={"evidenceCheckins":{"projectionId":"a"*64}}):
             with self.assertRaisesRegex(ValueError, "Generated public context exceeds retention limit"):
+                workbench_assets(ROOT, self.paths())
+
+    def test_partition_has_independent_retention_bound(self):
+        with patch("cityos_publication.MAX_EVIDENCE_PARTITION", 1), \
+             patch("cityos_publication.safe_context", return_value={"evidenceCheckins":{"projectionId":"a"*64}}):
+            with self.assertRaisesRegex(ValueError, "Generated evidence partition exceeds retention limit"):
                 workbench_assets(ROOT, self.paths())

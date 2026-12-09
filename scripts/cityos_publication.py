@@ -20,6 +20,8 @@ CODE_FILES=(
     "app/water-projects.js","app/water-approvals.js",
 )
 GENERATED="cityos/public-context.js"
+EVIDENCE_PARTITION="cityos/public-evidence-checkins.js"
+MAX_EVIDENCE_PARTITION=512_000
 # This replayed public projection grows independently of static module size.
 # Keep generation and retention aligned; do not raise the static-code limit.
 MAX_GENERATED_CONTEXT=1_048_576
@@ -185,7 +187,13 @@ def workbench_assets(root,validated):
     registry(root,set(validated))
     bodies={p:read(root,p,512000) for p in CODE_FILES}
     context=safe_context(root)
-    bodies[GENERATED]=("export default "+json.dumps(context,ensure_ascii=True,separators=(",",":"))+";\n").encode()
+    # Keep the full admitted projection unchanged, under the same content-addressed workbench.
+    history=context["evidenceCheckins"]
+    partition=("export default "+json.dumps(history,ensure_ascii=True,separators=(",",":"))+";\n").encode()
+    need(0<len(partition)<=MAX_EVIDENCE_PARTITION,"Generated evidence partition exceeds retention limit")
+    core={**context,"evidenceCheckins":{"schemaVersion":"public-evidence-checkins-partition-v1","projectionId":history["projectionId"]}}
+    bodies[EVIDENCE_PARTITION]=partition
+    bodies[GENERATED]=("export default "+json.dumps(core,ensure_ascii=True,separators=(",",":"))+";\n").encode()
     need(0<len(bodies[GENERATED])<=MAX_GENERATED_CONTEXT,"Generated public context exceeds retention limit")
     for path,raw in bodies.items():
         if not path.endswith(".js"):continue
@@ -223,4 +231,4 @@ def default_entry(legacy):
     return html.replace("</head>",router+"</head>").encode()
 def is_retired_workbench_path(path):
     m=re.fullmatch(r"workbench/[a-f0-9]{64}/(.+)",path)
-    return m is not None and m[1] in (*CODE_FILES,GENERATED)
+    return m is not None and m[1] in (*CODE_FILES,GENERATED,EVIDENCE_PARTITION)
