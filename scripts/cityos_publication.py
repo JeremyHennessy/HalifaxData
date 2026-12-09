@@ -202,7 +202,8 @@ def workbench_assets(root,validated):
     latest=max(context["sourceOperations"]["latestCheckpointAvailableByDate"],
                context["evidenceCheckins"]["latestArchivedObservedAt"][:10],
                context["herringCoveDecision"]["availableByDate"],
-               context["herringCoveDecision"]["designHandoff"]["availableByDate"])
+               context["herringCoveDecision"]["designHandoff"]["availableByDate"],
+               context["capitalDocket"]["awardFollowup"]["availableByDate"])
     html=html.replace(cutoff,'id="cutoff" value="'+latest+'"')
     old='<link rel="stylesheet" href="shell.css"><script type="module" src="main.js"></script>'
     need(html.count(old)==1 and "</footer>" in html,"Workbench entry shape")

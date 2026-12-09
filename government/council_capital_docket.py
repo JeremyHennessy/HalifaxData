@@ -27,7 +27,29 @@ def transcription(root=state.ROOT):
     state.require(h["id"]==HOLD_ID and h["url"]==HOLD_URL and h["observedOn"]==KNOWN and h["result"]=="research_renderer_unavailable" and h["httpStatus"] is None and all(h[k] is False for k in ("sourceBytesRetained","retryAllowed","collectionAuthorized")),"Council index restriction must remain held")
     return d,raw
 
-def public_projection(root=state.ROOT):
+def historical_projection(root=state.ROOT):
     d,raw=transcription(root)
     body={"schemaVersion":"public-council-capital-docket-v1","availableByDate":KNOWN,"sourceGitBlob":BLOB,"sourceRecordSha256":state.digest(raw),"record":d,"collectionAuthorized":False,"modelAdmissionAllowed":False,"realWorldActionAllowed":False,"sourceContentPublicationAllowed":False,"actualLedgerPostings":[]}
+    return {**body,"projectionId":state.identity(body)}
+
+# Later separately pinned factual rendering; preserve the historical projection.
+AWARD_PATH="government/research/20261209/wrights-cove-tender-award-followup.json"
+AWARD_BLOB="86f7e999ad8084cd0fd100864b6cc7e96fa76ccd"
+AWARD_SIZE=1297
+AWARD_KNOWN="2026-12-09"
+
+def award_followup(root=state.ROOT):
+    raw=population_evidence.read(root,AWARD_PATH,8192)
+    state.require(len(raw)==AWARD_SIZE and state.git_blob_hash(raw)==AWARD_BLOB,"Exact Wrights Cove award research record required")
+    d=json.loads(raw)
+    state.require(raw==state.canonical(d)+b"\n","Noncanonical award research record")
+    state.require(d["knownOn"]==AWARD_KNOWN and d["tenderId"]=="HRM-2025-0149" and d["portalStatus"]=="Awarded" and d["reportedAwardOn"]=="2026-12-01" and d["reportedAwardDisplayed"]==6127500 and d["vendorSummaryTableConflict"] is True and d["priorCouncilProposalDisplayed"]==6363838,"Award research stage mismatch")
+    state.require(all(d[k] is None for k in ("currencyCode","taxBasis","councilResolution","executedContractValue","actualExpenditure","outstandingCommitments","currentAppropriation","actualDeliveryOn")) and all(d[k] is False for k in ("sourceBytesRetained","broadReuseLicenceEstablished","sourceContentPublicationAllowed","collectionAuthorized","modelAdmissionAllowed","realWorldActionAllowed","actualDecisionAdopted","simulatedDecisionAdopted")) and d["actualLedgerPostings"]==[],"Award research cannot establish financial authority")
+    return {"availableByDate":AWARD_KNOWN,"sourceGitBlob":AWARD_BLOB,"sourceRecordSha256":state.digest(raw),"record":d}
+
+def public_projection(root=state.ROOT):
+    historical=historical_projection(root)
+    body={k:v for k,v in historical.items() if k!="projectionId"}
+    body["priorProjectionId"]=historical["projectionId"]
+    body["awardFollowup"]=award_followup(root)
     return {**body,"projectionId":state.identity(body)}
