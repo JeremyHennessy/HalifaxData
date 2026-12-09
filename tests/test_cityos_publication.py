@@ -21,7 +21,7 @@ class WorkbenchPublication(unittest.TestCase):
         # The recovered allocation hold was registered December 5 UTC;
         # earlier government receipts and the December 4 archive remain immutable.
         # Include the December 8 contract linkage at its own known-at date, not an assumed meeting outcome.
-        self.assertIn(b'id="cutoff" value="2026-12-08"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-09"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
@@ -167,6 +167,10 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertTrue(all(x["adopted"] is None for x in docket["record"]["proposals"]))
         self.assertIsNone(docket["record"]["tender"]["actualContractValue"])
         self.assertFalse(docket["modelAdmissionAllowed"])
+        self.assertEqual(docket["awardFollowup"]["availableByDate"],"2026-12-09")
+        self.assertEqual(docket["awardFollowup"]["record"]["reportedAwardDisplayed"],6127500)
+        self.assertIsNone(docket["awardFollowup"]["record"]["executedContractValue"])
+        self.assertFalse(docket["awardFollowup"]["record"]["modelAdmissionAllowed"])
         costs=c["constructionPriceContext"]
         self.assertEqual(costs["availableByDate"],"2026-12-04")
         self.assertEqual(costs["sourceGitBlob"],"3913d044b438aa3e5c9bcf3f1c11a558366480eb")
