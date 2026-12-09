@@ -21,7 +21,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
 
     def test_exact_restrictions_and_legacy_cutoff(self):
         rows=recovery.inspect()["laterResearchRestrictions"]
-        self.assertEqual(len(rows),38)
+        self.assertEqual(len(rows),41)
         old=c.restrictions_at(rows,"2026-12-04T00:23:09.799123+00:00")
         self.assertEqual(len(old),18)
         self.assertEqual(c.restrictions_at(rows,c.REGISTER_NOT_BEFORE),rows[:20])
@@ -60,7 +60,7 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual(c.restrictions_at(rows,"2026-12-05T01:48:48.999999+00:00"),rows[:34])
         self.assertEqual(c.restrictions_at(rows,c.HYDROGEN_REPORT_NOT_BEFORE),rows[:35])
         self.assertEqual(c.verify_restrictions(state.ROOT,rows),rows)
-        for i in (-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12):
+        for i in range(-1,-16,-1):
             bad=copy.deepcopy(rows)
             bad[i]["retryAllowed"]=True
             with self.assertRaisesRegex(ValueError,"must remain held"):
@@ -216,9 +216,23 @@ class CouncilGradeCheckpointTests(unittest.TestCase):
         self.assertEqual({k:v for k,v in prior.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
         rows=recovery.inspect()["laterResearchRestrictions"]
         self.assertEqual(c.restrictions_at(rows,"2026-12-08T23:46:56.999999+00:00"),rows[:35])
-        self.assertEqual(c.restrictions_at(rows,c.HERRING_COVE_HOLDS_NOT_BEFORE),rows)
+        self.assertEqual(c.restrictions_at(rows,c.HERRING_COVE_HOLDS_NOT_BEFORE),rows[:38])
         for ident in c.HERRING_COVE_HOLDS:
             with self.assertRaisesRegex(ValueError,"Missing or duplicate Herring Cove"):
+                c.verify_restrictions(state.ROOT,[row for row in rows if row["id"] != ident])
+
+    def test_corridor_holds_preserve_prior_registration_and_receipts(self):
+        from government import evidence_checkpoint_journal as journal
+        before=journal.checkpoint(state.ROOT,"2026-12-09T04:46:09.999999+00:00")
+        after=journal.checkpoint(state.ROOT,c.CORRIDOR_RESEARCH_HOLDS_NOT_BEFORE)
+        self.assertEqual(before["sourceStatus"]["laterResearchRestrictionCount"],38)
+        self.assertEqual(after["sourceStatus"]["laterResearchRestrictionCount"],41)
+        self.assertEqual({k:v for k,v in before.items() if k not in ("sourceStatus","sourceStatusIdentity")},{k:v for k,v in after.items() if k not in ("sourceStatus","sourceStatusIdentity")})
+        rows=recovery.inspect()["laterResearchRestrictions"]
+        self.assertEqual(c.restrictions_at(rows,"2026-12-09T04:46:09.999999+00:00"),rows[:38])
+        self.assertEqual(c.restrictions_at(rows,c.CORRIDOR_RESEARCH_HOLDS_NOT_BEFORE),rows)
+        for ident in c.CORRIDOR_RESEARCH_HOLDS:
+            with self.assertRaisesRegex(ValueError,"Missing or duplicate corridor"):
                 c.verify_restrictions(state.ROOT,[row for row in rows if row["id"] != ident])
 
     def test_fresh_process_source_and_local_server_import_orders(self):
