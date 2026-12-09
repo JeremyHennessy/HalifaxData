@@ -215,8 +215,9 @@ function planningReviewPanel(ctx){
  }).catch(()=>{if(active(ctx))s.append(note('Planning decision readiness unavailable at selected cutoff.'));});
  return s;
 }
-function councilIntelligencePanel(ctx){
- const s=section('Council and community research leads','Source discovery only · no live monitoring or admitted decisions');s.id='council-intelligence-leads';
+function councilIntelligencePanel(ctx,{capitalOnly=false}={}){
+ const s=capitalOnly?section('Wrights Cove transit terminal','Historical project decision · no authenticated funding or delivery outcome'):section('Council and community research leads','Source discovery only · no live monitoring or admitted decisions');s.id=capitalOnly?'delivery-wrights-cove':'council-intelligence-leads';
+ if(!capitalOnly){
  const st=status('Checking dated research leads…'),out=el('div');s.append(st,out);
  loadCouncilIntelligenceLeads(context(ctx)).then(r=>{
   if(!active(ctx))return;
@@ -232,7 +233,8 @@ function councilIntelligencePanel(ctx){
   }
   out.append(disclose('Discovery identity and limitations',{projectionId:r.projectionId,sourceGitBlob:r.sourceGitBlob,sourceRecordSha256:r.sourceRecordSha256,collectionAuthorized:r.collectionAuthorized,modelAdmissionAllowed:r.modelAdmissionAllowed,monitoringEstablished:r.monitoringEstablished}));
  }).catch(()=>{if(active(ctx))st.textContent='Research leads unavailable or verification failed. No decisions inferred.';});
- const capital=el('div');capital.id='council-capital-docket';s.append(capital);
+ }
+ let capital=el('div');capital.id='council-capital-docket';s.append(capital);
  loadCouncilCapitalDocket(context(ctx)).then(r=>{
   if(!active(ctx)||!s.isConnected||!r)return;
   const d=r.record,t=d.tender,amt=x=>x===null?'Not reported':'$'+num(x);
@@ -255,6 +257,7 @@ function councilIntelligencePanel(ctx){
     }));
     capital.append(brief);
    }
+   if(capitalOnly){const detail=append(el('details'),el('summary','Retained project records and source links'));capital.append(detail);capital=detail;}
    capital.append(el('h3','December 1 capital proposal follow-up'),note('Secondary agenda recommendations, not authenticated Council approvals. Historical municipal tender notice retained '+r.availableByDate+'.'),table(['Agenda project','Proposed funding increase','Proposed tender amount'],d.proposals.map(x=>[x.project+' · '+x.projectId,amt(x.proposedBudgetIncrease),amt(x.proposedTenderAmount)])),note('Displayed source dollars; net HST included as reported by the agenda index. A funding transfer and a contract amount are different measures. Do not combine them as a project total, funding shortfall or actual expenditure.'));
   capital.append(el('h4','Municipal tender notice'),el('p',t.tenderId+' · Portal status: '+t.portalStatus+' · Published '+t.publishedOn+' · Closing '+t.closedOn),note(r.awardFollowup?'Historical notice at the earlier cutoff; see the dated portal update below.':'Actual award, contract value and delivery date remain unknown. The portal notice does not authenticate a Council decision.'));
   if(r.awardFollowup){const f=r.awardFollowup,a=f.record;capital.append(el('h4','Wrights Cove award notice update'),el('p','Portal status: '+a.portalStatus+' · Reported award '+a.reportedAwardOn+' · '+a.reportedVendor+' · '+amt(a.reportedAwardDisplayed)),note('Public portal rendering reviewed December 8 Halifax time (known by '+f.availableByDate+' UTC). The award summary and empty awarded-vendor table disagree. Tax basis and currency code are unknown. The agenda proposal includes net HST; do not infer savings, a tax adjustment or an executed contract from the two displayed amounts. Council resolution, executed contract, actual expenditure, commitments and delivery date remain unverified. Original source bytes and broad reuse licence not established.'),disclose('Award update evidence identity',{sourceGitBlob:f.sourceGitBlob,sourceRecordSha256:f.sourceRecordSha256,sourceLocator:a.sourceLocator,sourceURL:a.sourceURL}));}
@@ -1450,6 +1453,7 @@ function constructionPricePanel(ctx){
 async function delivery(ctx,params){
  root.append(head('Projects / implementation','Project delivery and implementation','Investigate actual retained project and procurement evidence and the experimental government’s recorded implementation.'));
  if(ctx.cutoff>='2026-12-07')root.append(scopePanel(herringCoveDecisionPanel(ctx),'real'));
+ if(ctx.cutoff>='2026-12-09')root.append(scopePanel(councilIntelligencePanel(ctx,{capitalOnly:true}),'real'));
  root.append(scopePanel(implementationDeliveryPanel(ctx,params.get('period')),'ai'));
  root.append(scopePanel(adaptiveSignalPanel(ctx),'real'));
  root.append(scopePanel(millCovePanel(ctx),'real'));
