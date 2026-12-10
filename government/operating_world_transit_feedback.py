@@ -46,6 +46,11 @@ def scenario(w, initial_bp, later_bp, delay):
     need(type(later_bp) is int and later_bp in LEVELS, "Registered later realization required")
     observation = observe(w, initial_bp, delay)
     decision = decide(w, observation)
+    return apply_decision(w, observation, decision, initial_bp, later_bp, delay)
+
+
+def apply_decision(w, observation, decision, initial_bp, later_bp, delay):
+    """Shared scenario arithmetic; callers validate their versioned decisions."""
     t, r = (w["alternatives"][k] for k in ("targeted", "retained"))
     n = decision["additionalAttempts"]
     delta = r["attempts"]-t["attempts"]
