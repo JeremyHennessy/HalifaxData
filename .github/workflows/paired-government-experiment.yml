@@ -8,6 +8,9 @@ on:
       - 'government/operating_world_transit_reassessment.py'
       - 'government/operating_world_transit_feedback.py'
       - 'government/operating_world_transit_feedback_execution.py'
+      - 'government/operating_world_transit_margin.py'
+      - 'government/operating_world_transit_margin_policy.py'
+      - 'government/operating_world_transit_margin_execution.py'
       - '.github/workflows/paired-government-experiment.yml'
 permissions:
   contents: read
@@ -26,10 +29,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Execute explicitly registered matched progression in temporary private state
-        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210'
+        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210' && github.head_ref != 'government/transit-feedback-margin-20261210'
         run: python3 -m government.operating_world_progression_execution --output "$RUNNER_TEMP/matched-progression-result.json"
       - uses: actions/upload-artifact@v4
-        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210'
+        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210' && github.head_ref != 'government/transit-feedback-margin-20261210'
         with:
           name: matched-progression-result
           path: ${{ runner.temp }}/matched-progression-result.json
@@ -54,5 +57,16 @@ jobs:
         with:
           name: transit-feedback-result
           path: ${{ runner.temp }}/transit-feedback-result.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Execute registered margin alternatives in temporary private state
+        if: github.head_ref == 'government/transit-feedback-margin-20261210'
+        run: python3 -m government.operating_world_transit_margin_execution --output "$RUNNER_TEMP/transit-margin-result.json"
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'government/transit-feedback-margin-20261210'
+        with:
+          name: transit-margin-result
+          path: ${{ runner.temp }}/transit-margin-result.json
           if-no-files-found: error
           retention-days: 14
