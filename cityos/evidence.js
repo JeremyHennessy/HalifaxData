@@ -735,6 +735,19 @@ async function verifyTransitAlternative(opts,progression,p){
  }
  return p;
 }
+async function verifyTransitFeedback(opts,alternative,p){
+ if(opts.cutoff<'2026-12-10')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-transit-feedback-v1'&&p.availableByDate==='2026-12-10'&&p.evidenceCutoff===alternative.evidenceCutoff&&p.period===alternative.period&&p.baselinePairId===alternative.baselinePairId&&p.executedAlternativeId===alternative.alternativeRecordId&&p.projectionId==='b7571bf1f35b77a6ec61c89c8700b943e27af36b1d176a7b44374e1a06f0b29d'&&p.resultId==='87743d4074437eea9ac9b3569643c5dba9d88e18d89b984568c001f35ddbf877','Feedback identity or cutoff mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Feedback aggregate checksum mismatch');
+ check(p.actualOutcomes===null&&p.actualLedgerPostings.length===0&&['realWorldActionAllowed','empiricalModelValidated','privateHistoryPublished','rawReceiptPublished','collectionAuthorized','scheduledCycleExecutionEstablished','externalIndependentReviewClaimed'].every(k=>p[k]===false),'Feedback authority mismatch');
+ for(const mode of ['realistic','integrated']){
+  const w=p.worlds[mode],a=alternative.worlds[mode],q=w.primary;
+  check(q.observation.initialAttempts===a.alternatives.targeted.attempts&&q.decision.additionalAttempts<=q.decision.remainingAttemptCapacity&&q.result.totalAllocatedCents<=a.alternatives.retained.totalAllocatedCents&&q.result.targetMet===(q.result.closingOnTime>=a.targetOnTime)&&w.fixedProgramCount===9,'Feedback baseline mismatch');
+ }
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -746,7 +759,9 @@ export async function loadGovernmentContinuation(opts,linked){
  try{progression=await verifyProgressionGovernment(opts,paired,c.progressionGovernment);}catch(e){if(opts.signal?.aborted)throw e;}
  let transitAlternative=null;
  if(progression)try{transitAlternative=await verifyTransitAlternative(opts,progression,c.transitAlternative);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression,transitAlternative};
+ let transitFeedback=null;
+ if(transitAlternative)try{transitFeedback=await verifyTransitFeedback(opts,transitAlternative,c.transitFeedback);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative,transitFeedback};
 }
 
 export async function loadUtilityRateContext(opts){
