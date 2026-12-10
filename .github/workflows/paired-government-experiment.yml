@@ -4,6 +4,8 @@ on:
     paths:
       - 'government/operating_world_progression_execution.py'
       - 'government/operating_world_progression_request.json'
+      - 'government/operating_world_transit_execution.py'
+      - 'government/operating_world_transit_reassessment.py'
       - '.github/workflows/paired-government-experiment.yml'
 permissions:
   contents: read
@@ -22,10 +24,22 @@ jobs:
         with:
           python-version: '3.12'
       - name: Execute explicitly registered matched progression in temporary private state
+        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210'
         run: python3 -m government.operating_world_progression_execution --output "$RUNNER_TEMP/matched-progression-result.json"
       - uses: actions/upload-artifact@v4
+        if: github.head_ref != 'government/transit-targeted-counterfactual-20261210'
         with:
           name: matched-progression-result
           path: ${{ runner.temp }}/matched-progression-result.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Execute bounded transit alternative in temporary private state
+        if: github.head_ref == 'government/transit-targeted-counterfactual-20261210'
+        run: python3 -m government.operating_world_transit_execution --output "$RUNNER_TEMP/transit-counterfactual-result.json"
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'government/transit-targeted-counterfactual-20261210'
+        with:
+          name: transit-counterfactual-result
+          path: ${{ runner.temp }}/transit-counterfactual-result.json
           if-no-files-found: error
           retention-days: 14

@@ -16,7 +16,7 @@ PINS = {
     '.github/workflows/autonomous-simulation.yml': 'a80972e815b2f17bb04d744eb6fa504efc85751695ce13503841e0d4ef166e12',
     '.github/workflows/linked-government-experiment.yml': '29aec72d9a3d8efeb923aa55e31bb5871fee1d143c8bafcf32bea2205be508aa',
     '.github/workflows/matched-authority-experiment.yml': '0e8129770f2bb71139bae6b1eec832e338c9f1b61f18f988a92ff97f4e584c8b',
-    '.github/workflows/paired-government-experiment.yml': 'c433bf7271ce73f09b5cbb7671a28211a7f723905849bab5369a71e503198939',
+    '.github/workflows/paired-government-experiment.yml': '48c9fa3697ad99fe241617a3203de139d5292991a39b37ae99d7da3802d87a56',
     '.github/workflows/statcan-population.yml': 'd6064d8ec0c65ec48a230c8cdc09ec44a267371ae4f2a9f348e601542a484b32',
     '.github/workflows/statcan-labour.yml': 'f2ef21737fc5761b3da663da441081c1a0932e00b4e87c573cfd0b7fbe667f21',
 }
