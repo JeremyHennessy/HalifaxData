@@ -1795,6 +1795,21 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
  })().catch(()=>{if(active(ctx)){st.textContent='Matched authority execution unavailable at selected cutoff.';out.replaceChildren(note('No alternative outcome inferred.'));}});
  return s;
 }
+function transitContingency(w){
+ const {retained:r,targeted:t}=w.alternatives, floor=2000, capacity=r.attempts-t.attempts;
+ if(!Number.isSafeInteger(capacity)||capacity<=0)throw Error('Invalid contingency capacity');
+ const deltas=[r.allocatedCents-t.allocatedCents,r.resourceDemands.shared_staff_hours-t.resourceDemands.shared_staff_hours,r.resourceDemands.shared_equipment_hours-t.resourceDemands.shared_equipment_hours];
+ if(deltas.some(n=>!Number.isSafeInteger(n)||n<0||n%capacity!==0))throw Error('Nonintegral contingency resource cost');
+ const unit=deltas.map(n=>n/capacity);
+ return [0,2000,4000].map(bp=>{
+  const initial=w.sensitivity.find(x=>x.realizationBp===bp);
+  if(!initial||!Number.isSafeInteger(initial.onTime)||initial.onTime<0||initial.onTime>w.denominator)throw Error('Missing sensitivity case');
+  const gap=Math.max(0,w.targetOnTime-initial.onTime);
+  const attempts=Math.min(capacity,Math.ceil(gap*10000/floor));
+  const onTime=initial.onTime+Math.floor(attempts*floor/10000);
+  return {bp,attempts,onTime,met:onTime>=w.targetOnTime,cents:attempts*unit[0],staff:attempts*unit[1],equipment:attempts*unit[2]};
+ });
+}
 function transitCounterfactualPanel(ctx){
  const s=section('Transit reliability: a lower-resource AI decision','Executed synthetic alternative · period seven, not a new period'),st=status('Checking exact executed alternative…'),out=el('div');s.id='transit-counterfactual';s.append(st,out);
  (async()=>{const {transitAlternative:p}=await commandHistory(ctx);if(!active(ctx))return;
@@ -1806,6 +1821,10 @@ function transitCounterfactualPanel(ctx){
     table(['Alternative','Transit allocation','Nominal on-time','At 40% realization'],Object.entries(options).map(([k,label])=>[label,money(a[k].allocatedCents),rate(a[k].onTimeNominal,w.denominator),rate(a[k].onTimeAtStress,w.denominator)])),
     table(['Shared modeled resources','Retained','Selected'],[['All program allocations',money(r.totalAllocatedCents),money(t.totalAllocatedCents)],['Staff hours',r.resourceDemands.shared_staff_hours,t.resourceDemands.shared_staff_hours],['Equipment hours',r.resourceDemands.shared_equipment_hours,t.resourceDemands.shared_equipment_hours]]),
     el('p','At 20% realization, the selected alternative reaches '+rate(w.sensitivity.find(x=>x.realizationBp===2000).onTime,w.denominator)+' and fails the target. Reassess at simulated date '+w.reassessAtSimulatedDate+'.'),
+    el('h4','Conditional reserve if initial reliability disappoints'),
+    el('p','Illustrative static sensitivity only: if an additional batch were feasible in the same simulated period at 20% realization, keep at most the difference between the retained and selected allocations available. This is not a second executed intervention or a time-staged model.'),
+    table(['Initial realization','Extra attempts (bounded)','Extra allocation','Extra staff / equipment hours','Result if feasible'],transitContingency(w).map(x=>[(x.bp/100)+'%',x.attempts,money(x.cents),x.staff+' / '+x.equipment,rate(x.onTime,w.denominator)+(x.met?' — target met':' — target missed at limit')])),
+    note('Do not treat the reserve as available cash, staffed capacity or an adopted policy. Same per-attempt costs and resource demands are assumed; the model does not establish feedback timing, operational feasibility, route equity or safety.'),
     note('Both AI jurisdictions are separate simulations. The 40% stress floor is an assumption, not measured Halifax Transit effectiveness. Actual funds, staffing, route equity, safety and policy effects remain unknown; unassigned resources are not savings or carryover. No actual policy or spending.'),
     disclose('Sensitivity, budget and exact execution identity',{sensitivity:w.sensitivity,budget:w.simulatedBudget,resources:w.resources,evidenceCutoff:p.evidenceCutoff,availableByDate:p.availableByDate,recordId:p.alternativeRecordId,resultId:p.resultId,receiptSha256:p.receiptSha256,execution:p.execution,limitations:w.limitations,independentExternalReview:p.externalIndependentReviewClaimed}));};
   const source=el('a','Inspect the successful synthetic experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48451695877';
