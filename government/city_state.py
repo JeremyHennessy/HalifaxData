@@ -353,6 +353,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="incremental-government-period-v1":
         from government import operating_world
         return operating_world.rebuild(wrapper,p,root=root)
+    if version=="matched-service-recovery-v1":
+        from government import operating_world_service_recovery
+        return operating_world_service_recovery.rebuild(wrapper,p,root=root)
     if version=="matched-transit-feedback-margin-v2":
         from government import operating_world_transit_margin
         return operating_world_transit_margin.rebuild(wrapper,p,root=root)
@@ -422,6 +425,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="matched-government-progression-v1":
                 from government import operating_world_paired_progression
                 operating_world_paired_progression.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="matched-service-recovery-v1":
+                from government import operating_world_service_recovery
+                operating_world_service_recovery.require_prior_records(p,proposals)
             if p["schemaVersion"]=="matched-transit-feedback-margin-v2":
                 from government import operating_world_transit_margin
                 operating_world_transit_margin.require_prior_records(p,proposals)
@@ -479,6 +485,10 @@ def append(db,kind,obj,*,root=ROOT):
                 from government import operating_world_paired_progression
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
                 operating_world_paired_progression.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="matched-service-recovery-v1":
+                from government import operating_world_service_recovery
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
+                operating_world_service_recovery.require_prior_records(p,prior_proposals)
             if p["schemaVersion"]=="matched-transit-feedback-margin-v2":
                 from government import operating_world_transit_margin
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
