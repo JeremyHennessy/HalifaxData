@@ -112,6 +112,18 @@ class WorkbenchPublication(unittest.TestCase):
         self.assertFalse(alternative["rawReceiptPublished"])
         self.assertNotIn("originalRecordIds",alternative)
         self.assertEqual(alternative["worlds"]["realistic"]["alternatives"]["targeted"]["allocatedCents"],15000000)
+        feedback=c["transitFeedback"]
+        self.assertEqual(feedback["projectionId"],"b7571bf1f35b77a6ec61c89c8700b943e27af36b1d176a7b44374e1a06f0b29d")
+        self.assertEqual(feedback["executedAlternativeId"],alternative["alternativeRecordId"])
+        self.assertFalse(feedback["rawReceiptPublished"])
+        self.assertNotIn("originalRecordIds",feedback)
+        for mode in ("realistic","integrated"):
+            w=feedback["worlds"][mode]
+            self.assertEqual(w["primary"]["result"]["closingOnTime"],8500)
+            self.assertEqual(w["primary"]["result"]["extraTransitAllocationCents"],15000000)
+            self.assertEqual(w["challengeCounts"]["avoidableFailures"],5)
+            self.assertEqual(w["adverseExample"][6:8],[8492,8500])
+            self.assertNotIn("eventHead",w["primary"])
         progression=c["progressionGovernment"]
         self.assertEqual(progression["projectionId"],"d351ddc390aac3672326bacc12a12b62c8b1fc136be23b0b22c56e80f58bf196")
         self.assertEqual(progression["previousResultId"],paired["resultId"])

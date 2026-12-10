@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback};
  })());
  return commandHistories.get(ctx);
 }
@@ -1810,9 +1810,23 @@ function transitContingency(w){
   return {bp,attempts,onTime,met:onTime>=w.targetOnTime,cents:attempts*unit[0],staff:attempts*unit[1],equipment:attempts*unit[2]};
  });
 }
+function transitFeedbackNodes(f,mode,w){
+ if(!f)return [el('p','Authenticated temporal feedback readback unavailable; no corrective outcome inferred.')];
+ const a=f.worlds[mode],q=a.primary,o=q.observation,d=q.decision,r=q.result,c=a.challengeCounts,e=a.adverseExample,rate=n=>(100*n/w.denominator).toFixed(2)+'%';
+ const source=el('a','Inspect the executed feedback experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48528765994';
+ return [el('h4','Executed corrective decision after feedback'),
+ el('p','In a separate executed synthetic alternative, initial 20% realization and immediate feedback left '+d.remainingAttemptCapacity+' additional attempts available. The government used '+d.additionalAttempts+' and reached the target without knowing the subsequent realization. Nine other programs remained fixed.'),
+ table(['Observed feedback','Corrective allocation','Closing reliability'],[[rate(o.onTime),money(r.extraTransitAllocationCents),rate(r.closingOnTime)]]),
+ el('p','Total modeled program allocations: '+money(r.totalAllocatedCents)+'. This is a separate period-seven alternative, not a new canonical period or actual funding.'),
+ el('h4','When the corrective policy fails'),
+ el('p',c.avoidableFailures+' of '+num(c.scenarios)+' equally spaced challenge scenarios missed the target when maximum remaining capacity would have reached it. These counts are not probabilities.'),
+ table(['Initial / later realization','Adaptive attempts','Adaptive reliability','Maximum-capacity reliability'],[[(e[0]/100)+'% / '+(e[1]/100)+'%',e[5],rate(e[6]),rate(e[7])]]),
+ note('Abstract time slots and effectiveness are synthetic assumptions, not calibrated operating times or measured transit performance. No actual expenditure, safety, geographic equity or empirical policy effectiveness is established.'),
+ source,disclose('Feedback execution provenance',{projectionId:f.projectionId,resultId:f.resultId,feedbackRecordId:f.feedbackRecordId,receiptSha256:f.receiptSha256,execution:f.execution,challengeCounts:c,gridStepBp:a.challengeGridStepBp})];
+}
 function transitCounterfactualPanel(ctx){
  const s=section('Transit reliability: a lower-resource AI decision','Executed synthetic alternative · period seven, not a new period'),st=status('Checking exact executed alternative…'),out=el('div');s.id='transit-counterfactual';s.append(st,out);
- (async()=>{const {transitAlternative:p}=await commandHistory(ctx);if(!active(ctx))return;
+ (async()=>{const {transitAlternative:p,transitFeedback:feedback}=await commandHistory(ctx);if(!active(ctx))return;
   if(!p){st.textContent='Executed alternative unavailable at the selected cutoff.';return;}
   const rate=(v,d)=>(100*v/d).toFixed(1)+'%',labels={realistic:'Realistic AI',integrated:'Integrated AI'},options={no_additional_transit:'No additional transit work',retained:'Retained allocation',targeted:'Selected lower-resource alternative'};
   const pick=select('transit-counterfactual-world',Object.entries(labels)),detail=el('div');
@@ -1825,6 +1839,7 @@ function transitCounterfactualPanel(ctx){
     el('p','Illustrative static sensitivity only: if an additional batch were feasible in the same simulated period at 20% realization, keep at most the difference between the retained and selected allocations available. This is not a second executed intervention or a time-staged model.'),
     table(['Initial realization','Extra attempts (bounded)','Extra allocation','Extra staff / equipment hours','Result if feasible'],transitContingency(w).map(x=>[(x.bp/100)+'%',x.attempts,money(x.cents),x.staff+' / '+x.equipment,rate(x.onTime,w.denominator)+(x.met?' — target met':' — target missed at limit')])),
     note('Do not treat the reserve as available cash, staffed capacity or an adopted policy. Same per-attempt costs and resource demands are assumed; the model does not establish feedback timing, operational feasibility, route equity or safety.'),
+    ...transitFeedbackNodes(feedback,pick.value,w),
     note('Both AI jurisdictions are separate simulations. The 40% stress floor is an assumption, not measured Halifax Transit effectiveness. Actual funds, staffing, route equity, safety and policy effects remain unknown; unassigned resources are not savings or carryover. No actual policy or spending.'),
     disclose('Sensitivity, budget and exact execution identity',{sensitivity:w.sensitivity,budget:w.simulatedBudget,resources:w.resources,evidenceCutoff:p.evidenceCutoff,availableByDate:p.availableByDate,recordId:p.alternativeRecordId,resultId:p.resultId,receiptSha256:p.receiptSha256,execution:p.execution,limitations:w.limitations,independentExternalReview:p.externalIndependentReviewClaimed}));};
   const source=el('a','Inspect the successful synthetic experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48451695877';
