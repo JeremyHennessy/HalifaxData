@@ -353,6 +353,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="incremental-government-period-v1":
         from government import operating_world
         return operating_world.rebuild(wrapper,p,root=root)
+    if version=="matched-transit-target-counterfactual-v1":
+        from government import operating_world_transit_reassessment
+        return operating_world_transit_reassessment.rebuild(wrapper,p,root=root)
     if version=="matched-government-progression-v1":
         from government import operating_world_paired_progression
         return operating_world_paired_progression.rebuild(wrapper,p,root=root)
@@ -413,6 +416,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="matched-government-progression-v1":
                 from government import operating_world_paired_progression
                 operating_world_paired_progression.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="matched-transit-target-counterfactual-v1":
+                from government import operating_world_transit_reassessment
+                operating_world_transit_reassessment.require_prior_records(p,proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 evidence_cycle.require_prior_records(p,proposals)
@@ -461,6 +467,10 @@ def append(db,kind,obj,*,root=ROOT):
                 from government import operating_world_paired_progression
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
                 operating_world_paired_progression.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="matched-transit-target-counterfactual-v1":
+                from government import operating_world_transit_reassessment
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
+                operating_world_transit_reassessment.require_prior_records(p,prior_proposals)
             if p["schemaVersion"]=="evidence-cycle-v1":
                 from government import evidence_cycle
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
