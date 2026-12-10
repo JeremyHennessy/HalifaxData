@@ -124,6 +124,19 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(w["challengeCounts"]["avoidableFailures"],5)
             self.assertEqual(w["adverseExample"][6:8],[8492,8500])
             self.assertNotIn("eventHead",w["primary"])
+        margin=c["transitMargin"]
+        self.assertEqual(margin["resultId"],"14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b")
+        self.assertEqual(margin["priorFeedbackRecordId"],feedback["feedbackRecordId"])
+        self.assertIsNone(margin["selectedMargin"])
+        self.assertFalse(margin["simulatedDecisionAdopted"])
+        self.assertFalse(margin["rawReceiptPublished"])
+        self.assertNotIn("originalRecordIds",margin)
+        for mode in ("realistic","integrated"):
+            rows=margin["worlds"][mode]["rows"]
+            self.assertEqual([r["exampleAttempts"] for r in rows],[150,125,100,75,0])
+            self.assertEqual([r["exampleExtraAllocationCents"] for r in rows],[15000000,12500000,10000000,7500000,0])
+            self.assertEqual([r["exampleClosingOnTime"] for r in rows],[8650,8625,8600,8575,8500])
+            self.assertTrue(all(r["targetMetCount"]==r["maximumTargetMetCount"]==3 and r["fixtureCount"]==6 for r in rows))
         progression=c["progressionGovernment"]
         self.assertEqual(progression["projectionId"],"d351ddc390aac3672326bacc12a12b62c8b1fc136be23b0b22c56e80f58bf196")
         self.assertEqual(progression["previousResultId"],paired["resultId"])

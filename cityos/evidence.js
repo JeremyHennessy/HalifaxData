@@ -748,6 +748,19 @@ async function verifyTransitFeedback(opts,alternative,p){
  }
  return p;
 }
+async function verifyTransitMargin(opts,feedback,p){
+ if(opts.cutoff<'2026-12-10')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-transit-margin-v2'&&p.availableByDate==='2026-12-10'&&p.evidenceCutoff===feedback.evidenceCutoff&&p.period===feedback.period&&p.priorFeedbackRecordId===feedback.feedbackRecordId&&p.resultId==='14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b','Margin identity or cutoff mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Margin aggregate checksum mismatch');
+ check(p.selectedMargin===null&&p.actualOutcomes===null&&p.actualLedgerPostings.length===0&&['simulatedDecisionAdopted','realWorldActionAllowed','empiricalModelValidated','privateHistoryPublished','rawReceiptPublished','collectionAuthorized','scheduledCycleExecutionEstablished','externalIndependentReviewClaimed'].every(k=>p[k]===false),'Margin authority mismatch');
+ for(const mode of ['realistic','integrated']){
+  const w=p.worlds[mode];
+  check(w.fixedProgramCount===9&&w.rows.length===5&&w.rows.every((r,i)=>r.marginBp===[0,25,50,75,150][i]&&r.fixtureCount===6&&r.targetMetCount===3&&r.maximumTargetMetCount===3&&r.exampleAttempts===[150,125,100,75,0][i]&&r.exampleExtraAllocationCents===r.exampleAttempts*100000&&r.exampleClosingOnTime===8500+r.exampleAttempts),'Margin fixture mismatch');
+ }
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -761,7 +774,9 @@ export async function loadGovernmentContinuation(opts,linked){
  if(progression)try{transitAlternative=await verifyTransitAlternative(opts,progression,c.transitAlternative);}catch(e){if(opts.signal?.aborted)throw e;}
  let transitFeedback=null;
  if(transitAlternative)try{transitFeedback=await verifyTransitFeedback(opts,transitAlternative,c.transitFeedback);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression,transitAlternative,transitFeedback};
+ let transitMargin=null;
+ if(transitFeedback)try{transitMargin=await verifyTransitMargin(opts,transitFeedback,c.transitMargin);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative,transitFeedback,transitMargin};
 }
 
 export async function loadUtilityRateContext(opts){
