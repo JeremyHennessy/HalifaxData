@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery};
  })());
  return commandHistories.get(ctx);
 }
@@ -1733,6 +1733,29 @@ function autonomousPanel(ctx){
  }).catch(()=>{if(active(ctx)){st.textContent='Autonomous experiment unavailable at this evidence cutoff.';out.append(note('No simulated decision or outcome is shown when the evidence or model check fails.'));}});
  return s;
 }
+function recoveryNodes(p,mode){
+ const w=p.worlds[mode],a=w.alternatives;
+ const labels={culture:'Culture and recreation',economy:'Economic development',environment:'Environment',planning:'Housing and planning',procurement:'Procurement',safety:'Safety planning',water:'Utility coordination',wellbeing:'Community wellbeing'};
+ const source=el('a','Inspect executed departmental recovery experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48643631148';
+ return [el('p','Targeted recovery was selected in the isolated synthetic alternative, not in canonical government history. Under the declared 50% realization assumption and sufficient abstract time, it leaves '+money(a.full_retry.additionalAllocationCents-a.targeted.additionalAllocationCents)+' more reserved funding unallocated than full recovery.'),
+ table(['Recovery option','Additional allocation','Cross-department transfer'],[['No retry',a.no_retry],['Targeted',a.targeted],['Full retry',a.full_retry]].map(([n,v])=>[n,money(v.additionalAllocationCents),money(v.transferCents)])),
+ disclose('Service-specific modeled results — targeted versus full',w.rows.map(r=>({program:labels[r.program],unit:r.unit,unfinished:r.failedCohort,targetedAttempts:r.targetedAttempts,targetedCompleted:r.targetedCompleted,fullAttempts:r.fullAttempts,fullCompleted:r.fullCompleted,targetedAllocation:money(r.targetedAllocationCents),fullAllocation:money(r.fullAllocationCents)}))),
+ el('p','Full retry recovers more modeled housing and wellbeing work. At zero realization, targeted recovery still allocates '+money(w.zeroEffectTargetedAllocationCents)+' but completes nothing. Single-unit cohorts cannot reach the one-unit objective at the declared floor.'),
+ note('All retry eligibility, cost, time and effectiveness assumptions are synthetic. Units are not comparable across services. No real expenditure, empirical improvement or canonical adoption.'),
+ disclose('Budget, shared resources and reassessment',a),source];
+}
+function recoveryHistoryNodes(ctx){
+ const out=el('div');out.id='service-recovery';
+ if(ctx.cutoff<'2026-12-10')return out;
+ commandHistory(ctx).then(({serviceRecovery:p})=>{
+  if(!active(ctx)||!p)return;
+  const pick=select('service-recovery-world',[['realistic','Realistic AI'],['integrated','Integrated AI']]),detail=el('div');
+  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value));
+  pick.addEventListener('change',render);
+  out.append(el('h3','Departmental recovery decision'),field('Experimental jurisdiction',pick),detail);render();
+ }).catch(()=>{if(active(ctx))out.replaceChildren(note('Authenticated departmental recovery unavailable.'));});
+ return out;
+}
 function executedWorldPanel(ctx,initialPeriod=null){
  const s=section('Executed government history','Realistic-authority retained experiment · read-only'),st=status('Checking the executed archive and predecessor states…'),out=el('div');s.id='government-ai-decision';s.append(st,out);
  nativeHistory(ctx).then(r=>{
@@ -1761,7 +1784,7 @@ function executedWorldPanel(ctx,initialPeriod=null){
   picker.addEventListener('change',renderPeriod);
   out.append(note('The original three periods were executed on '+r.availableByDate+' using temporary private SQLite history. '+(r.linkedProof?'Periods four and five were executed on '+r.linkedProof.availableByDate+' and exactly semantically replayed. ':'Later linked execution unavailable at this cutoff. ')+(r.pairedProof?'Period six was atomically executed for both authority modes and exactly replayed. ':'')+(r.progressionProof?'Period seven extends both exact period-six records and was atomically executed and replayed. ':'')+'Annual periods are simulated dates, not elapsed years. No recurring scheduler or hosted private database is established.'),
    table(['Period','Allocated CAD','Housing support completions','Remaining housing workload'],r.periods.map(p=>[num(p.period),money(p.simulatedBudget.allocatedCents),num(p.programs.planning.completed),num(p.closingState.core.housingEligible)])),
-   field('Inspect executed period',picker),detail,disclose('Execution receipt and verification boundary',{proofs:historyProof(r),limitations:r.limitations}));
+   field('Inspect executed period',picker),detail,recoveryHistoryNodes(ctx),disclose('Execution receipt and verification boundary',{proofs:historyProof(r),limitations:r.limitations}));
   renderPeriod();
  }).catch(()=>{if(active(ctx)){st.textContent='Executed government history unavailable at selected cutoff or archive verification failed.';out.replaceChildren(note('No executed results inferred.'));}});
  return s;

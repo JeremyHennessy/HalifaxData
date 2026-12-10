@@ -124,6 +124,19 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(w["challengeCounts"]["avoidableFailures"],5)
             self.assertEqual(w["adverseExample"][6:8],[8492,8500])
             self.assertNotIn("eventHead",w["primary"])
+        recovery=c["serviceRecovery"]
+        self.assertEqual(recovery["resultId"],"31feb96109e0cd31ed03dc530f3f15fdaac4345f5c24abd238a21b5025193807")
+        self.assertTrue(recovery["simulatedAlternativeDecisionAdopted"])
+        self.assertFalse(recovery["canonicalAdoption"])
+        self.assertFalse(recovery["rawReceiptPublished"])
+        self.assertNotIn("originalRecordIds",recovery)
+        for mode in ("realistic","integrated"):
+            w=recovery["worlds"][mode]
+            self.assertEqual(w["alternatives"]["targeted"]["additionalAllocationCents"],5700000)
+            self.assertEqual(w["alternatives"]["full_retry"]["additionalAllocationCents"],12000000)
+            self.assertEqual(w["alternatives"]["targeted"]["transferCents"],0)
+            self.assertTrue(w["zeroEffectNoCompletion"])
+            self.assertEqual(len(w["rows"]),8)
         margin=c["transitMargin"]
         self.assertEqual(margin["resultId"],"14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b")
         self.assertEqual(margin["priorFeedbackRecordId"],feedback["feedbackRecordId"])

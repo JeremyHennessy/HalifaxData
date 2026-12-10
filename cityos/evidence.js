@@ -761,6 +761,24 @@ async function verifyTransitMargin(opts,feedback,p){
  }
  return p;
 }
+async function verifyServiceRecovery(opts,progression,p){
+ if(opts.cutoff<'2026-12-10')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ const encoded=v=>canonical(v).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+ check(p?.schemaVersion==='public-service-recovery-v1'&&p.availableByDate==='2026-12-10'&&p.period===7&&p.evidenceCutoff==='2026-12-03'&&p.baselinePairId===progression.result.pairId&&p.resultId==='31feb96109e0cd31ed03dc530f3f15fdaac4345f5c24abd238a21b5025193807'&&p.receiptSha256==='58fc4529f5f2826bf2b145d589aa3c64917211be0e4ea8f792832a956e2358b9'&&p.floorBp===5000&&p.timeCap===20,'Recovery scope mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded(body))))===projectionId,'Recovery aggregate checksum mismatch');
+ check(p.simulatedAlternativeDecisionAdopted===true&&p.actualOutcomes===null&&p.actualLedgerPostings.length===0&&['canonicalAdoption','realWorldActionAllowed','collectionAuthorized','privateHistoryPublished','rawReceiptPublished','empiricalModelValidated','scheduledCycleExecutionEstablished','externalIndependentReviewClaimed'].every(k=>p[k]===false),'Recovery authority mismatch');
+ for(const mode of ['realistic','integrated']){
+  const w=p.worlds[mode],a=w.alternatives;
+  check(w.selectedAlternative==='targeted'&&w.fixtureCount===20&&w.zeroEffectNoCompletion===true&&w.zeroEffectTargetedAllocationCents===5700000&&w.rows.map(r=>r.program).join(',')==='culture,economy,environment,planning,procurement,safety,water,wellbeing','Recovery fixtures mismatch');
+  check(a.no_retry.additionalAllocationCents===0&&a.targeted.additionalAllocationCents===5700000&&a.full_retry.additionalAllocationCents===12000000,'Recovery allocation mismatch');
+  for(const r of w.rows)check(r.targetedAttempts===(r.failedCohort>=2?2:0)&&r.fullAttempts===r.failedCohort&&r.targetedCompleted===Math.floor(r.targetedAttempts/2)&&r.fullCompleted===Math.floor(r.fullAttempts/2),'Recovery outcomes mismatch');
+  for(const v of Object.values(a)){const b=v.simulatedBudget;check(v.transferCents===0&&b.annualEnvelopeCents===350000000&&b.annualEnvelopeCents===b.reservedCents+b.unassignedCents&&b.reservedCents===b.allocatedCents+b.unallocatedReservedCents&&Object.values(v.resources).every(r=>r.demand>=0&&r.demand<=r.capacity),'Recovery conservation mismatch');}
+  check(w.rows.reduce((n,r)=>n+r.targetedAllocationCents,0)===a.targeted.additionalAllocationCents&&w.rows.reduce((n,r)=>n+r.fullAllocationCents,0)===a.full_retry.additionalAllocationCents,'Recovery row allocation mismatch');
+ }
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -776,7 +794,9 @@ export async function loadGovernmentContinuation(opts,linked){
  if(transitAlternative)try{transitFeedback=await verifyTransitFeedback(opts,transitAlternative,c.transitFeedback);}catch(e){if(opts.signal?.aborted)throw e;}
  let transitMargin=null;
  if(transitFeedback)try{transitMargin=await verifyTransitMargin(opts,transitFeedback,c.transitMargin);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression,transitAlternative,transitFeedback,transitMargin};
+ let serviceRecovery=null;
+ if(progression)try{serviceRecovery=await verifyServiceRecovery(opts,progression,c.serviceRecovery);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery};
 }
 
 export async function loadUtilityRateContext(opts){
