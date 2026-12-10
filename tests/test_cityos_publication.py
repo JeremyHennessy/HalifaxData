@@ -21,7 +21,7 @@ class WorkbenchPublication(unittest.TestCase):
         # The recovered allocation hold was registered December 5 UTC;
         # earlier government receipts and the December 4 archive remain immutable.
         # Include the December 8 contract linkage at its own known-at date, not an assumed meeting outcome.
-        self.assertIn(b'id="cutoff" value="2026-12-09"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-10"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
@@ -106,6 +106,12 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(detail["closingState"]["core"]["housingEligible"],5)
             self.assertEqual(detail["closingState"]["core"]["transitOnTime"],8560)
             self.assertEqual(detail["pairedRecordId"],paired["result"]["pairId"])
+        alternative=c["transitAlternative"]
+        self.assertEqual(alternative["projectionId"],"298b69879e55a87d2160325fee0433d690e1f47ff64d782a48fd78134f4c300c")
+        self.assertEqual(alternative["availableByDate"],"2026-12-10")
+        self.assertFalse(alternative["rawReceiptPublished"])
+        self.assertNotIn("originalRecordIds",alternative)
+        self.assertEqual(alternative["worlds"]["realistic"]["alternatives"]["targeted"]["allocatedCents"],15000000)
         progression=c["progressionGovernment"]
         self.assertEqual(progression["projectionId"],"d351ddc390aac3672326bacc12a12b62c8b1fc136be23b0b22c56e80f58bf196")
         self.assertEqual(progression["previousResultId"],paired["resultId"])
