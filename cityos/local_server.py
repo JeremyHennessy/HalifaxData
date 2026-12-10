@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from government import cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, operating_world_paired_public, housing_construction_context, housing_transit_access_context, labour_market_context, operating_world_progression_public, utility_rate_context, development_value_context, price_index_context, operating_reassessment_public, council_intelligence_leads, budget_direction_context, adaptive_signal_context, council_decision_briefs, engagement_calendar, transit_draft_budget, mill_cove_context, market_stock_context, engagement_followup, construction_price_context, council_capital_docket, utility_traffic_notices, budget_calendar_context, municipal_road_advisory, provincial_affordability_context, november_labour_release, provincial_budget_engagement, windsor_exchange_context, robie_corridor_readiness, school_travel_context
+from government import operating_world_transit_public, cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, operating_world_paired_public, housing_construction_context, housing_transit_access_context, labour_market_context, operating_world_progression_public, utility_rate_context, development_value_context, price_index_context, operating_reassessment_public, council_intelligence_leads, budget_direction_context, adaptive_signal_context, council_decision_briefs, engagement_calendar, transit_draft_budget, mill_cove_context, market_stock_context, engagement_followup, construction_price_context, council_capital_docket, utility_traffic_notices, budget_calendar_context, municipal_road_advisory, provincial_affordability_context, november_labour_release, provincial_budget_engagement, windsor_exchange_context, robie_corridor_readiness, school_travel_context
 import sqlite3
 from urllib.parse import urlsplit, parse_qs
 
@@ -130,8 +130,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path=="/cityos/api/government-continuation":
             try:
-                _, _, paired, progression = operating_world_progression_public.canonical_history(ROOT)
-                self.send_json(200,{"pairedGovernment":paired,"progressionGovernment":progression})
+                records, _, paired, progression = operating_world_progression_public.canonical_history(ROOT)
+                self.send_json(200,{"pairedGovernment":paired,"progressionGovernment":progression,
+                                    "transitAlternative":operating_world_transit_public.public_projection(ROOT,expected=records)})
             except (ValueError,TypeError,KeyError,OverflowError,OSError,StopIteration):
                 self.send_json(503,{"error":"Matched government continuation unavailable"})
             return

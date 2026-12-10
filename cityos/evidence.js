@@ -722,6 +722,19 @@ async function verifyProgressionGovernment(opts,paired,p){
  }
  return p;
 }
+async function verifyTransitAlternative(opts,progression,p){
+ if(opts.cutoff<'2026-12-10')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-transit-counterfactual-v1'&&p.availableByDate==='2026-12-10'&&p.evidenceCutoff==='2026-12-03'&&p.period===7&&p.baselinePairId===progression.result.pairId&&p.projectionId==='298b69879e55a87d2160325fee0433d690e1f47ff64d782a48fd78134f4c300c'&&p.resultId==='b65c876fd9b8e3171f7f38c65314f86130ece961d3fe38a36cc847f2b98e189b','Transit alternative identity or cutoff mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Transit aggregate checksum mismatch');
+ check(p.actualOutcomes===null&&p.actualLedgerPostings.length===0&&['realWorldActionAllowed','empiricalModelValidated','privateHistoryPublished','rawReceiptPublished','collectionAuthorized','scheduledCycleExecutionEstablished','externalIndependentReviewClaimed'].every(k=>p[k]===false),'Transit alternative authority mismatch');
+ for(const mode of ['realistic','integrated']){
+  const w=p.worlds[mode],q=progression.periodDetails[mode],a=w.alternatives;
+  check(w.baselineRecordId===q.periodId&&a.retained.onTimeNominal===q.closingState.core.transitOnTime&&a.retained.totalAllocatedCents===q.simulatedBudget.allocatedCents&&a.targeted.onTimeAtStress>=w.targetOnTime&&w.decision.actualDecisionAdopted===false&&w.decision.simulatedDecisionAdopted===true,'Transit alternative baseline mismatch');
+ }
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -731,7 +744,9 @@ export async function loadGovernmentContinuation(opts,linked){
  const paired=await loadPairedGovernment(opts,linked,c.pairedGovernment);
  let progression=null;
  try{progression=await verifyProgressionGovernment(opts,paired,c.progressionGovernment);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression};
+ let transitAlternative=null;
+ if(progression)try{transitAlternative=await verifyTransitAlternative(opts,progression,c.transitAlternative);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative};
 }
 
 export async function loadUtilityRateContext(opts){

@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression};
+  if(linked)try{({paired,progression,transitAlternative}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative};
  })());
  return commandHistories.get(ctx);
 }
@@ -1795,8 +1795,27 @@ function matchedAuthorityPanel(ctx,initialPeriod=null){
  })().catch(()=>{if(active(ctx)){st.textContent='Matched authority execution unavailable at selected cutoff.';out.replaceChildren(note('No alternative outcome inferred.'));}});
  return s;
 }
+function transitCounterfactualPanel(ctx){
+ const s=section('Transit reliability: a lower-resource AI decision','Executed synthetic alternative · period seven, not a new period'),st=status('Checking exact executed alternative…'),out=el('div');s.id='transit-counterfactual';s.append(st,out);
+ (async()=>{const {transitAlternative:p}=await commandHistory(ctx);if(!active(ctx))return;
+  if(!p){st.textContent='Executed alternative unavailable at the selected cutoff.';return;}
+  const rate=(v,d)=>(100*v/d).toFixed(1)+'%',labels={realistic:'Realistic AI',integrated:'Integrated AI'},options={no_additional_transit:'No additional transit work',retained:'Retained allocation',targeted:'Selected lower-resource alternative'};
+  const pick=select('transit-counterfactual-world',Object.entries(labels)),detail=el('div');
+  const show=()=>{const w=p.worlds[pick.value],a=w.alternatives,t=a.targeted,r=a.retained;
+   detail.replaceChildren(el('h3',labels[pick.value]+' — simulated decision'),el('p','The selected alternative allocates '+money(r.allocatedCents-t.allocatedCents)+' less to transit and meets the '+rate(w.targetOnTime,w.denominator)+' reliability target at the declared 40% correction-realization floor. It has less nominal reliability than the retained allocation.'),
+    table(['Alternative','Transit allocation','Nominal on-time','At 40% realization'],Object.entries(options).map(([k,label])=>[label,money(a[k].allocatedCents),rate(a[k].onTimeNominal,w.denominator),rate(a[k].onTimeAtStress,w.denominator)])),
+    table(['Shared modeled resources','Retained','Selected'],[['All program allocations',money(r.totalAllocatedCents),money(t.totalAllocatedCents)],['Staff hours',r.resourceDemands.shared_staff_hours,t.resourceDemands.shared_staff_hours],['Equipment hours',r.resourceDemands.shared_equipment_hours,t.resourceDemands.shared_equipment_hours]]),
+    el('p','At 20% realization, the selected alternative reaches '+rate(w.sensitivity.find(x=>x.realizationBp===2000).onTime,w.denominator)+' and fails the target. Reassess at simulated date '+w.reassessAtSimulatedDate+'.'),
+    note('Both AI jurisdictions are separate simulations. The 40% stress floor is an assumption, not measured Halifax Transit effectiveness. Actual funds, staffing, route equity, safety and policy effects remain unknown; unassigned resources are not savings or carryover. No actual policy or spending.'),
+    disclose('Sensitivity, budget and exact execution identity',{sensitivity:w.sensitivity,budget:w.simulatedBudget,resources:w.resources,evidenceCutoff:p.evidenceCutoff,availableByDate:p.availableByDate,recordId:p.alternativeRecordId,resultId:p.resultId,receiptSha256:p.receiptSha256,execution:p.execution,limitations:w.limitations,independentExternalReview:p.externalIndependentReviewClaimed}));};
+  const source=el('a','Inspect the successful synthetic experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48451695877';
+  pick.addEventListener('change',show);st.textContent='Executed and semantically replayed alternative; original seven-period history preserved.';out.append(field('Experimental jurisdiction',pick),detail,source);show();
+ })().catch(()=>{if(active(ctx))st.textContent='Executed alternative could not be verified; no outcome inferred.';});
+ return s;
+}
 async function policy(ctx,params){
  root.append(head('Government / decisions and policy','Government decisions and policy','Inspect reported actual decisions, the experimental government’s implemented policies and alternative strategies. All AI authority and allocations are hypothetical.'));
+ if(ctx.cutoff>='2026-12-10')root.append(scopePanel(transitCounterfactualPanel(ctx),'ai'));
  root.append(scopePanel(actualDecisionPanel(ctx),'real'));
  root.append(scopePanel(budgetDirectionPanel(ctx,true),'real'));
  root.append(scopePanel(councilIntelligencePanel(ctx),'real'));
