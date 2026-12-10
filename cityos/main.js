@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative,transitFeedback}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin};
  })());
  return commandHistories.get(ctx);
 }
@@ -1824,9 +1824,19 @@ function transitFeedbackNodes(f,mode,w){
  note('Abstract time slots and effectiveness are synthetic assumptions, not calibrated operating times or measured transit performance. No actual expenditure, safety, geographic equity or empirical policy effectiveness is established.'),
  source,disclose('Feedback execution provenance',{projectionId:f.projectionId,resultId:f.resultId,feedbackRecordId:f.feedbackRecordId,receiptSha256:f.receiptSha256,execution:f.execution,challengeCounts:c,gridStepBp:a.challengeGridStepBp})];
 }
+function transitMarginNodes(p,mode,w){
+ if(!p)return [el('p','Authenticated service-margin alternatives unavailable at this cutoff.')];
+ const rows=p.worlds[mode].rows,rate=n=>(100*n/w.denominator).toFixed(2)+'%';
+ const source=el('a','Inspect the executed service-margin experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48571823112';
+ return [el('h4','Resilient service-margin alternatives'),
+  el('p','Five unselected synthetic strategies preserve the reliability target whenever the maximum available intervention could reach it in the registered fixtures. Three of six fixtures missed the target even at maximum capacity; these are not probabilities.'),
+  el('p','Illustrative executed fixture: initial 85.00% reliability, immediate feedback, fully effective subsequent intervention.'),
+  table(['Maximum service loss (pp)','Extra allocation','Closing reliability','Target met (fixtures)'],rows.map(r=>[(r.marginBp/100).toFixed(2),money(r.exampleExtraAllocationCents),rate(r.exampleClosingOnTime),r.targetMetCount+' / '+r.fixtureCount])),
+  note('No margin selected, no policy adopted, no new canonical period. Nine other programs remain fixed. Unused resources are not actual savings or transferable funds. Geographic equity, safety and actual effectiveness are unknown.'),source];
+}
 function transitCounterfactualPanel(ctx){
  const s=section('Transit reliability: a lower-resource AI decision','Executed synthetic alternative · period seven, not a new period'),st=status('Checking exact executed alternative…'),out=el('div');s.id='transit-counterfactual';s.append(st,out);
- (async()=>{const {transitAlternative:p,transitFeedback:feedback}=await commandHistory(ctx);if(!active(ctx))return;
+ (async()=>{const {transitAlternative:p,transitFeedback:feedback,transitMargin:margin}=await commandHistory(ctx);if(!active(ctx))return;
   if(!p){st.textContent='Executed alternative unavailable at the selected cutoff.';return;}
   const rate=(v,d)=>(100*v/d).toFixed(1)+'%',labels={realistic:'Realistic AI',integrated:'Integrated AI'},options={no_additional_transit:'No additional transit work',retained:'Retained allocation',targeted:'Selected lower-resource alternative'};
   const pick=select('transit-counterfactual-world',Object.entries(labels)),detail=el('div');
@@ -1840,6 +1850,7 @@ function transitCounterfactualPanel(ctx){
     table(['Initial realization','Extra attempts (bounded)','Extra allocation','Extra staff / equipment hours','Result if feasible'],transitContingency(w).map(x=>[(x.bp/100)+'%',x.attempts,money(x.cents),x.staff+' / '+x.equipment,rate(x.onTime,w.denominator)+(x.met?' — target met':' — target missed at limit')])),
     note('Do not treat the reserve as available cash, staffed capacity or an adopted policy. Same per-attempt costs and resource demands are assumed; the model does not establish feedback timing, operational feasibility, route equity or safety.'),
     ...transitFeedbackNodes(feedback,pick.value,w),
+    ...transitMarginNodes(margin,pick.value,w),
     note('Both AI jurisdictions are separate simulations. The 40% stress floor is an assumption, not measured Halifax Transit effectiveness. Actual funds, staffing, route equity, safety and policy effects remain unknown; unassigned resources are not savings or carryover. No actual policy or spending.'),
     disclose('Sensitivity, budget and exact execution identity',{sensitivity:w.sensitivity,budget:w.simulatedBudget,resources:w.resources,evidenceCutoff:p.evidenceCutoff,availableByDate:p.availableByDate,recordId:p.alternativeRecordId,resultId:p.resultId,receiptSha256:p.receiptSha256,execution:p.execution,limitations:w.limitations,independentExternalReview:p.externalIndependentReviewClaimed}));};
   const source=el('a','Inspect the successful synthetic experiment');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48451695877';
