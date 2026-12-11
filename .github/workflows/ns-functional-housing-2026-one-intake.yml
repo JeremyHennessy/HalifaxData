@@ -1,0 +1,45 @@
+name: Bounded provincial functional expenditure and housing stock intake
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-functional-housing-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-functional-housing-2026-dec11-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact cumulative research warehouse
+        uses: actions/download-artifact@v4
+        with:
+          name: ns-stat-releases-2026-research-only
+          run-id: 48875523292
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-prior/
+      - name: Verify input and compile
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "d743f4b797b05a67d085a339ecd3a430b2884ee8409f81ba10aa6370d2ee2c28  $RUNNER_TEMP/ns-prior/research-warehouse.sqlite" | sha256sum -c
+          python3 -m py_compile warehouse/tools/intake_ns_functional_housing_2026.py
+          cp "$RUNNER_TEMP/ns-prior/research-warehouse.sqlite" "$RUNNER_TEMP/research-warehouse.sqlite"
+      - name: Capture and normalize new scoped releases
+        run: |
+          python3 -m warehouse.tools.intake_ns_functional_housing_2026 "$RUNNER_TEMP/research-warehouse.sqlite" "$RUNNER_TEMP/ns-functional-housing"
+          cp "$RUNNER_TEMP/research-warehouse.sqlite" "$RUNNER_TEMP/ns-functional-housing/research-warehouse.sqlite"
+      - name: Retain research data or failure receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-functional-housing-2026-research-only
+          path: ${{ runner.temp }}/ns-functional-housing/
+          if-no-files-found: warn
+          retention-days: 14
