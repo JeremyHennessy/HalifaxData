@@ -14,7 +14,7 @@ from warehouse.tools.intake_ns_stat_releases_2026 import HTMLText,htmltext,NoRed
 BASE_SHA="d743f4b797b05a67d085a339ecd3a430b2884ee8409f81ba10aa6370d2ee2c28"
 SOURCES=[
  {"id":"ns-ccofog-2025-release-2026-11-26","url":"https://novascotia.ca/finance/statistics/news.asp?id=22528","title":"GOVERNMENT EXPENDITURE BY FUNCTION, 2025","releaseDate":"2026-11-26","scope":"Consolidated provincial-local CCOFOG government expenditure per capita; 2025 reference year, not provincial Public Accounts. Population denominator July 1, 2025 per release. Rounded published values, not payments."},
- {"id":"ns-housing-stock-q3-2026-release-2026-11-30","url":"https://novascotia.ca/finance/statistics/archive_news.asp?df=&dg=&dti=36&dto=0&id=22534","title":"HOUSING STOCK, Q3 2026","releaseDate":"2026-11-30","scope":"Province-wide residential housing stock, Q3 2026 release vintage. Stock, tenure and dwelling-type classifications overlap; private/occupied breakdown unavailable."}]
+ {"id":"ns-housing-stock-q3-2026-release-2026-11-30","url":"https://novascotia.ca/finance/statistics/archive_news.asp?df=&dg=&dti=36&dto=0&id=22534","title":"HOUSING STOCK, Q3 2026","releaseDate":"2026-11-30","scope":"Province-wide residential housing stock, Q3 2026 release vintage. Stock, tenure and dwelling-type classifications overlap; private/occupied breakdown unavailable. Annual growth excluded because comparison prose contradicts its year-over-year heading."}]
 # Each selector is an exact text-context pattern checked against an independent
 # reading of the release. Values are parsed from captured source, not these expectations.
 N=r"([\d,]+(?:\.\d+)?)"
@@ -77,7 +77,6 @@ NATIONAL=[
 HOUSING=[
  ("housing_stock",r"Nova Scotia had a housing stock of "+N+r" units","506844","dwellings"),
  ("housing_stock_qoq_growth",r"Nova Scotia had a housing stock of [\d,]+ units, up "+N+r"% from Q2 2026","0.32","percent"),
- ("housing_stock_yoy_growth",r"Nova Scotia's housing stock has grown by "+N+r"%","1.4","percent"),
  ("housing_stock_per_1000",r"Nova Scotia's housing stock amounts to "+N+r" units per 1,000 residents","459.3","dwellings_per_1000_residents"),
  ("owned_stock_per_1000",r"housing stock includes "+N+r" units per 1,000 residents of owned stock","299.8","dwellings_per_1000_residents"),
  ("rented_stock_per_1000",N+r" units per 1,000 residents of rented stock","155.9","dwellings_per_1000_residents"),
@@ -104,7 +103,6 @@ FIELDS={"research_ns_functional_expenditure":{
 METRICS={
  "housing_stock":"Reported total dwelling stock, not completions, vacant units or available listings.",
  "housing_stock_qoq_growth":"Q3 2026 stock change versus Q2 2026, percent as published.",
- "housing_stock_yoy_growth":"Q3 2026 stock change versus Q3 2025, percent as published.",
  "housing_stock_per_1000":"Reported total stock divided by source population denominator and scaled to 1,000 residents.",
  "owned_stock_per_1000":"Source tenure classification owned housing per 1,000 residents.",
  "rented_stock_per_1000":"Source tenure classification rented housing per 1,000 residents.",
@@ -134,6 +132,7 @@ def functional(s,text):
     for parent,k,pat,expected in SUB:
         token,value,excerpt=find(text,pat,expected)
         rows.append((s["id"],"CA-NS",2025,k,parent,"selected_subfunction",token,value,"CAD_per_capita","consolidated_provincial_local","CCOFOG_government_finance_statistics",excerpt))
+    need(len({(r[0],r[1],r[2],r[3],r[4]) for r in rows})==len(rows),"Duplicate functional keys")
     totals={r[1]:Decimal(r[7]) for r in rows if r[5]=="total"}
     components={g:sum(Decimal(r[7]) for r in rows if r[1]==g and r[5]=="function") for g in totals}
     need(totals["CA-NS"]==components["CA-NS"],"Nova Scotia nine-function total mismatch")
