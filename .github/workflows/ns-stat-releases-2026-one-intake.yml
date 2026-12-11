@@ -1,0 +1,45 @@
+name: One bounded Nova Scotia statistics release research intake
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-stat-releases-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-stat-releases-2026-dec11-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact prior verified research warehouse artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ns-boc-2026-research-only
+          run-id: 48874802283
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-prior/
+      - name: Validate exact input and compile
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "93c874f572f3c6d2995fe7303e09e5e2c3bb11d6b524e594db3015e68cd5bde4  $RUNNER_TEMP/ns-prior/research-warehouse.sqlite" | sha256sum -c
+          python3 -m py_compile warehouse/tools/intake_ns_stat_releases_2026.py
+          cp "$RUNNER_TEMP/ns-prior/research-warehouse.sqlite" "$RUNNER_TEMP/research-warehouse.sqlite"
+      - name: Acquire and ingest new scoped provincial releases
+        run: |
+          python3 -m warehouse.tools.intake_ns_stat_releases_2026 "$RUNNER_TEMP/research-warehouse.sqlite" "$RUNNER_TEMP/ns-stat-new"
+          cp "$RUNNER_TEMP/research-warehouse.sqlite" "$RUNNER_TEMP/ns-stat-new/research-warehouse.sqlite"
+      - name: Retain original source bytes, dictionary and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-stat-releases-2026-research-only
+          path: ${{ runner.temp }}/ns-stat-new/
+          if-no-files-found: warn
+          retention-days: 14
