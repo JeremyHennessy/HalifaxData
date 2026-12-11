@@ -1,0 +1,36 @@
+name: One new Bank of Canada 2026 policy rate research intake
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-boc-2026-one-intake.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ns-boc-2026-through-dec10-one-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild retained warehouse
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile warehouse/tools/intake_boc_2026.py
+          python3 warehouse/tools/build_warehouse.py "$RUNNER_TEMP/ns-db"
+      - name: Capture new date window once and validate normalized rows
+        run: |
+          python3 -m warehouse.tools.intake_boc_2026 "$RUNNER_TEMP/ns-db/nova-scotia-warehouse.sqlite" "$RUNNER_TEMP/ns-boc"
+          cp "$RUNNER_TEMP/ns-db/nova-scotia-warehouse.sqlite" "$RUNNER_TEMP/ns-boc/research-warehouse.sqlite"
+      - name: Retain research data or failure receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-boc-2026-research-only
+          path: ${{ runner.temp }}/ns-boc/
+          if-no-files-found: warn
+          retention-days: 14
