@@ -68,5 +68,103 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertEqual(coordinated.execute(db)["created"], [False, False])
                 self.assertEqual(restore.rows(db), complete)
                 self.assertEqual(complete[:len(prefix)], prefix)
+                self._verify_bounded_receipt(retained, first, later, result["history"])
             finally:
                 db.close()
+
+    def _verify_bounded_receipt(self, retained, first, later, history):
+        """Audit the executed alternatives without publishing private records or tapes."""
+        import json
+        import os
+
+        self.assertEqual(first["id"], state.identity(first["proposal"]))
+        self.assertEqual(later["id"], state.identity(later["proposal"]))
+        ids = [row["id"] for row in history["records"]]
+        self.assertEqual(ids[-3:], [retained["id"], first["id"], later["id"]])
+        worlds = {}
+        fixtures = coordinated.fixtures_from_recovery(retained)
+        for mode in coordinated.MODES:
+            fixture = fixtures[mode]
+            opening = fixture["alternatives"]["no_retry"]
+            target = fixture["alternatives"]["targeted"]["programRecovery"]
+            schedule = first["proposal"]["worlds"][mode]
+            phases = {}
+            for name in ("declaredAlternatives", "stressAlternatives"):
+                alternatives = {}
+                for policy in coordinated.POLICIES:
+                    outcome = schedule[name][policy]
+                    self.assertTrue(outcome["admitted"])
+                    cost = 0
+                    demand = {k: v["demand"] for k, v in opening["resources"].items()}
+                    programs = {}
+                    for domain, row in outcome["programs"].items():
+                        events = [e for e in outcome["events"] if e["domain"] == domain]
+                        launches = sum(e["event"] == "launch" for e in events)
+                        successes = sum(e["event"] == "result" and e["success"] for e in events)
+                        results = sum(e["event"] == "result" for e in events)
+                        self.assertEqual((row["attempts"], row["completed"], row["pending"]),
+                                         (launches, successes, launches-results))
+                        per = target[domain]
+                        if launches:
+                            self.assertGreater(per["attempts"], 0)
+                            self.assertLessEqual(launches, per["attempts"])
+                            cents, remainder = divmod(per["additionalAllocationCents"], per["attempts"])
+                            self.assertEqual(remainder, 0)
+                            cost += cents * launches
+                            for resource in demand:
+                                units, remainder = divmod(per["additionalResourceDemands"][resource],
+                                                          per["attempts"])
+                                self.assertEqual(remainder, 0)
+                                demand[resource] += units * launches
+                        if domain in coordinated.DOMAINS:
+                            programs[domain] = {k: row[k] for k in ("attempts", "completed", "pending")}
+                    self.assertEqual(cost, sum(row["cents"] for row in outcome["additionalSimulatedLedger"]))
+                    self.assertEqual(cost, outcome["simulatedBudget"]["allocatedCents"]
+                                     - opening["simulatedBudget"]["allocatedCents"])
+                    self.assertEqual(cost, opening["simulatedBudget"]["unallocatedReservedCents"]
+                                     - outcome["simulatedBudget"]["unallocatedReservedCents"])
+                    self.assertEqual(demand, {k: v["demand"] for k, v in outcome["resources"].items()})
+                    self.assertTrue(all(outcome["resources"][k]["capacity"] >= v for k, v in demand.items()))
+                    self.assertEqual(outcome["actualLedgerPostings"], [])
+                    self.assertEqual(outcome["transferCents"], 0)
+                    alternatives[policy] = {"additionalAllocationCents": cost, "programs": programs,
+                                            "holdingViolationTicks": len(outcome["holdingViolations"]),
+                                            "inFlightCapacityVerified": outcome["inFlightCapacityVerified"]}
+                self.assertEqual(alternatives["none"]["additionalAllocationCents"], 0)
+                phases[name] = alternatives
+            settled = later["proposal"]["worlds"][mode]
+            prior = schedule["checkpoint"]["body"]["prior"]
+            self.assertEqual(settled["newLaunches"], 0)
+            self.assertEqual(settled["newAllocationCents"], 0)
+            self.assertEqual(settled["resources"], prior["resources"])
+            self.assertEqual(settled["simulatedBudget"], prior["simulatedBudget"])
+            self.assertEqual(settled["actualLedgerPostings"], [])
+            worlds[mode] = {"selectedPolicy": schedule["selectedPolicy"], **phases,
+                            "reassessment": {"fromTick": settled["fromTick"],
+                                             "throughTick": settled["reassessmentTick"],
+                                             "newAllocationCents": settled["newAllocationCents"],
+                                             "newLaunches": settled["newLaunches"],
+                                             "holdingViolationTicks": len(settled["holdingViolations"]),
+                                             "priorHoldingViolationTicks": len(settled["priorHoldingViolations"]),
+                                             "programs": {d: {k: settled["programs"][d][k]
+                                                              for k in ("attempts", "completed", "pending")}
+                                                          for d in coordinated.DOMAINS}}}
+        body = {"schemaVersion": "bounded-coordinated-test-receipt-v1",
+                "classification": "isolated_synthetic_execution_test_not_canonical_adoption",
+                "sourceCommit": os.environ.get("GITHUB_SHA"),
+                "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
+                "baselineRecoveryRecordId": retained["id"],
+                "scheduleRecordId": first["id"], "reassessmentRecordId": later["id"],
+                "evidenceCutoff": first["proposal"]["cutoff"],
+                "recordCount": len(ids), "worlds": worlds,
+                "appendReopenAndDuplicateNoOpTested": True,
+                "canonicalAdoption": False, "actualDecisionAdopted": False,
+                "actualOutcomes": None, "realWorldActionAllowed": False,
+                "empiricalModelValidated": False, "privateHistoryPublished": False,
+                "publicationAllowed": False}
+        # Bounded test summary only; no snapshot, raw proposal, full tape,
+        # private database, actual observations or record bodies are emitted.
+        receipt = {"body": body, "receiptId": state.identity(body)}
+        encoded = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        self.assertLess(len(encoded.encode("utf-8")), 24000)
+        print("COORDINATED_TEST_RECEIPT " + encoded, flush=True)
