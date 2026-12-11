@@ -19,6 +19,24 @@ class ServiceRecovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recovery.plan(*args)
 
+    def test_public_aggregate_reuses_exact_progression_replay(self):
+        from unittest.mock import patch
+        from government import operating_world_progression_public as progression
+        from government import operating_world_service_recovery_public as public
+        records, _, projection = progression.canonical_records()
+        with patch.object(progression, 'public_projection', side_effect=AssertionError('redundant replay')):
+            result = public.public_projection(expected=records, progression_projection=projection)
+            self.assertEqual(result['resultId'], public.RESULT)
+            self.assertEqual(result['projectionId'], state.identity({k: v for k, v in result.items()
+                                                                     if k != 'projectionId'}))
+            self.assertFalse(result['canonicalAdoption'])
+            self.assertEqual(result['actualLedgerPostings'], [])
+            forged = copy.deepcopy(projection)
+            forged['resultId'] = '0' * 64
+            forged['projectionId'] = state.identity({k: v for k, v in forged.items() if k != 'projectionId'})
+            with self.assertRaisesRegex(ValueError, 'Exact reused progression projection required'):
+                public.public_projection(expected=records, progression_projection=forged)
+
     def test_append_reopen_and_forgery(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"state.sqlite"

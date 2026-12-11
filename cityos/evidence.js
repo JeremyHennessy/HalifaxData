@@ -779,6 +779,15 @@ async function verifyServiceRecovery(opts,progression,p){
  }
  return p;
 }
+async function verifyCoordinatedRecovery(opts,recovery,p){
+ if(opts.cutoff<'2026-12-11')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-coordinated-recovery-test-v1'&&p.availableByDate==='2026-12-11'&&p.period===recovery.period&&p.baselineRecoveryResultId===recovery.resultId&&p.summary.evidenceCutoff===recovery.evidenceCutoff&&p.projectionId==='bc71df245031402ec274624fe28bbde68a088480f668c7059144b026165c3601','Coordinated test scope mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Coordinated summary checksum mismatch');
+ check(p.actualOutcomes===null&&['canonicalAdoption','actualDecisionAdopted','realWorldActionAllowed','collectionAuthorized','privateHistoryPublished','rawReceiptPublished','empiricalModelValidated','scheduledCycleExecutionEstablished','externalIndependentReviewClaimed'].every(k=>p[k]===false),'Coordinated authority mismatch');
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -796,7 +805,9 @@ export async function loadGovernmentContinuation(opts,linked){
  if(transitFeedback)try{transitMargin=await verifyTransitMargin(opts,transitFeedback,c.transitMargin);}catch(e){if(opts.signal?.aborted)throw e;}
  let serviceRecovery=null;
  if(progression)try{serviceRecovery=await verifyServiceRecovery(opts,progression,c.serviceRecovery);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery};
+ let coordinatedRecovery=null;
+ if(serviceRecovery)try{coordinatedRecovery=await verifyCoordinatedRecovery(opts,serviceRecovery,c.coordinatedRecovery);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery};
 }
 
 export async function loadUtilityRateContext(opts){

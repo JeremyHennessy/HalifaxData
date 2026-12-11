@@ -80,13 +80,25 @@ def simulate(q, f, cap, rate, alternative):
 
 
 def evaluate(wrapper, baseline, *, root=state.ROOT):
+    return _evaluate(wrapper, baseline, root=root)
+
+
+def _evaluate(wrapper, baseline, *, root=state.ROOT, projection=None):
+    # Only the read-only aggregate reuses the projection from its own exact replay.
+    # Private append/rebuild callers still perform the original full replay.
     state.verify_snapshot(wrapper)
     p = baseline["proposal"]
     need(baseline["id"] == state.identity(p) == public.PAIR and p["period"] == 7
          and p["snapshotId"] == wrapper["id"] and p["cutoff"] == wrapper["state"]["cutoff"]
          and set(p["worlds"]) == set(city.MODES) and p["actualOutcomes"] is None
          and p["actualLedgerPostings"] == [] and p["realWorldActionAllowed"] is False, "Exact baseline required")
-    projection = public.public_projection(root)
+    if projection is None:
+        projection = public.public_projection(root)
+    else:
+        need(projection["resultId"] == public.RESULT == state.identity(projection["result"])
+             and projection["projectionId"] == state.identity({k: v for k, v in projection.items()
+                                                               if k != "projectionId"}),
+             "Exact reused progression projection required")
     feasibility = preflight.evaluate(projection)
     worlds = {}
     for mode in city.MODES:

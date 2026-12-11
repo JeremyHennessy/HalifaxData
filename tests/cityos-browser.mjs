@@ -5,9 +5,33 @@ export async function cityosJourneys(browser,out,report){
  const port=await new Promise((resolve,reject)=>{let buf='';const t=setTimeout(()=>reject(Error('Local cityos bridge startup timeout')),20000);proc.on('exit',code=>{clearTimeout(t);reject(Error('Local bridge stopped '+code));});proc.stdout.on('data',chunk=>{buf+=chunk;const m=buf.match(/CITYOS_READY (\d+)/);if(m){clearTimeout(t);resolve(m[1]);}});proc.stderr.on('data',chunk=>{if(buf.length<5000)buf+=chunk;});});
  const origin='http://127.0.0.1:'+port,base=origin+'/cityos/';const contexts=[];
  async function open(width,config){
-  const context=await browser.newContext({viewport:{width,height:900}});contexts.push(context);const page=await context.newPage();page.on('pageerror',e=>report.errors.push('cityos: '+e.message));await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());if(config)await config(page);await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');return page;
+  const context=await browser.newContext({viewport:{width,height:900}});contexts.push(context);const page=await context.newPage();tracePage(page);page.on('pageerror',e=>report.errors.push('cityos: '+e.message));await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());if(config)await config(page);await page.goto(base);await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='briefing');return page;
  }
- async function nav(page,route){await page.goto(base+'#/'+route);await page.waitForFunction(key=>document.querySelector('main')?.dataset.route===key,route.split('/')[0].split('?')[0]);}
+ // Keep bounded, query-free loopback timing evidence for the recurring navigation timeout.
+ const navigationTrace=new WeakMap();
+ function tracePage(page){
+  const pending=new Map(),finished=[];
+  const localPath=request=>{const u=new URL(request.url());return u.origin===origin?u.pathname:null;};
+  page.on('request',request=>{const path=localPath(request);if(path!==null)pending.set(request,{path,start:Date.now(),status:null,headersMs:null});});
+  page.on('response',response=>{const entry=pending.get(response.request());if(entry){entry.status=response.status();entry.headersMs=Date.now()-entry.start;}});
+  const complete=(request,outcome)=>{const entry=pending.get(request);if(!entry)return;pending.delete(request);finished.push({path:entry.path,status:entry.status,headersMs:entry.headersMs,elapsedMs:Date.now()-entry.start,outcome});if(finished.length>64)finished.shift();};
+  page.on('requestfinished',request=>complete(request,'finished'));
+  page.on('requestfailed',request=>complete(request,'failed'));
+  navigationTrace.set(page,{pending,finished});
+ }
+ async function nav(page,route){
+  const started=Date.now(),key=route.split('/')[0].split('?')[0],trace=navigationTrace.get(page);
+  if(trace)trace.finished.length=0;
+  try{await page.goto(base+'#/'+route);await page.waitForFunction(key=>document.querySelector('main')?.dataset.route===key,key);}
+  catch(error){
+   const now=Date.now(),width=page.viewportSize()?.width??null;
+   const failure={target:key,width,elapsedMs:now-started,pending:trace?[...trace.pending.values()].slice(0,64).map(x=>({path:x.path,status:x.status,headersMs:x.headersMs,elapsedMs:now-x.start})):[],pendingCount:trace?.pending.size??0,finished:trace?.finished.slice()??[]};
+   (report.cityosNavigationFailures??=[]).push(failure);
+   console.error('CityOS navigation failure: '+JSON.stringify(failure));
+   try{await page.screenshot({path:out+'/cityos-navigation-failure-'+width+'.png',fullPage:false,timeout:3000});}catch{}
+   throw error;
+  }
+ }
  try{
   for(const width of [360,768,1440]){
    const page=await open(width);await page.locator('#command-perspective').selectOption('compare');assert.match(await page.locator('#content').innerText(),/96/);assert.match(await page.locator('#content').innerText(),/71% \/ 85%/);

@@ -37,3 +37,44 @@ class WorkbenchBridge(unittest.TestCase):
         with self.assertRaises(ValueError):s.evaluate(b'{"x":1,"x":2}')
         c=config();c["assessment"]["unitCostCents"]=0
         with self.assertRaises(ValueError):s.evaluate(json.dumps(c).encode())
+
+    def test_slow_projection_does_not_block_independent_read(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event, Thread
+        from unittest.mock import patch
+        from urllib.request import urlopen
+        from urllib.error import HTTPError
+        entered, release = Event(), Event()
+        def slow(_root):
+            entered.set()
+            if not release.wait(10):
+                raise ValueError("Test release not received")
+            return {"syntheticFixture": True}
+        with patch.object(s.operating_world_public, "public_projection", side_effect=slow):
+            with s.BoundedLoopbackServer(("127.0.0.1", 0), s.Handler) as server:
+                runner = Thread(target=server.serve_forever, daemon=True)
+                runner.start()
+                base = f"http://127.0.0.1:{server.server_port}"
+                def read(path):
+                    with urlopen(base + path, timeout=5) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.headers["Cache-Control"], "no-store")
+                        return json.load(response)
+                try:
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        pending = pool.submit(read, "/cityos/api/operating-world")
+                        try:
+                            self.assertTrue(entered.wait(3))
+                            fast = pool.submit(read, "/cityos/api/capabilities")
+                            self.assertFalse(fast.result(timeout=3)["realWorldActionAllowed"])
+                            self.assertFalse(pending.done())
+                            with self.assertRaises(HTTPError) as err:
+                                read("/government/private.sqlite")
+                            self.assertEqual(err.exception.code, 404)
+                        finally:
+                            release.set()
+                        self.assertEqual(pending.result(timeout=3), {"syntheticFixture": True})
+                finally:
+                    release.set()
+                    server.shutdown()
+                    runner.join(timeout=3)
