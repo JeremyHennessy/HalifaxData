@@ -1,0 +1,36 @@
+name: One bounded historical equalization source intake
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-equalization-one-intake.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ns-equalization-entitlements-1981-2023-one-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify checkout and rebuild retained warehouse
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile warehouse/tools/intake_equalization.py
+          python3 warehouse/tools/build_warehouse.py "$RUNNER_TEMP/ns-db"
+      - name: Acquire exact licensed source once and ingest losslessly
+        run: |
+          python3 warehouse/tools/intake_equalization.py "$RUNNER_TEMP/ns-db/nova-scotia-warehouse.sqlite" "$RUNNER_TEMP/ns-equalization"
+          cp "$RUNNER_TEMP/ns-db/nova-scotia-warehouse.sqlite" "$RUNNER_TEMP/ns-equalization/research-warehouse.sqlite"
+      - name: Retain outcome including failed access receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-equalization-intake-research-only
+          path: ${{ runner.temp }}/ns-equalization/
+          if-no-files-found: warn
+          retention-days: 14
