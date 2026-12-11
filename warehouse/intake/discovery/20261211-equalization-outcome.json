@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "ns-bounded-acquisition-receipt-v1",
+  "sourceId": "finance-canada-equalization-entitlements-1981-2023",
+  "sourceURL": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/bcd4035b-e4e4-4b51-868f-ca482e46ba76/download/equalization-entitlements.csv",
+  "policySha256": "47d776e188156250114128f42ec1bbb4a0f5d204face2777fb9d899734413136",
+  "startedAt": "2026-12-11T20:59:22.195265+00:00",
+  "runId": "48874470043",
+  "commit": "4b4275e4ff415ce3bdc07d3dc62cc6a192b21a53",
+  "requests": 1,
+  "rawBytesRetained": false,
+  "httpStatus": 302,
+  "status": "held",
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "retryAllowed": false,
+  "independentReviewCompleted": false,
+  "failureType": "HTTPError",
+  "failureMessage": "HTTP Error 302: FOUND",
+  "finishedAt": "2026-12-11T20:59:22.567318+00:00",
+  "interpretation": "The deliberately restricted opener refused a redirect. No Location header was retained. A 302 is not publisher denial; no retry, destination substitution or raw capture is established.",
+  "receiptArtifactId": 16569551216
+}
