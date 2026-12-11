@@ -1,0 +1,93 @@
+name: Offline provincial data catalogue qualification
+on:
+  push:
+    branches:
+      - research/ns-data-catalogue-20261211
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and rebuild from retained projections
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile warehouse/tools/build_warehouse.py warehouse/tools/export_catalogue.py
+          python3 warehouse/tools/build_warehouse.py "$RUNNER_TEMP/ns-db"
+      - name: Inspect every SQLite table and field and build portable site
+        run: |
+          mkdir -p "$RUNNER_TEMP/ns-catalogue"
+          python3 warehouse/tools/export_catalogue.py "$RUNNER_TEMP/ns-db/nova-scotia-warehouse.sqlite" "$RUNNER_TEMP/ns-catalogue"
+          python3 - <<'PY'
+          import csv, json, os, pathlib, sqlite3
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          out=root/"ns-catalogue"
+          d=json.loads((out/"catalogue.json").read_text())
+          assert len(d["tables"])==25
+          assert len(d["observedPaths"])==2038
+          assert len(d["collections"])==26 and len(d["sources"])==143
+          assert len(d["columns"])==len(list(csv.DictReader((out/"columns.csv").open())))
+          db=sqlite3.connect(root/"ns-db/nova-scotia-warehouse.sqlite")
+          physical={(t[0],c[1]) for t in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'") for c in db.execute('PRAGMA table_info("'+t[0]+'")')}
+          assert physical=={(c["table"],c["name"]) for c in d["columns"]}
+          for r in d["relationships"]:
+              for t,keys in [(r["fromTable"],r["fromColumns"]),(r["toTable"],r["toColumns"])]:
+                  assert t in {x["name"] for x in d["tables"]},t
+                  assert all((t,k) in physical for k in keys),(t,keys)
+          assert all(c["definition"] or c["definitionStatus"]=="meaning_unreviewed" for c in d["columns"])
+          assert all(not c["scheduledRefresh"] for c in d["collections"])
+          html=pathlib.Path("warehouse/site/index.html").read_text()
+          payload=json.dumps(d,ensure_ascii=True).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+          marker='<script id="catalogue-data" type="application/json">'+payload+'</script>'
+          html=html.replace('<script>\n"use strict";',marker+'\n<script>\n"use strict";',1)
+          assert html.index('id="catalogue-data"')<html.index('start();')
+          (out/"index.html").write_text(html)
+          app=html.split('<script>\n"use strict";',1)[1].split("</script>",1)[0]
+          (root/"catalogue-js-check.js").write_text('"use strict";'+app)
+          print("Physical column coverage:",len(physical))
+          print("Documented definitions:",sum(bool(c["definition"]) for c in d["columns"]))
+          PY
+          node --check "$RUNNER_TEMP/catalogue-js-check.js"
+      - name: Verify real browser initial render and interactive catalogue views
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          html=(p/"ns-catalogue/index.html").read_text()
+          test="""<script>
+          window.addEventListener('load',()=>{
+            const failures=[];
+            const check=(ok,label)=>{if(!ok)failures.push(label)};
+            check(!document.getElementById('app').hidden,'initial render');
+            check(document.querySelector('#view table tbody tr')!==null,'collection rows');
+            for(const key of ['sources','discovery','tables','columns','relationships','paths','metrics']){
+              document.querySelector('[data-key="'+key+'"]').click();
+              check(document.querySelector('#view table tbody tr')!==null,key+' rows');
+            }
+            document.querySelector('[data-key="columns"]').click();
+            const input=document.querySelector('#view input');
+            input.value='observation_id';input.dispatchEvent(new Event('input'));
+            check(document.querySelector('#view tbody').textContent.includes('observation_id'),'search');
+            document.querySelector('#view select').value='tender_observations';
+            document.querySelector('#view select').dispatchEvent(new Event('change'));
+            check(document.querySelector('#view tbody').textContent.includes('tender_observations'),'table filter');
+            check(document.querySelector('#view a[download="columns.csv"]')!==null,'CSV export');
+            document.body.setAttribute('data-catalogue-test',failures.length?'FAIL:'+failures.join(','):'PASS');
+          });
+          </script>"""
+          (p/"catalogue-browser-test.html").write_text(html.replace("</body>",test+"</body>"))
+          PY
+          CHROME="$(command -v google-chrome || command -v chromium)"
+          "$CHROME" --headless --no-sandbox --disable-gpu --disable-background-networking --no-first-run --dump-dom "file://$RUNNER_TEMP/catalogue-browser-test.html" > "$RUNNER_TEMP/catalogue-browser-dom.html" 2> "$RUNNER_TEMP/catalogue-browser-stderr.txt"
+          grep -q 'data-catalogue-test="PASS"' "$RUNNER_TEMP/catalogue-browser-dom.html"
+      - name: Upload metadata-only site, JSON and CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-data-catalogue-preview
+          path: ${{ runner.temp }}/ns-catalogue/
+          if-no-files-found: error
+          retention-days: 14
