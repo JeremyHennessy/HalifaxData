@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "ns-procurement-dictionary-v1",
+  "grain": "One publisher observation per tender row; one reviewed association per observation/source-row/label triple.",
+  "tenderFields": {
+    "observation_id": {
+      "type": "text",
+      "source": "id",
+      "meaning": "Stable internal observation ID, unique across retained projection; not contract ID.",
+      "key": "primary"
+    },
+    "source_row_id": {
+      "type": "text",
+      "source": "sourceRowId",
+      "meaning": "Publisher row ID; unique across projection, exact second key for supplier association.",
+      "key": "unique"
+    },
+    "tender_id": {
+      "type": "text",
+      "source": "tenderId",
+      "meaning": "Reported tender string; may recur and cannot prove unique contract."
+    },
+    "publisher_entity_label": {
+      "type": "text",
+      "source": "publisherEntityLabel",
+      "meaning": "Reported organization label, not verified legal entity or authority."
+    },
+    "awarded_date": {
+      "type": "calendar-date text",
+      "source": "dateFields.awarded_date",
+      "meaning": "Publisher's awarded date; not proof of execution/payment."
+    },
+    "tender_close_date": {
+      "type": "calendar-date text",
+      "source": "dateFields.tender_close_date",
+      "meaning": "Reported closing date."
+    },
+    "tender_start_date": {
+      "type": "calendar-date text",
+      "source": "dateFields.tender_start_date",
+      "meaning": "Reported opening date."
+    },
+    "reported_amount_token": {
+      "type": "text",
+      "source": "reportedAmount",
+      "meaning": "Publisher award amount token; currency, tax and unit/total basis unknown; not expenditure, no aggregation."
+    },
+    "construction_flag": {
+      "type": "text",
+      "source": "categories.construction",
+      "meaning": "Source construction category flag, not an exclusive category."
+    },
+    "goods_flag": {
+      "type": "text",
+      "source": "categories.goods",
+      "meaning": "Source goods flag."
+    },
+    "service_flag": {
+      "type": "text",
+      "source": "categories.service",
+      "meaning": "Source service flag."
+    }
+  },
+  "supplierFields": {
+    "observation_id": {
+      "type": "text",
+      "source": "observationId",
+      "meaning": "Exact tender observation ID; requires matching source row ID.",
+      "key": "foreign"
+    },
+    "source_row_id": {
+      "type": "text",
+      "source": "sourceRowId",
+      "meaning": "Exact publisher row ID corroborating link.",
+      "key": "foreign"
+    },
+    "supplier_label": {
+      "type": "text",
+      "source": "supplierLabel",
+      "meaning": "Exact reviewed supplier label only; no alias/legal identity/ownership inference."
+    }
+  },
+  "relationships": [
+    {
+      "from": "supplier_associations.(observation_id,source_row_id)",
+      "to": "tender_observations.(observation_id,source_row_id)",
+      "basis": "exact paired identifiers",
+      "matched": 4658,
+      "unmatched": 0,
+      "limit": "not proof of payment, unique contract, legal identity or delivery"
+    }
+  ],
+  "missingness": "CSV blank collapses missing and empty tokens; preserve original exact JSON as authoritative. Do not coerce blanks to zero. Import text fields as literal values, never formulas.",
+  "source": "https://data.novascotia.ca/Procurement-and-Contracts/Awarded-Public-Tenders/m6ps-8j6u",
+  "sourceStatus": "previous retained reviewed projection; no fresh capture",
+  "sourceBaseCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea"
+}
