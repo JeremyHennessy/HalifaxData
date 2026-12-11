@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "ns-warehouse-extension-v2",
+  "date": "2026-12-11",
+  "baseWarehouseCommit": "41606a1450016db6dab126551650cb5dd11050ab",
+  "baseProductionCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "baseDatabaseSHA256": "6dad3ef8fb61c90dd0474ffa15dc399c062e6a85116ebc00a355211233410d62",
+  "outputDatabaseSHA256": "64bc31a0eb1cda5d53669bcd219f7ea6411d8918d9f7e9647441f67116e230b8",
+  "outputArchiveSHA256": "99b0253b85fa893ef86a2c2ea07a7f15b22e07f0e968daa3c5e8744b0309ba1b",
+  "migrationScriptSHA256": "15e676abc58a4bec46c635da14d077ef2f6f0db46f75e21dadedf4cc6bd5d991",
+  "migrationGzipSHA256": "18be9e4b8eab3dbbee299ca996b4c65d312b579928f9395824612ea4858e57ba",
+  "migrationGzipGitBlob": "5e9bca19dc6f8d00b87ce7d6868c7053437dac9a",
+  "tableCounts": {
+    "ambulance_compensation_cells": 24,
+    "ambulance_audit_links": 2,
+    "shelburne_grant_observations": 36,
+    "utility_project_closeouts": 6,
+    "transfer_program_links": 3,
+    "transfer_payment_membership": 72,
+    "normalized_field_dictionary": 290
+  },
+  "retainedSourceSHA256": {
+    "data/ambulance/compensation.json": "b50fb2055dc53c46244a8aca3e6d523e76c5599180be0f6322f58c347b618e92",
+    "data/shelburne/paid.json": "4e2fcac3ab7323a0ff09bd75f9b3435d5ef82c3f9c377be3a7497f60589acea9",
+    "data/transfers/links.json": "f02408efd4af24583643890e25eed3a006ffddd62cd9ea863ea538e03d2021e4",
+    "data/water-projects/records.json": "57eac399c2d4438ef38089422730852c5e244502680d1a645e21317aa10f17cb"
+  },
+  "transferComparisons": [
+    {
+      "program": "EQ",
+      "fiscalYear": "2025-26",
+      "forecast": "3464825000",
+      "reportedCash": "3464825000",
+      "numericDifference": "0",
+      "accountingReconciled": false
+    },
+    {
+      "program": "CHT",
+      "fiscalYear": "2025-26",
+      "forecast": "1435328000",
+      "reportedCash": "1444265000",
+      "numericDifference": "8937000",
+      "accountingReconciled": false
+    },
+    {
+      "program": "CST",
+      "fiscalYear": "2025-26",
+      "forecast": "457125000",
+      "reportedCash": "460026000",
+      "numericDifference": "2901000",
+      "accountingReconciled": false
+    }
+  ],
+  "validation": {
+    "byteIdenticalReplay": true,
+    "priorTablesUnchanged": 24,
+    "priorDictionaryRowsPreserved": 225,
+    "newDictionaryRows": 65,
+    "foreignKeys": "pass",
+    "integrity": "pass",
+    "readOnlyReopen": "pass",
+    "grantSourceTotal": "68301.98",
+    "grantCurrency": null,
+    "utilitySubsetsReconciled": 2,
+    "sourceProjectionHashesMatched": 4
+  },
+  "limitations": [
+    "Retained projections only; no newly acquired publisher files or admission.",
+    "Transfer numeric comparisons do not prove provincial accrual recognition, bank settlement or overpayment.",
+    "Historic ambulance audit status does not establish current compliance. Utility amounts are cumulative, not annual cash. Grant currency unknown.",
+    "Library v2 upload attempted twice, both AccessDeny; prior accepted Library v1 remains intact. No native Sites import.",
+    "Fresh hosted access failed; previous production workflow four jobs confirmed successful. Full source journal/private attempt history not reconstructed. No held paths retried.",
+    "No full application qualification or new production deployment; this is an isolated warehouse migration."
+  ],
+  "next": "Recover catalogue access after full hold reconciliation; normalize remaining retained sources and semantic dictionaries; qualify original audited fiscal documents where eligible; verify native Sites import; no redesign lock until research gate."
+}

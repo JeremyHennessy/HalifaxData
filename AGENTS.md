@@ -26,3 +26,8 @@ December 7 owner deep review (latest queue): read the latest December 7 decision
 
 
 December 9 owner progress review: latest NEXT_EXECUTION_GUIDE December 9 funding/acquisition decision queue and council supplement §7.5 govern after exact release reconciliation. Wrights Cove funding-risk case and Herring Cove final outcome, one qualified independent recurring source and a meaningful explicitly synthetic government transition are the substantive priorities. No source-free diagnostics or repeated held-path research in lieu of outcomes. Preserve exact current release, safety/authority/privacy/no-cost controls, one custodian and one lease; stage guidance with next compatible material successor.
+
+
+## December 11 owner scope and research-first warehouse amendment
+
+Read [the controlling provincial research-first warehouse supplement](docs/NOVA-SCOTIA-RESEARCH-WAREHOUSE-SUPPLEMENT.md) and [owner issue 248](https://github.com/JeremyHennessy/HalifaxData/issues/248) each cycle. The latest owner direction supersedes municipal-only priority and legacy shell preservation, not source/authority/privacy/no-cost safeguards, immutable evidence or qualification. Research and verified warehouse intake precede architecture lock. Existing main and live release remain unchanged; this is an isolated material warehouse successor. The v2 migration receipt records exact validated joins, new tables and column definitions, preservation and unresolved Library/Sites/source acquisition gates.
