@@ -26,3 +26,8 @@ December 7 owner deep review (latest queue): read the latest December 7 decision
 
 
 December 9 owner progress review: latest NEXT_EXECUTION_GUIDE December 9 funding/acquisition decision queue and council supplement §7.5 govern after exact release reconciliation. Wrights Cove funding-risk case and Herring Cove final outcome, one qualified independent recurring source and a meaningful explicitly synthetic government transition are the substantive priorities. No source-free diagnostics or repeated held-path research in lieu of outcomes. Preserve exact current release, safety/authority/privacy/no-cost controls, one custodian and one lease; stage guidance with next compatible material successor.
+
+
+## December 11 provincial research-first warehouse continuation
+
+The latest owner directions in issue #248, including the research-first full redesign and data warehouse amendment, govern scope and priority. See [Nova Scotia research warehouse supplement](docs/NOVA-SCOTIA-RESEARCH-WAREHOUSE-SUPPLEMENT.md) (repository-relative from root) for exact custody, replay and gates. Retain all earlier safeguards and historical evidence. Latest qualified offline semantic candidate: 42 tables, 463 physical fields, 228,314 exact source cells checked, 39 prior tables preserved; no new source acquisition or live acceptance. Do not restart from seed. Reconcile newer work before changes. Prioritize eligible audited fiscal and healthcare capacity evidence, complete semantic and catalogue coverage, private archive and native readback, then qualified redesign; no status-only release. Full mandate incomplete.
