@@ -1,0 +1,40 @@
+name: Bounded provincial offline StatCan normalization
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-cumulative-cubes-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-cumulative-cubes-2026-dec11-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact cumulative research warehouse
+        uses: actions/download-artifact@v4
+        with:
+          name: ns-functional-housing-2026-research-only
+          run-id: 48876323046
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-prior/
+      - uses: actions/download-artifact@v4
+        with:
+          name: ns-cubes-research-only
+          run-id: 48878992099
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-final/
+      - run: |
+          python3 warehouse/tools/normalize_ns_statcan_20261211.py "$RUNNER_TEMP/ns-prior/research-warehouse.sqlite" "$RUNNER_TEMP/ns-final" "$RUNNER_TEMP/ns-final/research-warehouse.sqlite"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ns-cumulative-cubes-research-only
+          path: ${{ runner.temp }}/ns-final/
+          retention-days: 14
