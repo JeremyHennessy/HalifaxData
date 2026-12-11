@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "ns-tender-batch-v1",
+  "baseCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "shardRange": [
+    0,
+    7
+  ],
+  "sourceStage": "retained public projection (not original publisher export)",
+  "shards": [
+    {
+      "path": "tenders-000.json",
+      "sha256": "2bdb69e0aa1f286b565a27634bd6c95b13047fc875277d4c471182ed6b2c047f",
+      "bytes": 362319,
+      "recordCount": 1000,
+      "gitBlob": "11d93acdb3f34f6d23658957c70f7a5a6324a7ef"
+    },
+    {
+      "path": "tenders-001.json",
+      "sha256": "91bcf7cf974531c0114a2fe75c4a73cd35d9598229ff7e95de98eba63d07e33b",
+      "bytes": 362332,
+      "recordCount": 1000,
+      "gitBlob": "99fc59efc5d38505567171b07133d21c58c1f6aa"
+    },
+    {
+      "path": "tenders-002.json",
+      "sha256": "1452d643201f905a0fe5655907b800208867ee988e60cd21f0ff3d2b2962ec71",
+      "bytes": 366164,
+      "recordCount": 1000,
+      "gitBlob": "52ac89a2488e772098e6a8ffefdfc38436d65f16"
+    },
+    {
+      "path": "tenders-003.json",
+      "sha256": "253a5d4575096a6c8daad65147a405177d6015c6fcb3f79e2f6d96daded45586",
+      "bytes": 367300,
+      "recordCount": 1000,
+      "gitBlob": "b6a77cadea0b086b51af2196cdabf9d7d08d83eb"
+    },
+    {
+      "path": "tenders-004.json",
+      "sha256": "a77399d9a168e3152fab86b85714bf650ed5e4dc9b2951e2a30c800639459ae9",
+      "bytes": 367866,
+      "recordCount": 1000,
+      "gitBlob": "e3f07697ebf2913d002f3f183e38d234fec8133d"
+    },
+    {
+      "path": "tenders-005.json",
+      "sha256": "fb263e14f6e8346633daadbb35be55be0d1acecb5b4243086548f289503db792",
+      "bytes": 366906,
+      "recordCount": 1000,
+      "gitBlob": "7f4039d298a78578dc5b710b04186a461a4ebd4c"
+    },
+    {
+      "path": "tenders-006.json",
+      "sha256": "989ebe7bc4ef4b86c2778fc53eac5c0f49ef76b53f003b8f223950fac1a5c01c",
+      "bytes": 367096,
+      "recordCount": 1000,
+      "gitBlob": "9295f2eea7d3ed458c4acf82d220e8738e71425f"
+    },
+    {
+      "path": "tenders-007.json",
+      "sha256": "8298d8532e38754a1e6ca5761cffa98111a732c0ac62fcde9b36493153d92765",
+      "bytes": 366830,
+      "recordCount": 1000,
+      "gitBlob": "8423cfa4a141223cc89aff98ab45a21e775697d6"
+    }
+  ],
+  "records": 8000,
+  "withinBatchDuplicateKeys": 0,
+  "matchedSupplierAssociations": 1376,
+  "fieldTypes": {
+    "categories": {
+      "object": 8000
+    },
+    "dateFields": {
+      "object": 8000
+    },
+    "id": {
+      "string": 8000
+    },
+    "publisherEntityLabel": {
+      "string": 8000
+    },
+    "reportedAmount": {
+      "string": 8000
+    },
+    "sourceRowId": {
+      "string": 8000
+    },
+    "tenderId": {
+      "string": 8000
+    }
+  },
+  "normalizedFiles": [
+    {
+      "path": "warehouse/intake/procurement/tender-observations-00.csv",
+      "rows": 2000,
+      "sha256": "a282760ecc84ad6efae678316ffd504d8b582b0e9e01f4b5880d6743b3c7163c",
+      "bytes": 344726,
+      "commit": "e544b3b597cb2eed57fb282e288fa3149f25e493"
+    },
+    {
+      "path": "warehouse/intake/procurement/tender-observations-01.csv",
+      "rows": 2000,
+      "sha256": "4ba03bc460146bd300b42f42b3a867740f2804c72c2e340d4c4edf3465f7836b",
+      "bytes": 353539,
+      "commit": "fb4615d4220b6a1063dbd222104cf9d4935227a5"
+    },
+    {
+      "path": "warehouse/intake/procurement/tender-observations-02.csv",
+      "rows": 2000,
+      "sha256": "7d9a1abefce1cbbfa412fa4eba7430acd0c5cd2808a73f0cb0395ed3bbdfe35a",
+      "bytes": 354847,
+      "commit": "673a5fa266f8318fc1df808f88ed477186553d01"
+    },
+    {
+      "path": "warehouse/intake/procurement/tender-observations-03.csv",
+      "rows": 2000,
+      "sha256": "3088d5532e8851f2f46b70054a60bbb57f22d9e6fe30f24aca942a70a1035f3c",
+      "bytes": 354001,
+      "commit": "adfe6c3e05c5cd6a354c6e3f6b0ed966debb841b"
+    }
+  ],
+  "limitations": [
+    "Publisher labels are not verified legal authorities or beneficial owners.",
+    "Tender strings can recur and do not establish a unique contract.",
+    "Amounts have unverified currency, tax and unit/total definitions. Do not sum or treat as payments.",
+    "No vendor/description or private investigative flags are included."
+  ],
+  "columns": [
+    "observation_id",
+    "source_row_id",
+    "tender_id",
+    "publisher_entity_label",
+    "awarded_date",
+    "tender_close_date",
+    "tender_start_date",
+    "reported_amount_token",
+    "construction_flag",
+    "goods_flag",
+    "service_flag"
+  ],
+  "notes": [
+    "Amounts are unconverted source tokens, with unknown currency, tax and unit/total basis; never sum or treat as payment.",
+    "Empty CSV fields represent missing/empty source values; source JSON remains authoritative for exact null distinction. Source string identifiers preserved."
+  ]
+}
