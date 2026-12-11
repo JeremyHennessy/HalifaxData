@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "ns-procurement-readback-v1",
+  "verifiedAtCommit": "1b3a8e3886c74759b3237562dfb24346d73e4107",
+  "sourceBaseCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "sourceShardsVerifiedInBatchReceipts": 34,
+  "normalizedFiles": [
+    {
+      "file": "tender-observations-00.csv",
+      "rows": 2000,
+      "sha256": "a282760ecc84ad6efae678316ffd504d8b582b0e9e01f4b5880d6743b3c7163c",
+      "bytes": 344726,
+      "gitBlob": "0a7b43bb0cb41164a933f07228daad028436683c"
+    },
+    {
+      "file": "tender-observations-01.csv",
+      "rows": 2000,
+      "sha256": "4ba03bc460146bd300b42f42b3a867740f2804c72c2e340d4c4edf3465f7836b",
+      "bytes": 353539,
+      "gitBlob": "876e43d89275e2590351b1191c6619b8a7d6c291"
+    },
+    {
+      "file": "tender-observations-02.csv",
+      "rows": 2000,
+      "sha256": "7d9a1abefce1cbbfa412fa4eba7430acd0c5cd2808a73f0cb0395ed3bbdfe35a",
+      "bytes": 354847,
+      "gitBlob": "089773de4cbfb742ea3e07f0cfaa37b7e59ea180"
+    },
+    {
+      "file": "tender-observations-03.csv",
+      "rows": 2000,
+      "sha256": "3088d5532e8851f2f46b70054a60bbb57f22d9e6fe30f24aca942a70a1035f3c",
+      "bytes": 354001,
+      "gitBlob": "3845e1739c21f55cec167c6d7ab0c6031b1f33ec"
+    },
+    {
+      "file": "tender-observations-08-0.csv",
+      "rows": 4000,
+      "sha256": "a21183b9fae30460f127ed9c4c74aa08a98ec2c9822756d1f6dcfc7aedf8c3c8",
+      "bytes": 704629,
+      "gitBlob": "d834b704e4b2ae3587edfc603c3089b0744e74c5"
+    },
+    {
+      "file": "tender-observations-08-1.csv",
+      "rows": 4000,
+      "sha256": "f09689dcdb871546ac0c2a4f548c164f46425f5f7e27bec85e34bea6feb6518b",
+      "bytes": 699186,
+      "gitBlob": "3f77e5206184aa6eec88b59683fab973d57da977"
+    },
+    {
+      "file": "tender-observations-08-2.csv",
+      "rows": 2000,
+      "sha256": "edb98d097edd742bd1c4b23360013098a36e88210ddfdc27b6de86541c7b68fb",
+      "bytes": 348486,
+      "gitBlob": "ab3895b1cecfd77e5886dfe32953bedc55c54f22"
+    },
+    {
+      "file": "tender-observations-18-0.csv",
+      "rows": 4000,
+      "sha256": "4ced64767cdb202307d2839630c93a5c8f380f54799386f989d1601ddf4d936c",
+      "bytes": 698780,
+      "gitBlob": "be400439a294e283845b33a12dd1fe60001cf605"
+    },
+    {
+      "file": "tender-observations-18-1.csv",
+      "rows": 4000,
+      "sha256": "965f0ae2f79d5b6f767eccb9010012369c00d55565f63d01522b6f639a00fd6e",
+      "bytes": 703900,
+      "gitBlob": "54d80ae45a5294419187bc71675279674ad5023c"
+    },
+    {
+      "file": "tender-observations-18-2.csv",
+      "rows": 2000,
+      "sha256": "d9cec688b2ce5edf455946522f1a731e7344927b2c00373ee12271ccb9725e05",
+      "bytes": 349607,
+      "gitBlob": "18fc09fd3fabb5c23640b0497906182dcdc05f87"
+    },
+    {
+      "file": "tender-observations-28-0.csv",
+      "rows": 4000,
+      "sha256": "fe2a3c595aed60771acd45dcd521e3dcb758932faacd916fe89342815d925375",
+      "bytes": 694364,
+      "gitBlob": "c0d725b4885e4b49837a88f3229db219db38b2a1"
+    },
+    {
+      "file": "tender-observations-28-1.csv",
+      "rows": 1670,
+      "sha256": "11e29eb526a448c3b335781682c6bb3b121a26bb4de6c2af43a8601daea11e0f",
+      "bytes": 289392,
+      "gitBlob": "1aa10fcf1dbc905abe9a0f83b12930f49b0a3a8f"
+    }
+  ],
+  "rows": 33670,
+  "uniqueObservationIds": 33670,
+  "uniqueSourceRowIds": 33670,
+  "duplicateObservations": 0,
+  "duplicateSourceIds": 0,
+  "missingCounts": {
+    "observation_id": 0,
+    "source_row_id": 0,
+    "tender_id": 0,
+    "publisher_entity_label": 0,
+    "awarded_date": 0,
+    "tender_close_date": 0,
+    "tender_start_date": 0,
+    "reported_amount_token": 0,
+    "construction_flag": 0,
+    "goods_flag": 0,
+    "service_flag": 0
+  },
+  "dateRanges": {
+    "awarded_date": {
+      "min": "2010-04-06",
+      "max": "2026-10-13"
+    },
+    "tender_close_date": {
+      "min": "2010-04-15",
+      "max": "2026-10-08"
+    },
+    "tender_start_date": {
+      "min": "2010-03-31",
+      "max": "2026-09-29"
+    }
+  },
+  "flagValues": [
+    [
+      "N",
+      "Y"
+    ],
+    [
+      "N",
+      "Y"
+    ],
+    [
+      "N",
+      "Y"
+    ]
+  ],
+  "supplierSourceSha256": "35cbc300c8e665e71cf113f1d2161a8e4b58a66899d4b1068639ec1bf2c4ead9",
+  "supplierAssociations": 4658,
+  "matchedSupplierAssociations": 4658,
+  "uniqueSupplierTriples": 4658,
+  "supplierCSV": {
+    "path": "supplier-associations.csv",
+    "sha256": "ee0e53bf4232adc9ef53cc1dbc425777da59de11b84da0d6cc5ac04d68ebc718",
+    "bytes": 430217,
+    "commit": "71f9de39ab5823663805bd959d53860e1ea1b01b"
+  },
+  "dictionaryCommit": "1ca89a28247a9d9095dd16f0bf50a57d80f7592f",
+  "nativeSitesImported": false,
+  "notes": [
+    "All normalized tender CSVs retrieved from exact commit and matched generated hashes; global identifiers tested. Supplier CSV generated, pending readback.",
+    "Date ranges are lexical on retained date tokens, not a new coverage or currentness claim.",
+    "No award amount aggregations. No fresh publisher files."
+  ]
+}
