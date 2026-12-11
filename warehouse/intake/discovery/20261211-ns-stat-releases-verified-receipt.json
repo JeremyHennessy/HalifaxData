@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "ns-stat-releases-independent-readback-v1",
+  "testedCommit": "8f07c879cef05444f74bb02dc91866ec678cbd31",
+  "workflowRun": 48875523292,
+  "workflowJob": 150303069447,
+  "workflowConclusion": "success",
+  "artifactId": 16569803305,
+  "artifactBytes": 7222992,
+  "artifactSha256": "3e2cb653491e141f8603f7ca506b81615a321076601a4557d8ddeb911e6ea8b0",
+  "priorDatabaseSha256": "93c874f572f3c6d2995fe7303e09e5e2c3bb11d6b524e594db3015e68cd5bde4",
+  "databaseSha256": "d743f4b797b05a67d085a339ecd3a430b2884ee8409f81ba10aa6370d2ee2c28",
+  "databaseBytes": 31195136,
+  "requests": 2,
+  "sourceFiles": 2,
+  "sourceBytes": 65039,
+  "sources": [
+    {
+      "id": "ns-population-quarterly-2026-07-release-2026-09-23",
+      "url": "https://novascotia.ca/finance/statistics/news.asp?id=22372",
+      "releaseDate": "2026-09-23",
+      "capturedAt": "2026-12-11T21:05:28.484940+00:00",
+      "httpStatus": 200,
+      "rawBytes": 28449,
+      "rawSha256": "ff209700b4692dee9d258513f87c5b1ad2a37428ed786e38292d5f49c37545eb",
+      "facts": 15,
+      "scope": "July 1, 2026 population estimate and reported quarter/annual change components"
+    },
+    {
+      "id": "ns-gdp-2025-release-2026-11-05",
+      "url": "https://novascotia.ca/finance/statistics/archive_news.asp?df=&dg=&dti=3&dto=0&id=22479",
+      "releaseDate": "2026-11-05",
+      "capturedAt": "2026-12-11T21:05:28.942280+00:00",
+      "httpStatus": 200,
+      "rawBytes": 36590,
+      "rawSha256": "d379cf4e451b275ea4c50aff9a0aa711308179e361ee4d65fd08210216650a2b",
+      "facts": 9,
+      "scope": "2023–2025 calendar-year GDP levels and growth, November 2026 release vintage"
+    }
+  ],
+  "independentChecks": {
+    "archiveSha256Matched": true,
+    "zipCRC": true,
+    "databaseSha256Matched": true,
+    "originalSourceBytesAndHashesMatched": 2,
+    "all24FactExcerptsAndTokensLocatedInOriginalHTML": true,
+    "all24DecimalConversionsMatched": true,
+    "all24FactRowsMatchedSQLite": true,
+    "all27PriorTablesRowContentAndCountsMatchedBidirectionally": true,
+    "integrityCheckPassed": true,
+    "foreignKeyCheckPassed": true,
+    "sqliteTables": 29,
+    "physicalColumns": 327,
+    "newColumnDefinitions": 22
+  },
+  "libraryArchivePersisted": true,
+  "licenceScope": "Noncommercial private research only, Government of Nova Scotia; Crown copyright acknowledged. https://www.novascotia.ca/copyright. No official affiliation or endorsement. No commercial reuse or publication clearance asserted.",
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "recurringCollectionEstablished": false,
+  "limitations": [
+    "Only 24 selected reported numerical facts are normalized; full chart images, associated statistical tables and other text have not been ingested.",
+    "Reporting periods and release vintage differ; no current December population or fiscal GDP forecast implied.",
+    "Existing production app and catalogue unchanged; new fields and sources require catalogue integration.",
+    "Prior held sources remain held; no retry of those paths."
+  ]
+}
