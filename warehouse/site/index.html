@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova Scotia · Data catalogue</title>
+<style>
+:root{color-scheme:light;--ink:#172a38;--muted:#536677;--line:#dce4e9;--bg:#f4f7f8;--brand:#154d61;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,sans-serif}a{color:#135873;overflow-wrap:anywhere}header{background:#123343;color:white;padding:28px max(24px,calc((100% - 1280px)/2));}header small{letter-spacing:.12em;text-transform:uppercase;color:#b9d8e4}h1{font-size:30px;line-height:1.2;margin:8px 0}header p{margin:0;color:#d5e5eb}main{max-width:1280px;margin:auto;padding:24px}h2{font-size:23px;margin:14px 0}h3{font-size:16px;margin:0 0 8px}p{margin:8px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:16px 0}.stat,.panel{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:16px}.stat strong{display:block;font-size:25px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.sub{color:var(--muted);font-size:13px}.notice{border-left:4px solid #a16d28;background:#fff8ec;padding:12px 16px;margin:16px 0}.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin:24px 0 18px}button,select,input{font:inherit;color:var(--ink);background:white;border:1px solid #bac9d1;border-radius:6px;padding:9px 12px}button{cursor:pointer}button[aria-selected=true]{background:var(--brand);color:white;border-color:var(--brand)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d99830;outline-offset:2px}.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}input{flex:1;min-width:160px}select{max-width:100%}.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:white}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{font-size:12px;letter-spacing:.02em;color:var(--muted);background:#f1f5f7;white-space:nowrap}tr:last-child td{border-bottom:0}td:first-child{min-width:120px}td code{overflow-wrap:anywhere;white-space:normal}code{font-size:12px}summary{cursor:pointer;font-weight:600}details{margin-top:6px}details p{max-width:78ch}.number{font-variant-numeric:tabular-nums;white-space:nowrap}.pill{display:inline-block;padding:2px 7px;background:#e7eff3;border-radius:4px;font-size:12px}.unknown{color:#885117}.relationship{margin:12px 0}.relationship b{overflow-wrap:anywhere}footer{margin:26px 0;color:var(--muted);font-size:13px}.pager{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:12px}#status{min-height:25px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.error{background:#fff3f2;border:1px solid #d9a29d;padding:14px;border-radius:8px}@media(max-width:600px){main{padding:14px}header{padding:22px 14px}h1{font-size:25px}.filters>*{width:100%}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header><small>Independent government intelligence · Research administration</small><h1>Nova Scotia data catalogue</h1><p>Sources, evidence freshness, database schema and relationships</p></header>
+<main>
+<div id="loading" role="status">Loading the offline catalogue…</div>
+<div id="app" hidden>
+<div id="stats" class="stats"></div>
+<div class="notice"><strong>Retained evidence, not a live government feed.</strong> Review dates do not establish current data. Publisher update, capture, reporting period and scheduled ingestion are separate. All counts use their stated grain.</div>
+<div role="tablist" aria-label="Catalogue views" class="tabs" id="tabs"></div>
+<div id="view" role="tabpanel" tabindex="0"></div>
+<footer id="footer"></footer>
+</div>
+<noscript>This catalogue requires JavaScript. The accompanying catalogue.json and columns.csv can be inspected offline.</noscript>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=String(txt);if(cls)e.className=cls;return e};
+const add=(p,...cs)=>{p.append(...cs);return p};
+const number=x=>Number.isFinite(x)?x.toLocaleString("en-CA"):"Unknown";
+const val=x=>x===null||x===undefined||x===""?"Unknown":String(x);
+const date=x=>x?String(x):"Unknown";
+const words=x=>String(x??"").replaceAll("_"," ");
+const code=x=>make("code",val(x));
+const link=(url,label)=>{if(!url)return make("span","URL unavailable","sub");try{const u=new URL(url);if(u.protocol!=="https:")return make("span","URL withheld");const a=make("a",label||url);a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";return a}catch{return make("span","Invalid URL")}};
+const details=(title,content)=>add(make("details"),make("summary",title),make("p",content));
+const textList=xs=>{const ul=make("ul");for(const x of xs||[])ul.append(make("li",x));return ul};
+function cell(row,x){const td=make("td");if(x instanceof Node)td.append(x);else td.textContent=val(x);row.append(td)}
+function table(headers,rows){const t=make("table"),head=make("thead"),tr=make("tr");for(const h of headers){const th=make("th",h);th.scope="col";tr.append(th)}head.append(tr);const body=make("tbody");for(const xs of rows){const r=make("tr");for(const x of xs)cell(r,x);body.append(r)}if(!rows.length){const r=make("tr"),td=make("td","No matching records.");td.colSpan=headers.length;r.append(td);body.append(r)}return add(make("div",null,"tablewrap"),add(t,head,body))}
+let data,tab="collections",query="",filter="all",page=0;
+const tabs=[["collections","Collections & freshness"],["sources","Source registry"],["discovery","Acquisition queue"],["tables","Tables"],["columns","Column dictionary"],["relationships","Relationships"],["paths","Observed JSON paths"],["metrics","Fiscal metrics"]];
+const match=(x)=>JSON.stringify(x).toLowerCase().includes(query.toLowerCase());
+function selectTab(key,focus=false){tab=key;query="";filter="all";page=0;for(const b of $("tabs").children){b.setAttribute("aria-selected",String(b.dataset.key===key));b.tabIndex=b.dataset.key===key?0:-1}render();if(focus)$("view").focus()}
+function summary(){const items=[[data.sources.length,"Registered sources"],[data.collections.length,"Reviewed collections"],[data.tables.length,"SQLite tables"],[data.columns.length,"Physical columns"],[data.observedPaths.length,"Observed JSON paths"],[data.columns.filter(c=>!c.definition).length,"Physical meanings pending"]];$("stats").replaceChildren(...items.map(([n,t])=>add(make("div",null,"stat"),make("span",t,"sub"),make("strong",number(n)))))}
+function controls(panel,opts=[],placeholder="Search this view"){const bar=make("div",null,"filters"),q=make("input");q.type="search";q.placeholder=placeholder;q.setAttribute("aria-label",placeholder);q.value=query;const update=()=>{page=0;renderRows()};q.addEventListener("input",()=>{query=q.value;update()});bar.append(q);if(opts.length){const s=make("select");s.setAttribute("aria-label","Filter results");for(const [k,label] of opts){const o=make("option",label);o.value=k;s.append(o)}s.value=filter;s.addEventListener("change",()=>{filter=s.value;update()});bar.append(s)}panel.append(bar);return bar}
+let rowHost,renderRows;
+function list(panel,items,headers,rows,opts=[],placeholder){controls(panel,opts,placeholder);rowHost=make("div");panel.append(rowHost);renderRows=()=>{const all=items().filter(match),size=50,max=Math.max(0,Math.ceil(all.length/size)-1);page=Math.min(page,max);const pager=make("div",null,"pager"),prev=make("button","Previous"),next=make("button","Next");prev.disabled=page===0;next.disabled=page>=max;prev.onclick=()=>{page--;renderRows()};next.onclick=()=>{page++;renderRows()};const status=make("span",number(all.length)+" results · page "+(page+1)+" of "+(max+1),"sub");status.setAttribute("role","status");add(pager,prev,status,next);rowHost.replaceChildren(pager,table(headers,all.slice(page*size,(page+1)*size).map(rows)))};renderRows()}
+function render(){
+const panel=$("view");panel.replaceChildren();
+const title=tabs.find(x=>x[0]===tab)[1];panel.append(make("h2",title));
+if(tab==="collections"){
+ panel.append(make("p","Freshness is shown only when recorded. No scheduled refresh is inferred from a review or successful warehouse build.","sub"));
+ list(panel,()=>data.collections.filter(c=>filter==="all"||filter==="missing"&&!c.publisherRowsUpdatedAt||filter==="unscheduled"&&!c.scheduledRefresh||filter==="captured"&&c.capturedAt),["Collection / scope","Count and unit","Publisher rows updated","Captured","Reviewed","Refresh"],c=>[add(make("div"),make("strong",c.title),make("div",c.id,"sub"),details("Scope / provenance",c.scope+" · "+c.path+" · SHA-256 "+c.sha256),...c.sourceURLs.map(u=>add(make("div"),link(u,"Publisher source")))),add(make("div"),make("strong",number(c.count)),make("div",c.countUnit,"sub")),date(c.publisherRowsUpdatedAt),date(c.capturedAt),date(c.reviewedOn),c.scheduledRefresh?"Configured":"Not configured"],[["all","All collections"],["missing","Publisher update unknown"],["unscheduled","No configured refresh"],["captured","Capture date recorded"]],"Search collections");
+}else if(tab==="sources"){
+ panel.append(make("p","Inherited source register statuses; registration is not acquisition, normalization or publication.","sub"));
+ const flags=s=>s.status&&typeof s.status==="object"?Object.entries(s.status).map(([k,v])=>k+": "+(v===true?"yes":v===false?"no":val(v))).join(" · "):val(s.status);
+ list(panel,()=>data.sources.filter(s=>filter==="all"||filter==="acquired"&&s.status?.acquired===true||filter==="not-acquired"&&s.status?.acquired!==true),["Source","Subject / publisher","Suggested cadence","Recorded status","Limitations"],s=>[add(make("div"),make("strong",s.title),make("div",s.id,"sub"),link(s.url,"Source link")),add(make("div"),make("div",val(s.group)),make("div",val(s.publisher),"sub")),val(s.cadence),flags(s),textList(s.limitations)],[["all","All sources"],["acquired","Acquired flag true"],["not-acquired","Acquisition absent or unknown"]],"Search source names, IDs and limitations");
+}else if(tab==="discovery"){
+ panel.append(make("p","Discovery-only entries; no source bytes or admission implied. A blocked or held path must not be retried automatically.","sub"));
+ list(panel,()=>data.discovered,["Source","Metadata / coverage","Acquisition outcome","Publisher fields and potential relationships"],s=>[add(make("div"),make("strong",s.title),make("div",s.id,"sub"),link(s.url,"Metadata")),add(make("div"),make("div","Metadata updated: "+val(s.metadataUpdated)),make("div","Coverage: "+val(s.coverage)),make("div","Cadence: "+val(s.cadence))),add(make("div"),make("strong",words(s.acquisition.result)),make("div","Bytes retained: "+val(s.acquisition.sourceBytesRetained)),make("div","Retry allowed: "+val(s.acquisition.retryAllowed)),make("div","HTTP status: "+val(s.acquisition.httpStatus)),textList(s.limitations)),add(make("div"),...s.fields.map(f=>add(make("p"),code(f.name),make("span"," — "+val(f.definition)))),make("p",val(s.possibleRelationship),"sub"))],[],"Search discovery sources");
+}else if(tab==="tables"){
+ list(panel,()=>data.tables,["SQLite table","Rows","Columns","Undefined meanings","Unique keys"],t=>[add(make("div"),code(t.name),add(make("div"),(()=>{const b=make("button","View columns");b.onclick=()=>{selectTab("columns");filter=t.name;render()};return b})())),number(t.rows),number(t.columns),number(t.undefinedColumns),textList(t.uniqueKeys.map(k=>k.join(" + ")))],[],"Search tables");
+}else if(tab==="columns"){
+ panel.append(add(make("p",null,"sub"),make("span","Complete physical schema. Definitions are marked documented or unreviewed. "),(()=>{const a=make("a","Export CSV");a.href="columns.csv";a.download="columns.csv";return a})()));
+ list(panel,()=>data.columns.filter(c=>filter==="all"||filter==="undefined"&&!c.definition||filter===c.table),["Table / column","SQLite type / constraints","Meaning","Source field","Foreign key"],c=>[add(make("div"),make("div",c.table,"sub"),code(c.name)),add(make("div"),code(c.sqliteType),make("div",c.primaryKeyOrder?"PK position "+c.primaryKeyOrder:""),make("div",c.notNullDeclared?"NOT NULL declared":"NOT NULL not declared","sub")),add(make("div"),make("p",c.definition||"Meaning not yet independently established.",""),make("span",words(c.definitionStatus),c.definition?"sub":"unknown")),add(make("div"),code(c.sourceField),make("div",val(c.sourceType),"sub")),c.links.length?textList(c.links.map(l=>l.table+"."+l.column)):"No declared foreign key"],[["all","All tables"],["undefined","Undefined meanings"],...data.tables.map(t=>[t.name,t.name])],"Search column names, meanings and source fields");
+}else if(tab==="relationships"){
+ panel.append(make("p","Database foreign keys, reviewed accounting relationships and unapproved joins are deliberately separated.","sub"));
+ list(panel,()=>data.relationships.filter(r=>filter==="all"||r.kind===filter),["From","To","Relationship status","Interpretation"],r=>[add(make("div"),code(r.fromTable),make("div",r.fromColumns.join(" + ")||"No exact join key","sub")),add(make("div"),code(r.toTable),make("div",r.toColumns.join(" + ")||"No exact join key","sub")),make("span",words(r.kind),"pill"),r.note],[["all","All relationships"],...Array.from(new Set(data.relationships.map(r=>r.kind))).map(k=>[k,words(k)])],"Search connections and join restrictions");
+}else if(tab==="paths"){
+ panel.append(make("p","Machine-observed paths in original retained JSON, including nested values and metadata. These are not automatically publisher column definitions.","sub"));
+ list(panel,()=>data.observedPaths.filter(p=>filter==="all"||p.collection===filter),["Collection","Observed path","Types and counts","Present","Semantic status"],p=>[p.collection,code(p.path),Object.entries(p.types).map(([k,n])=>k+": "+number(n)).join(" · "),number(p.present),words(p.definitionStatus)],[["all","All collections"],...data.collections.map(c=>[c.id,c.id])],"Search original JSON paths");
+}else{
+ list(panel,()=>data.metrics,["Metric identifier","Documented meaning"],m=>[code(m.metric),m.definition],[],"Search fiscal metrics");
+}}
+async function start(){
+ try{
+ const response=await fetch("./catalogue.json",{cache:"no-store"});if(!response.ok)throw new Error("Catalogue response "+response.status);data=await response.json();
+ if(data.schemaVersion!=="ns-warehouse-catalogue-v1"||!Array.isArray(data.columns)||!Array.isArray(data.tables))throw new Error("Unsupported or incomplete catalogue");
+ summary();for(const [k,t] of tabs){const b=make("button",t);b.dataset.key=k;b.setAttribute("role","tab");b.onclick=()=>selectTab(k);b.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();const i=tabs.findIndex(x=>x[0]===tab),j=(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;selectTab(tabs[j][0]);$("tabs").children[j].focus()}};$("tabs").append(b)}
+ const foot=$("footer");foot.append(make("p","Warehouse source base: "+data.baseCommit),make("p","Database SHA-256: "+data.databaseSha256),make("p","Matches recorded database hash: "+(data.exactBaselineDatabaseHash?"yes":"no — see build verification")),add(make("p"),make("span","Prior validation: "),link("https://github.com/JeremyHennessy/HalifaxData/actions/runs/"+data.validationRun,"GitHub Actions receipt")),textList(data.limitations));
+ $("loading").hidden=true;$("app").hidden=false;selectTab("collections");
+ }catch(e){$("loading").className="error";$("loading").textContent="Catalogue unavailable. Serve this directory over HTTP with the generated catalogue.json present. "+e.message}
+}
+start();
+</script>
+</body></html>
