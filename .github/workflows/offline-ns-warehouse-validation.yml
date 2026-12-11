@@ -1,0 +1,28 @@
+name: Offline NS warehouse validation (isolated branch)
+on:
+  push:
+    branches:
+      - research/ns-warehouse-validation-20261211
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check exact checkout and compile builder
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile warehouse/tools/build_warehouse.py
+      - name: Build and validate portable SQLite warehouse
+        run: python3 warehouse/tools/build_warehouse.py "$RUNNER_TEMP/ns-warehouse-output"
+      - name: Upload offline validated database and receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns-warehouse-validated
+          path: ${{ runner.temp }}/ns-warehouse-output/
+          if-no-files-found: error
+          retention-days: 14
