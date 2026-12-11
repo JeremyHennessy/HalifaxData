@@ -21,7 +21,7 @@ class WorkbenchPublication(unittest.TestCase):
         # The recovered allocation hold was registered December 5 UTC;
         # earlier government receipts and the December 4 archive remain immutable.
         # Include the December 8 contract linkage at its own known-at date, not an assumed meeting outcome.
-        self.assertIn(b'id="cutoff" value="2026-12-10"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-11"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
@@ -137,6 +137,18 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual(w["alternatives"]["targeted"]["transferCents"],0)
             self.assertTrue(w["zeroEffectNoCompletion"])
             self.assertEqual(len(w["rows"]),8)
+        coordinated=c["coordinatedRecovery"]
+        self.assertEqual(coordinated["projectionId"], "bc71df245031402ec274624fe28bbde68a088480f668c7059144b026165c3601")
+        self.assertFalse(coordinated["canonicalAdoption"])
+        self.assertFalse(coordinated["rawReceiptPublished"])
+        self.assertIsNone(coordinated["actualOutcomes"])
+        for mode in ("realistic", "integrated"):
+            world=coordinated["summary"]["worlds"][mode]
+            self.assertEqual(world["selectedPolicy"], "isolate")
+            self.assertEqual(world["alternatives"][2]["adverseAllocationCents"], 850000)
+            self.assertFalse(world["alternatives"][2]["adverseCapacityVerified"])
+            self.assertEqual(world["settlement"]["newAllocationCents"], 0)
+            self.assertEqual(next(r for r in world["programs"] if r["program"]=="planning")["reassessed"], 0)
         margin=c["transitMargin"]
         self.assertEqual(margin["resultId"],"14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b")
         self.assertEqual(margin["priorFeedbackRecordId"],feedback["feedbackRecordId"])

@@ -167,4 +167,13 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
         receipt = {"body": body, "receiptId": state.identity(body)}
         encoded = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.assertLess(len(encoded.encode("utf-8")), 24000)
+        from government import operating_world_coordinated_public as native
+        projection = native.public_projection({"resultId": "31feb96109e0cd31ed03dc530f3f15fdaac4345f5c24abd238a21b5025193807",
+                                               "period": 7, "evidenceCutoff": body["evidenceCutoff"]})
+        self.assertEqual(native.summary_from_receipt(receipt), projection["summary"])
+        tampered = copy.deepcopy(receipt)
+        tampered["body"]["canonicalAdoption"] = True
+        tampered["receiptId"] = state.identity(tampered["body"])
+        with self.assertRaisesRegex(ValueError, "Unsafe coordinated test receipt"):
+            native.summary_from_receipt(tampered)
         print("COORDINATED_TEST_RECEIPT " + encoded, flush=True)

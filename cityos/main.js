@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null,coordinatedRecovery=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery};
  })());
  return commandHistories.get(ctx);
 }
@@ -1744,13 +1744,27 @@ function recoveryNodes(p,mode){
  note('All retry eligibility, cost, time and effectiveness assumptions are synthetic. Units are not comparable across services. No real expenditure, empirical improvement or canonical adoption.'),
  disclose('Budget, shared resources and reassessment',a),source];
 }
+function coordinatedRecoveryNodes(p,mode){
+ const w=p.summary.worlds[mode],labels={none:'No additional work',fixed:'Fixed schedule',isolate:'Scoped cancellation'},domains={culture:'Culture and recreation',economy:'Economic development',environment:'Environment',planning:'Housing and planning',wellbeing:'Community wellbeing'};
+ const chosen=w.alternatives.find(a=>a.policy===w.selectedPolicy),planning=w.programs.find(r=>r.program==='planning'),culture=w.programs.find(r=>r.program==='culture');
+ const out=el('div');out.id='coordinated-recovery';
+ const source=el('a','Inspect executed synthetic fixture and receipt');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/48829938135/job/150141284073';
+ const detail=el('details');detail.append(el('summary','Per-service modeled completions and outstanding work'),
+  table(['Service','Declared: none / fixed / scoped','Adverse: none / fixed / scoped','Selected pending at deadline','Selected completed after reassessment','Still pending'],w.programs.map(r=>[domains[r.program],r.declared.join(' / '),r.adverse.join(' / '),r.adversePending,r.reassessed,r.reassessedPending])));
+ out.append(el('h4','Coordinated recovery and reassessment'),tag('Executed synthetic test · not canonical adoption','simulation'),
+  el('p','Under the declared all-success case, '+labels[w.selectedPolicy].toLowerCase()+' met the minimum one-completion objective in each eligible service with '+money(chosen.declaredAllocationCents)+' in additional modeled allocation. Under delayed culture work it allocated '+money(chosen.adverseAllocationCents)+'. The housing and planning dependency remained unmet ('+planning.reassessed+' completions).'),
+  el('p','Between abstract ticks '+w.settlement.fromTick+' and '+w.settlement.throughTick+', delayed culture work reached '+culture.reassessed+' completion with '+money(w.settlement.newAllocationCents)+' in new allocation and '+w.settlement.newLaunches+' new launches. No pending work remained; settlement did not start new planning work.'),
+  table(['Scheduling alternative','Declared allocation','Adverse allocation','In-flight capacity verified at deadline (adverse)'],w.alternatives.map(a=>[labels[a.policy],money(a.declaredAllocationCents),money(a.adverseAllocationCents),a.adverseCapacityVerified?'Yes':'Not established'])),
+  detail,note('Fixed synthetic timing and dependency assumptions; different service units are not summed. Actual funding, service outcomes, equity, and empirical efficacy are unknown. The individual test passed; its enclosing application run was cancelled before full qualification. No canonical government adoption or real action.'),source);
+ return out;
+}
 function recoveryHistoryNodes(ctx){
  const out=el('div');out.id='service-recovery';
  if(ctx.cutoff<'2026-12-10')return out;
- commandHistory(ctx).then(({serviceRecovery:p})=>{
+ commandHistory(ctx).then(({serviceRecovery:p,coordinatedRecovery})=>{
   if(!active(ctx)||!p)return;
   const pick=select('service-recovery-world',[['realistic','Realistic AI'],['integrated','Integrated AI']]),detail=el('div');
-  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value));
+  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value),...(coordinatedRecovery?[coordinatedRecoveryNodes(coordinatedRecovery,pick.value)]:[]));
   pick.addEventListener('change',render);
   out.append(el('h3','Departmental recovery decision'),field('Experimental jurisdiction',pick),detail);render();
  }).catch(()=>{if(active(ctx))out.replaceChildren(note('Authenticated departmental recovery unavailable.'));});
