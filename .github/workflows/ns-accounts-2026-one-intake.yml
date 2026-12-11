@@ -1,0 +1,43 @@
+name: Bounded provincial offline annual account integration
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-accounts-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-accounts-2026-dec11-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact cumulative research warehouse
+        uses: actions/download-artifact@v4
+        with:
+          name: ns-combined-research-only
+          run-id: 48880889953
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-prior/
+      - uses: actions/download-artifact@v4
+        with:
+          name: ns-macro-research-only
+          run-id: 48882099294
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ns-prior/
+      - name: Append five pinned cubes to verified ancestor
+        run: |
+          cd "$RUNNER_TEMP/ns-prior"
+          mv research-warehouse.sqlite "$RUNNER_TEMP/ancestor.sqlite"
+          python3 "$GITHUB_WORKSPACE/warehouse/tools/extend_ns_accounts.py" "$RUNNER_TEMP/ancestor.sqlite" . research-warehouse.sqlite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ns-accounts-research-only
+          path: ${{ runner.temp }}/ns-prior/
+          retention-days: 14
