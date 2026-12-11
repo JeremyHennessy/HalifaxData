@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "ns-source-bounded-intake-v1",
+  "id": "finance-canada-equalization-entitlements-1981-2023",
+  "datasetId": "4eee1558-45b7-4484-9336-e692897d393f",
+  "resourceId": "bcd4035b-e4e4-4b51-868f-ca482e46ba76",
+  "title": "Equalization Entitlements (1981-2023)",
+  "publisher": "Department of Finance Canada",
+  "licence": "Open Government Licence - Canada (as listed on dataset catalogue)",
+  "catalogueURL": "https://open.canada.ca/data/en/dataset/4eee1558-45b7-4484-9336-e692897d393f",
+  "resourceURL": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/bcd4035b-e4e4-4b51-868f-ca482e46ba76/download/equalization-entitlements.csv",
+  "catalogueRecordModified": "2025-12-12",
+  "datasetMetadataCoverage": "1980-01-01 to 2021-12-21 (catalogue metadata; resource title differs; confirm actual rows)",
+  "suggestedCadence": "Biannually (catalogue metadata)",
+  "reviewDate": "2026-12-11",
+  "existingRegistryMatches": 0,
+  "priorRestrictionReview": "Compared exact dataset identifier with reviewed main source reference register, foundation, observed access restriction lists and prior warehouse discovery records; full legacy journal completeness is not established. Separate resource from failed fiscal-reference table. No retry or fallback on failure.",
+  "requestLimit": 1,
+  "maxBytes": 1048576,
+  "timeoutSeconds": 20,
+  "redirectAllowed": false,
+  "automaticRetryAllowed": false,
+  "scheduleAuthorized": false,
+  "publicationAuthorized": false,
+  "modelAdmissionAllowed": false,
+  "accountingLimits": [
+    "Entitlements are not cash payment records.",
+    "Preserve source tokens, original headings, footnotes and vintage; amount units must be established before numeric conversion.",
+    "Do not add to monthly federal transfer cells or total provincial revenues without scope reconciliation."
+  ],
+  "otherDiscovery": {
+    "id": "finance-canada-fiscal-reference-2026-ns-table-20",
+    "url": "https://www.canada.ca/en/department-finance/services/publications/fiscal-reference-tables/2026/part-4.html",
+    "title": "Fiscal Reference Tables November 2026, Table 20 Nova Scotia",
+    "result": "direct_file_download_failed",
+    "httpStatus": null,
+    "rawBytesRetained": false,
+    "rendererEvidence": "Indexed official HTML table visible; not raw source capture.",
+    "retryAllowed": false,
+    "scope": "Public Accounts, non-consolidated basis; CAD millions as displayed; historical series 1990-91 through 2025-26; other adjustments explicitly included in balance."
+  }
+}
