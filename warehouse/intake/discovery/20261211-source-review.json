@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "ns-source-discovery-review-v1",
+  "reviewDate": "2026-12-11",
+  "sourceRegistryBase": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "scope": "Bounded manual public-source discovery, not automated collection or source admission",
+  "priorHistoryComplete": false,
+  "newPublisherFileCount": 0,
+  "newPublisherBytesRetained": 0,
+  "reviewedKnownSourceRecords": [
+    "data/foundation.json",
+    "government/source-map.json",
+    "government/research/20261201/access-observations.json",
+    "government/research/20261201/retained-later-access-observations.json"
+  ],
+  "notes": [
+    "Known records did not contain the two new provincial dataset IDs. This is not proof that the full private historical journal has been reconciled.",
+    "No broad endpoint-family or automatic collector activation; no held resource retried.",
+    "Research renderer and raw-file acquisition are separate. A renderer error is not proof of publisher denial or current unavailability."
+  ],
+  "sources": [
+    {
+      "id": "gyhv-n7ik",
+      "title": "Town Foundation Grant",
+      "publisher": "Government of Nova Scotia",
+      "department": "Municipal Affairs",
+      "metadataURL": "https://data.novascotia.ca/Municipalities/Town-Foundation-Grant/gyhv-n7ik",
+      "federalCatalogueURL": "https://open.canada.ca/data/en/dataset/fdb75e19-d83a-e49a-0942-74388314d14e",
+      "csvURL": "https://data.novascotia.ca/api/views/gyhv-n7ik/rows.csv?accessType=DOWNLOAD",
+      "licence": "Open Government Licence – Nova Scotia",
+      "metadataUpdated": "2026-03-26",
+      "coverage": "2013-14 to 2026-27",
+      "refresh": "Annual",
+      "grain": "Publisher describes town foundation grant by region and year; uniqueness not established until original rows are captured.",
+      "fields": [
+        {
+          "name": "region",
+          "type": "Text",
+          "definition": "Publisher-reported region label; candidate municipality mapping, not a stable legal entity ID."
+        },
+        {
+          "name": "region_type",
+          "type": "Text",
+          "definition": "Publisher-reported region classification; preserve with region label."
+        },
+        {
+          "name": "year",
+          "type": "Text",
+          "definition": "Publisher fiscal-year label; do not interpret as calendar year."
+        },
+        {
+          "name": "grant_amount",
+          "type": "Number",
+          "definition": "Reported grant amount under the program; confirm scale and accounting stage from source rows and documentation. Not proof of a disbursement."
+        }
+      ],
+      "possibleRelationship": "Municipal operating data using an independently established municipality/type/year crosswalk. The program grant is not automatically identical to an aggregate transfer-revenue line.",
+      "metadataStatus": "Indexed official catalogue descriptions reviewed; live page renderer returned no table.",
+      "acquisition": {
+        "attempted": true,
+        "exactURL": "https://data.novascotia.ca/api/views/gyhv-n7ik/rows.csv?accessType=DOWNLOAD",
+        "result": "research_renderer_unavailable",
+        "httpStatus": null,
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "publicationAllowed": false
+      },
+      "limitations": [
+        "Catalogue states prior combined grant datasets are now separate; compare historical classifications carefully."
+      ]
+    },
+    {
+      "id": "nwgz-2j48",
+      "title": "Nova Scotia Minimum Wage",
+      "publisher": "Government of Nova Scotia",
+      "department": "Labour, Skills and Immigration",
+      "metadataURL": "https://data.novascotia.ca/Employment-and-Labour/Nova-Scotia-Minimum-Wage/nwgz-2j48",
+      "federalCatalogueURL": "https://open.canada.ca/data/dataset/bad6bcba-80c4-8c89-8572-0e7586e01623",
+      "csvURL": "https://data.novascotia.ca/api/views/nwgz-2j48/rows.csv?accessType=DOWNLOAD",
+      "licence": "Open Government Licence – Nova Scotia",
+      "metadataUpdated": "2026-10-01",
+      "coverage": "1965 onward, according to provincial metadata",
+      "refresh": "As needed",
+      "grain": "Historical statutory rate by effective date and applicable source categories; exact row key unverified.",
+      "fields": [
+        {
+          "name": "effective_date",
+          "type": "Floating Timestamp",
+          "definition": "Effective date of reported minimum wage; source timestamp has no asserted timezone."
+        },
+        {
+          "name": "minimum_wage_rate",
+          "type": "Number",
+          "definition": "Historical statutory hourly minimum wage rate; confirm scale against original rows and applicable regulations."
+        },
+        {
+          "name": "provincial_zone",
+          "type": "Text",
+          "definition": "Historical jurisdictional wage category, not a verified geographic boundary."
+        },
+        {
+          "name": "gender",
+          "type": "Text",
+          "definition": "Historical statutory category, not personal demographic data."
+        },
+        {
+          "name": "age",
+          "type": "Text",
+          "definition": "Historical statutory age category, not individual age."
+        },
+        {
+          "name": "experience_level",
+          "type": "Text",
+          "definition": "Historical statutory experience category; classifications changed over time."
+        }
+      ],
+      "possibleRelationship": "Labour-market affordability or wage scenario model using valid-time regulation/rate category; no direct join to individual workers or payroll.",
+      "metadataStatus": "Official indexed descriptions reviewed; live page renderer returned no table.",
+      "acquisition": {
+        "attempted": false,
+        "result": "not_requested_after_related_export_failure",
+        "sourceBytesRetained": false,
+        "publicationAllowed": false
+      }
+    },
+    {
+      "id": "federal-historical-minimum-wage",
+      "title": "Historical minimum wage rates in Canada",
+      "metadataURL": "https://open.canada.ca/data/dataset/390ee890-59bb-4f34-a37c-9732781ef8a0/resource/2ddfbfd4-8347-467d-b6d5-797c5421f4fb",
+      "metadataStatus": "Indexed resource field names jurisdiction, effective_date, wage and note visible; direct resource renderer unavailable.",
+      "acquisition": {
+        "attempted": true,
+        "result": "research_renderer_unavailable",
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "httpStatus": null
+      }
+    },
+    {
+      "id": "ns-oag-december-2026-financial-report",
+      "title": "2026 Financial Report",
+      "publisher": "Office of the Auditor General of Nova Scotia",
+      "metadataURL": "https://oag-ns.ca/audit-reports/2026-financial-report",
+      "announcementURL": "https://news.novascotia.ca/en/2026/12/08/2026-financial-report",
+      "metadataStatus": "Official December 8 announcement located; exact Auditor General report landing page unavailable through renderer.",
+      "acquisition": {
+        "attempted": true,
+        "result": "research_renderer_unavailable",
+        "sourceBytesRetained": false,
+        "retryAllowed": false,
+        "httpStatus": null
+      }
+    }
+  ]
+}
