@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "ns-tender-batch-v1",
+  "baseCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "shardRange": [
+    28,
+    33
+  ],
+  "sourceStage": "retained public projection (not original publisher export)",
+  "shards": [
+    {
+      "path": "tenders-028.json",
+      "sha256": "5478642805687bd10928ca2331a97cd725cd6e1f040db4cda0537d544e2b11bf",
+      "bytes": 363288,
+      "recordCount": 1000,
+      "gitBlob": "c563fb431815810864766401d16735100961c423"
+    },
+    {
+      "path": "tenders-029.json",
+      "sha256": "ca950b93adf2087639b7178df1beeb94d3c15f62514426622b82d5efaed7aca8",
+      "bytes": 363768,
+      "recordCount": 1000,
+      "gitBlob": "b1ffbcfb0cbcf12ec6e83eff721ec1f409bfee18"
+    },
+    {
+      "path": "tenders-030.json",
+      "sha256": "4ece0276b04f9af58bf87552c7fcff1df346e23a603704b61679adc5086b96ac",
+      "bytes": 362412,
+      "recordCount": 1000,
+      "gitBlob": "4de64ac72e864ffa2282537e9ed3e06e6e9e0ef2"
+    },
+    {
+      "path": "tenders-031.json",
+      "sha256": "277a375adba7d5a1ed2a2082b858473e013173f3a086fa4f401f623678a67fef",
+      "bytes": 364921,
+      "recordCount": 1000,
+      "gitBlob": "9db167ae0887c0961102b908e40b4c3ee8948549"
+    },
+    {
+      "path": "tenders-032.json",
+      "sha256": "a12926eb8b84544be2339f32eb82331f67ea3b76c9db637214ffd4619ef4a767",
+      "bytes": 363290,
+      "recordCount": 1000,
+      "gitBlob": "d4277a3f3c3dad33d538ffe8707c58891109763b"
+    },
+    {
+      "path": "tenders-033.json",
+      "sha256": "0d8023570bed47f36d09022ac7e8f64d939b908c5038003f9b3f95ce3b3d6c50",
+      "bytes": 243327,
+      "recordCount": 670,
+      "gitBlob": "de9d856ba08fa4215c4efdeae94aca200851883d"
+    }
+  ],
+  "records": 5670,
+  "withinBatchDuplicateKeys": 0,
+  "matchedSupplierAssociations": 745,
+  "fieldTypes": {
+    "categories": {
+      "object": 5670
+    },
+    "dateFields": {
+      "object": 5670
+    },
+    "id": {
+      "string": 5670
+    },
+    "publisherEntityLabel": {
+      "string": 5670
+    },
+    "reportedAmount": {
+      "string": 5670
+    },
+    "sourceRowId": {
+      "string": 5670
+    },
+    "tenderId": {
+      "string": 5670
+    }
+  },
+  "normalizedFiles": [
+    {
+      "path": "warehouse/intake/procurement/tender-observations-28-0.csv",
+      "rows": 4000,
+      "sha256": "fe2a3c595aed60771acd45dcd521e3dcb758932faacd916fe89342815d925375",
+      "bytes": 694364,
+      "commit": "8c0493e198f732103dd488b51970d074aa7623df"
+    },
+    {
+      "path": "warehouse/intake/procurement/tender-observations-28-1.csv",
+      "rows": 1670,
+      "sha256": "11e29eb526a448c3b335781682c6bb3b121a26bb4de6c2af43a8601daea11e0f",
+      "bytes": 289392,
+      "commit": "705f496fee4607bbf1ee4286338a7882581b03f9"
+    }
+  ],
+  "limitations": [
+    "Publisher labels are not verified legal authorities or beneficial owners.",
+    "Tender strings can recur and do not establish a unique contract.",
+    "Amounts have unverified currency, tax and unit/total definitions. Do not sum or treat as payments.",
+    "No vendor/description or private investigative flags are included."
+  ],
+  "columns": [
+    "observation_id",
+    "source_row_id",
+    "tender_id",
+    "publisher_entity_label",
+    "awarded_date",
+    "tender_close_date",
+    "tender_start_date",
+    "reported_amount_token",
+    "construction_flag",
+    "goods_flag",
+    "service_flag"
+  ],
+  "notes": [
+    "Amounts are unconverted source tokens, with unknown currency, tax and unit/total basis; never sum or treat as payment.",
+    "Empty CSV fields represent missing/empty source values; source JSON remains authoritative for exact null distinction. Source string identifiers preserved."
+  ]
+}
