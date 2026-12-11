@@ -1,0 +1,224 @@
+{
+  "receipt": {
+    "schemaVersion": "ns-warehouse-validation-v1",
+    "baseCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+    "database": "nova-scotia-warehouse.sqlite",
+    "bytes": 31117312,
+    "sha256": "6dad3ef8fb61c90dd0474ffa15dc399c062e6a85116ebc00a355211233410d62",
+    "tableCounts": {
+      "fiscal_facts": 29,
+      "tender_observations": 33670,
+      "supplier_associations": 4658,
+      "budget_cells": 219,
+      "federal_transfer_cells": 358,
+      "appropriation_orders": 2,
+      "appropriation_clauses": 23,
+      "health_expense_cells": 78,
+      "municipal_operating_observations": 555,
+      "municipal_capital_rows": 52,
+      "municipal_capital_cells": 468,
+      "physician_payment_categories": 435,
+      "provincial_audit_status": 22,
+      "retained_collection_documents": 60,
+      "normalized_field_dictionary": 225
+    },
+    "sourceCollectionChecks": [
+      {
+        "collection": "transit",
+        "path": "data/transit/records.json",
+        "sha256": "bf72517583e3f9bec89fe5a776046df268b877d35a0bae6791f0bc0fcad72fb9",
+        "bytes": 9448
+      },
+      {
+        "collection": "hrm-winter",
+        "path": "data/hrm-winter/records.json",
+        "sha256": "9819d900353771f6acae841a960d5e3ce4bfaf62eef60f06ea51ad5b7269b091",
+        "bytes": 8381
+      },
+      {
+        "collection": "hrm-facilities",
+        "path": "data/hrm-facilities/records.json",
+        "sha256": "8ccd3f5b682889544c934ec39c67a8dad71add122f5a79c161e4192bf3f08282",
+        "bytes": 7262
+      },
+      {
+        "collection": "hrm-capital",
+        "path": "data/hrm-capital/records.json",
+        "sha256": "a33e4b93da00253b70125f4a34163cffa996a2cad8dacfb514ed6a150b6def7e",
+        "bytes": 7620
+      },
+      {
+        "collection": "hrm-audits",
+        "path": "data/hrm-audits/records.json",
+        "sha256": "f9171cfa466d09389976cb38172b735ea22488ac161db77463b726f1f7c893a4",
+        "bytes": 12101
+      },
+      {
+        "collection": "physician-categories",
+        "path": "data/physician-categories/records.json",
+        "sha256": "637075be4bdcfa7d12171898382db0d58b8f9f28e7f8b3833f146df239347768",
+        "bytes": 443488
+      },
+      {
+        "collection": "nshealth",
+        "path": "data/nshealth/records.json",
+        "sha256": "9ec619b70614e8696fa920b7c040e269c749f4c0e2029d9b1e8993ae0b7da8ac",
+        "bytes": 88876
+      },
+      {
+        "collection": "richmond-register",
+        "path": "data/richmond-register/records.json",
+        "sha256": "90cf613e0e8054e47dab52d29b8a90bfea359745c96bfbe9cfc30e8d488cc4ca",
+        "bytes": 114872
+      },
+      {
+        "collection": "water-projects",
+        "path": "data/water-projects/records.json",
+        "sha256": "57eac399c2d4438ef38089422730852c5e244502680d1a645e21317aa10f17cb",
+        "bytes": 18115
+      },
+      {
+        "collection": "shelburne-grants",
+        "path": "data/shelburne/paid.json",
+        "sha256": "4e2fcac3ab7323a0ff09bd75f9b3435d5ef82c3f9c377be3a7497f60589acea9",
+        "bytes": 50338
+      },
+      {
+        "collection": "ambulance",
+        "path": "data/ambulance/compensation.json",
+        "sha256": "b50fb2055dc53c46244a8aca3e6d523e76c5599180be0f6322f58c347b618e92",
+        "bytes": 35169
+      },
+      {
+        "collection": "housing-audit",
+        "path": "data/housing-audit/progression.json",
+        "sha256": "55164a83769afa426568901932d863ccad8b16d87ebc988e3199ee6bf11e6a2e",
+        "bytes": 14107
+      },
+      {
+        "collection": "municipal-capital",
+        "path": "data/municipal-capital/records.json",
+        "sha256": "4136b3b3cd3f48c8d6ebf044f5657f5a8825169b6af9983461ff044e8189109f",
+        "bytes": 342191
+      },
+      {
+        "collection": "cash-bridge",
+        "path": "data/cash-bridge/case.json",
+        "sha256": "ba4c70be68e44cd82c0ae8db503453310ed01e2c3897e7bb33c92e884ace05fd",
+        "bytes": 50222
+      },
+      {
+        "collection": "authorizations",
+        "path": "data/authorizations/records.json",
+        "sha256": "bca870a30c64807ef881d67d7c8680df748160bcd208b2f05bcdf4fc19f5c6c5",
+        "bytes": 28332
+      },
+      {
+        "collection": "foundation",
+        "path": "data/foundation.json",
+        "sha256": "9daa91dae039dc3c20e1cab6dc1cedb5951ba3e1af9613f63dacd4c7ef2b2958",
+        "bytes": 222616
+      },
+      {
+        "collection": "tenders",
+        "path": "data/tenders/tender-index.json",
+        "sha256": "4118d8b43061fafc195c9b65504f7ef8589edd4cfec93ddc62e9a3126bbce062",
+        "bytes": 6006
+      },
+      {
+        "collection": "suppliers",
+        "path": "data/suppliers/labels.json",
+        "sha256": "35cbc300c8e665e71cf113f1d2161a8e4b58a66899d4b1068639ec1bf2c4ead9",
+        "bytes": 654978
+      },
+      {
+        "collection": "municipal",
+        "path": "data/municipal/records.json",
+        "sha256": "11e06c5f27b27eeb0f64075d94fa082ca2b9a7fb366b2385397ec81ceba6e628",
+        "bytes": 1528628
+      },
+      {
+        "collection": "reporting",
+        "path": "data/reporting-question/case.json",
+        "sha256": "65a96a5960ea14b439d41823f55a317c181398664233551514b00ad1374bde82",
+        "bytes": 5916
+      },
+      {
+        "collection": "audits",
+        "path": "data/audits/records.json",
+        "sha256": "d0d9b05fe969ceec78cb87ff1a611f1650e878dc1501ded1ecaed01685402dbe",
+        "bytes": 20024
+      },
+      {
+        "collection": "budget",
+        "path": "data/budget-tables/records.json",
+        "sha256": "549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07",
+        "bytes": 229325
+      },
+      {
+        "collection": "transfers",
+        "path": "data/transfers/records.json",
+        "sha256": "435378cc7cc0d196fbac6c5dbea58a1c697632b71e96cde1ed51b408b9aa4804",
+        "bytes": 369986
+      },
+      {
+        "collection": "transfer-links",
+        "path": "data/transfers/links.json",
+        "sha256": "f02408efd4af24583643890e25eed3a006ffddd62cd9ea863ea538e03d2021e4",
+        "bytes": 14049
+      },
+      {
+        "collection": "governance",
+        "path": "data/governance/case.json",
+        "sha256": "354b302c0b2f3334868009590d24fa9110360ca409b6eba5e47a1fc1fa13a1e1",
+        "bytes": 4303
+      },
+      {
+        "collection": "institution",
+        "path": "data/nscc/records.json",
+        "sha256": "f36c3866d89733be2b4f72b74313b1da41fff76b22f14f24457069c183a80de3",
+        "bytes": 61027
+      }
+    ],
+    "sourceShardsVerified": 34,
+    "tenderCsvExactRowMatches": 33670,
+    "supplierExactRowMatches": 4658,
+    "fiscalBalanceReconciles": true,
+    "estimateRevisionCad": 53592000,
+    "foreignKeysPassed": true,
+    "integrityPassed": true,
+    "reopenedReadOnly": true,
+    "nativeSitesImported": false,
+    "limitations": [
+      "Retained public project projections, not freshly acquired publisher files.",
+      "Observed schema paths are not fully understood source columns.",
+      "No native Sites deployment or source collection authority.",
+      "Award amount units/currency unresolved; no totals. Municipal and physician currencies/scales retain unknowns."
+    ]
+  },
+  "validation": {
+    "workflowRun": 48870023838,
+    "job": 150283675066,
+    "testedCommit": "4c876a741858aef9858a463bc3900b1fddc78e1b",
+    "builderCommit": "dc2be794ff5d0923d8fb675d01a80905400468c6",
+    "artifactId": 16567855323,
+    "artifactBytes": 7196748,
+    "artifactSha256": "63d9a9a550ade6f31c0a9e316cf1e5769fbdfc9309e0942e2dccf9c5c222ee81",
+    "independentArchiveDownloaded": true,
+    "independentArchiveSha256Matched": true,
+    "independentDatabaseSha256Matched": true,
+    "independentRetainedBlobHashesMatched": 60,
+    "independentTableCountsMatched": 15,
+    "independentForeignKeyAndIntegrityPassed": true,
+    "independentReadOnlyFiscalArithmeticPassed": true,
+    "sqliteTables": 25,
+    "persistentUserLibraryCopyAccepted": true
+  },
+  "outstanding": [
+    "Original publisher data and metadata acquisitions beyond retained data: none completed in this batch; source review failures recorded under warehouse/intake/discovery.",
+    "Semantic definitions for all source metadata/columns not complete; 2,038 JSON paths structurally profiled, 225 normalized column definitions plus 22 fiscal fields and 17 metrics.",
+    "Native Sites import/readback not available in this chat; portable verified artifact only.",
+    "No production deployment or modification of existing main workflows."
+  ],
+  "sourceScope": "Retained reviewed public projections. Do not represent them as newly acquired original publisher files. Source-specific controls remain intact."
+}
