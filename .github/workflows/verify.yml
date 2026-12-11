@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 35
     outputs:
       tested_sha: ${{ steps.tested.outputs.sha }}
+      discovery: ${{ steps.partition.outputs.discovery }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,15 +45,58 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -m government.release_preflight
       - run: npm ci --ignore-scripts
-      - run: npm test
+      # Same commands as npm test, with the first Python discovery partitioned.
+      - run: node --check cityos/main.js && node --test tests/*.test.mjs
+      - name: Test general Python partition
+        id: partition
+        run: python3 -m scripts.run_python_partition general
+      - run: python3 -m unittest discover -s pipeline -p "test_*.py"
+      - run: python3 pipeline/foundation/run_tests.py
       - run: node --check app/main.js
       - name: Record exact successful test checkout
         id: tested
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+  test-operating-world:
+    # Separate the cumulative 35-minute budget after observed cancellation
+    # in 47373166702. No full regression or downstream gate is omitted.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      tested_sha: ${{ steps.tested.outputs.sha }}
+      discovery: ${{ steps.partition.outputs.discovery }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Enforce explicitly requested deployment identity
+        if: github.event_name == 'workflow_dispatch' && inputs.expected_commit != ''
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: test "$GITHUB_REF" = refs/heads/main && test "$GITHUB_SHA" = "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact checkout and retained evidence preflight
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m government.release_preflight
+      - run: npm ci --ignore-scripts
+      - name: Test operating-world Python partition
+        id: partition
+        run: python3 -m scripts.run_python_partition operating-world
+      - name: Record exact successful test checkout
+        id: tested
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
   verify:
-    needs: test
+    needs: [test, test-operating-world]
     # The browser/build stage is still required, on the same tested commit.
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -75,9 +119,15 @@ jobs:
       - name: Require the exact successful full-test checkout
         env:
           TESTED_SHA: ${{ needs.test.outputs.tested_sha }}
+          WORLD_SHA: ${{ needs.test-operating-world.outputs.tested_sha }}
+          GENERAL_DISCOVERY: ${{ needs.test.outputs.discovery }}
+          WORLD_DISCOVERY: ${{ needs.test-operating-world.outputs.discovery }}
         run: |
           test -n "$TESTED_SHA"
           test "$TESTED_SHA" = "$GITHUB_SHA"
+          test "$WORLD_SHA" = "$TESTED_SHA"
+          test -n "$GENERAL_DISCOVERY"
+          test "$GENERAL_DISCOVERY" = "$WORLD_DISCOVERY"
           test "$(git rev-parse HEAD)" = "$TESTED_SHA"
       - run: npm ci --ignore-scripts
       - name: Retain prior verified code-only bundles
