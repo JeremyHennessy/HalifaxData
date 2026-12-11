@@ -2,7 +2,8 @@
 import argparse
 import json
 import mimetypes
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
+from threading import BoundedSemaphore
 from pathlib import Path
 from government import operating_world_service_recovery_public, operating_world_transit_margin_public, operating_world_transit_feedback_public, operating_world_transit_public, cycle, city_state, transfer_context, history_view, autonomous_simulation, longitudinal_simulation, population_evidence, citywide_policy, population_benchmark, citywide_frontier, citywide_trajectory, operational_source_status, operating_agenda, operating_world_public, operating_world_matched_public, operating_world_successor_public, evidence_checkpoint_public, library_service_evidence, reported_entity_context, housing_spa_context, budget_approval_context, community_wellbeing_context, homelessness_count_context, supportive_housing_context, planning_requirements_context, development_pipeline_context, planning_decision_review, building_permit_context, operating_world_paired_public, housing_construction_context, housing_transit_access_context, labour_market_context, operating_world_progression_public, utility_rate_context, development_value_context, price_index_context, operating_reassessment_public, council_intelligence_leads, budget_direction_context, adaptive_signal_context, council_decision_briefs, engagement_calendar, transit_draft_budget, mill_cove_context, market_stock_context, engagement_followup, construction_price_context, council_capital_docket, utility_traffic_notices, budget_calendar_context, municipal_road_advisory, provincial_affordability_context, november_labour_release, provincial_budget_engagement, windsor_exchange_context, robie_corridor_readiness, school_travel_context
 import sqlite3
@@ -30,6 +31,27 @@ def evaluate(raw, root=ROOT):
         "persisted":False,"externallyAnchored":False,"operationalSchedulingAuthorized":False}
     city_state.require(summary["realWorldActionAllowed"] is False and summary["actualLedgerPostings"]==[] and summary["actualDecisionAdopted"] is False,"Unsafe cycle result")
     return result
+
+class BoundedLoopbackServer(ThreadingHTTPServer):
+    """Allow unrelated read-only requests to progress during a slow replay."""
+    def __init__(self, *args, **kwargs):
+        self._request_slots = BoundedSemaphore(4)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        self._request_slots.acquire()
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._request_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._request_slots.release()
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version="HalifaxData-Loopback"
@@ -467,7 +489,7 @@ def main():
     p.add_argument("--history-db",help="Explicit existing private simulation database; read only, never collection state")
     args=p.parse_args()
     history=history_view.private_path(args.history_db) if args.history_db else None
-    with HTTPServer(("127.0.0.1",args.port),Handler) as server:
+    with BoundedLoopbackServer(("127.0.0.1",args.port),Handler) as server:
         server.simulation_history=history
         print(f"CITYOS_READY {server.server_port}",flush=True)
         server.serve_forever()
