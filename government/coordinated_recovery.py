@@ -15,16 +15,28 @@ def nonnegative(x):
     return type(x) is int and x >= 0
 
 
-def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, policy, independent_launch_only):
+def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, policy, independent_launch_only,
+             holding_capacity=None, holding_demands=None, dependencies=None):
     """Reserve a common fixed calendar; adaptive mode cancels only own future work.
 
     outcomes[domain][attempt] is (positive lag, binary completion). The planner
     uses only declared bounds; realized outcomes enter at their observed tick.
     A rejected greedy packing is not proof that every possible schedule fails.
+    Explicit holding mode adds a time-varying, separately assumed occupancy
+    envelope; annual resource totals and launch demands do not imply occupancy.
+    Dependencies propagate observed response-bound failures to future launches,
+    not prerequisite completion, actual causal links or retroactive cancellation.
+    Admission is declared-calendar feasibility, not successful realized delivery.
     """
     require(type(deadline) is int and 1 <= deadline <= 100 and policy in
             ('none', 'fixed', 'isolate'), 'Invalid scheduling contract')
-    require(independent_launch_only is True, 'Explicit independent launch-only scenario required')
+    require(type(independent_launch_only) is bool, 'Explicit independent launch-only scenario required')
+    if independent_launch_only:
+        require(holding_capacity is holding_demands is dependencies is None,
+                'Launch-only scenario cannot ignore holding or dependency assumptions')
+    else:
+        require(holding_capacity is not None and holding_demands is not None and dependencies is not None,
+                'Explicit independent launch-only scenario or complete holding/dependency assumptions required')
     pools = opening['resources']
     require(set(tick_capacity) == set(pools) and all(nonnegative(v) for v in tick_capacity.values()), 'Explicit tick capacity required')
     budget = deepcopy(opening['simulatedBudget'])
@@ -35,6 +47,22 @@ def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, po
             'Matched no-action opening required')
     active = {d: r for d, r in rows.items() if r['attempts'] > 0}
     require(set(bounds) == set(outcomes) == set(active), 'Exact active program assumptions required')
+    if not independent_launch_only:
+        require(type(holding_capacity) is list and len(holding_capacity) == deadline+1
+                and all(type(c) is dict and set(c) == set(pools) and all(nonnegative(v) for v in c.values())
+                        for c in holding_capacity), 'Exact per-tick holding capacity required')
+        require(type(holding_demands) is dict and set(holding_demands) == set(active)
+                and all(type(c) is dict and set(c) == set(pools) and all(nonnegative(v) for v in c.values())
+                        for c in holding_demands.values()), 'Exact per-attempt holding demand required')
+        require(type(dependencies) is dict and set(dependencies) == set(active)
+                and all(type(v) is list and len(v) == len(set(v)) and set(v) <= set(active)-{d}
+                        for d, v in dependencies.items()), 'Exact scoped dependency map required')
+        # Dependencies are explicit assumptions about response-bound failures,
+        # not inferred causal relationships between real departments.
+        def ancestors(d, path):
+            require(d not in path, 'Cyclic dependency map')
+            return set(dependencies[d]).union(*(ancestors(a, path | {d}) for a in dependencies[d]))
+        dependency_closure = {d: ancestors(d, set()) for d in active}
     coeff, costs = {}, {}
     for d, r in active.items():
         n = r['attempts']
@@ -60,21 +88,31 @@ def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, po
     # Plan before reading any realization. A slot is charged for every launch,
     # not for a successful outcome. All policies use the identical reservation.
     used = [dict.fromkeys(pools, 0) for _ in range(deadline)]
+    held = [dict.fromkeys(pools, 0) for _ in range(deadline+1)]
     calendar = []
     for d in sorted(active if policy != 'none' else {}, key=lambda d: (deadline-bounds[d], d)):
         earliest = 0
         for n in range(active[d]['attempts']):
             tick = next((t for t in range(earliest, deadline-bounds[d]+1)
-                         if all(used[t][k]+coeff[d][k] <= tick_capacity[k] for k in pools)), None)
+                         if all(used[t][k]+coeff[d][k] <= tick_capacity[k] for k in pools)
+                         and (independent_launch_only or all(held[u][k]+holding_demands[d][k] <= holding_capacity[u][k]
+                             for u in range(t,t+bounds[d]) for k in pools))), None)
             if tick is None:
                 return {'admitted': False, 'reason': 'conservative_calendar_not_packed', 'policy': policy}
             for k in pools:
                 used[tick][k] += coeff[d][k]
+            if not independent_launch_only:
+                for u in range(tick,tick+bounds[d]):
+                    for k in pools:
+                        held[u][k] += holding_demands[d][k]
             calendar.append((tick, d, n))
             earliest = tick+1
     calendar.sort()
     result = {d: {'attempts': 0, 'completed': 0, 'breachTick': None, 'pending': 0} for d in rows}
     pending, events, ledger = [], [], []
+    occupancy, violations = [], []
+    def actual_holding():
+        return {k: sum(holding_demands[d][k] for _, _, d, _, _ in pending) for k in pools}
     for t in range(deadline+1):
         for due, start, d, n, success in list(pending):
             if due == t:
@@ -85,6 +123,14 @@ def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, po
             if t >= start+bounds[d] and result[d]['breachTick'] is None:
                 result[d]['breachTick'] = t
                 events.append({'tick': t, 'domain': d, 'event': 'bound_breach'})
+        if not independent_launch_only:
+            failed = {d for d in active if result[d]['breachTick'] is not None}
+            current = actual_holding()
+            over = {k: current[k]-holding_capacity[t][k] for k in pools if current[k] > holding_capacity[t][k]}
+            if over:
+                # Already-launched work remains charged and occupied; a capacity
+                # breach cannot be hidden by releasing it before observation.
+                violations.append({'tick': t, 'excess': over})
         for tick, d, n in calendar:
             if tick != t or policy == 'none':
                 continue
@@ -92,10 +138,20 @@ def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, po
             if policy == 'isolate' and (r['completed'] or r['breachTick'] is not None):
                 events.append({'tick': t, 'domain': d, 'attempt': n, 'event': 'cancel_unlaunched'})
                 continue
+            if not independent_launch_only:
+                if dependency_closure[d] & failed:
+                    events.append({'tick': t, 'domain': d, 'attempt': n, 'event': 'dependency_blocked'})
+                    continue
+                current = actual_holding()
+                if any(current[k]+holding_demands[d][k] > holding_capacity[t][k] for k in pools):
+                    events.append({'tick': t, 'domain': d, 'attempt': n, 'event': 'holding_capacity_blocked'})
+                    continue
             lag, success = outcomes[d][n]
             pending.append((t+lag, t, d, n, success))
             r['attempts'] += 1
             events.append({'tick': t, 'domain': d, 'attempt': n, 'event': 'launch'})
+        if not independent_launch_only:
+            occupancy.append({'tick': t, 'held': actual_holding(), 'capacity': deepcopy(holding_capacity[t])})
     for _, _, d, _, _ in pending:
         result[d]['pending'] += 1
     for d, r in result.items():
@@ -117,14 +173,24 @@ def schedule(opening, targeted, *, deadline, tick_capacity, bounds, outcomes, po
             and budget['unallocatedReservedCents'] >= 0 and all(v['demand'] <= v['capacity'] for v in resources.values()),
             'Closing resource conservation failed')
     require(sum(x['cents'] for x in ledger) == budget['allocatedCents']-opening['simulatedBudget']['allocatedCents'], 'Ledger mismatch')
-    return {'admitted': True, 'policy': policy, 'calendar': calendar, 'events': events, 'programs': result,
+    receipt = {'admitted': True, 'policy': policy, 'calendar': calendar, 'events': events, 'programs': result,
             'simulatedBudget': budget, 'resources': resources, 'closingState': closing, 'additionalSimulatedLedger': ledger,
             'transferCents': 0, 'actualOutcomes': None, 'actualLedgerPostings': [], 'realWorldActionAllowed': False,
             'canonicalAdoption': False, 'empiricalModelValidated': False, 'reassessmentTick': deadline,
-            'independentLaunchOnlyAssumed': True, 'inFlightCapacityVerified': False}
+            'independentLaunchOnlyAssumed': independent_launch_only, 'inFlightCapacityVerified': False}
+    if not independent_launch_only:
+        receipt.update(holdingAssumptions={'capacity': deepcopy(holding_capacity), 'demands': deepcopy(holding_demands),
+                                          'dependencies': deepcopy(dependencies)},
+                       holdingOccupancy=occupancy, holdingViolations=violations,
+                       pendingBeyondHorizon=[{'domain': d, 'attempt': n, 'launchTick': start}
+                                             for _, start, d, n, _ in pending],
+                       inFlightCapacityVerified=not violations and not pending,
+                       capacityCheckedThroughTick=deadline)
+    return receipt
 
 
-def retained_cases(*, root, deadline, tick_capacity, bounds, outcomes, independent_launch_only):
+def retained_cases(*, root, deadline, tick_capacity, bounds, outcomes, independent_launch_only,
+                   holding_capacity=None, holding_demands=None, dependencies=None):
     """Bind to authenticated existing recovery identity, never replace its history."""
     from government import operating_world_progression_public as progression
     from government import operating_world_service_recovery as recovery
@@ -139,13 +205,23 @@ def retained_cases(*, root, deadline, tick_capacity, bounds, outcomes, independe
     require(projection['resultId'] == public.RESULT, 'Retained recovery result mismatch')
     worlds = obj['proposal']['worlds']
     require(set(bounds) == set(outcomes) == set(worlds), 'Separate world assumptions required')
+    if independent_launch_only:
+        require(holding_capacity is holding_demands is dependencies is None,
+                'Launch-only scenario cannot ignore holding or dependency assumptions')
+    else:
+        require(all(type(x) is dict and set(x) == set(worlds)
+                    for x in (holding_capacity, holding_demands, dependencies)),
+                'Separate world holding/dependency assumptions required')
     result = {}
     for mode, w in worlds.items():
         primary = next(f for f in w['fixtures'] if f['timeCap'] == 20 and f['realizationBp'] == 5000)
         a = primary['alternatives']
         result[mode] = {p: schedule(a['no_retry'], a['targeted'], deadline=deadline, tick_capacity=tick_capacity,
                                     bounds=bounds[mode], outcomes=outcomes[mode], policy=p,
-                                    independent_launch_only=independent_launch_only)
+                                    independent_launch_only=independent_launch_only,
+                                    holding_capacity=None if independent_launch_only else holding_capacity[mode],
+                                    holding_demands=None if independent_launch_only else holding_demands[mode],
+                                    dependencies=None if independent_launch_only else dependencies[mode])
                         for p in ('none', 'fixed', 'isolate')}
     return {'baselinePairId': progression.PAIR, 'recoveryResultId': public.RESULT, 'worlds': result,
             'classification': 'synthetic_schedule_candidate_not_persistent_execution'}
