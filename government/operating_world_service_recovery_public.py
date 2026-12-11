@@ -8,16 +8,17 @@ RECORD = "d84a0daa1c1f0a0ccbb9e0c490f9867452b95b3bea623ba051404aba28e86215"
 need = state.require
 
 
-def public_projection(root=state.ROOT, *, expected=None):
+def public_projection(root=state.ROOT, *, expected=None, progression_projection=None):
     if expected is None:
-        expected, _, _ = progression.canonical_records(root)
+        # Both values originate from the same complete retained-history replay.
+        expected, _, progression_projection = progression.canonical_records(root)
     ids = [obj["id"] for _, obj in expected]
     need(len(ids) == len(set(ids)) == 16 and ids[-1] == progression.PAIR,
          "Exact recovery baseline required")
     baseline = expected[-1][1]
     wrapper = next(obj for kind, obj in expected if kind == "snapshot"
                    and obj["id"] == baseline["proposal"]["snapshotId"])
-    obj = recovery.evaluate(wrapper, baseline, root=root)
+    obj = recovery._evaluate(wrapper, baseline, root=root, projection=progression_projection)
     p = obj["proposal"]
     need(obj["id"] == RECORD and p["publicationAllowed"] is False
          and p["simulatedDecisionAdopted"] is True and p["actualDecisionAdopted"] is False

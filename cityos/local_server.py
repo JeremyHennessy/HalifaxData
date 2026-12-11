@@ -157,7 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "transitAlternative":operating_world_transit_public.public_projection(ROOT,expected=records),
                                     "transitFeedback":operating_world_transit_feedback_public.public_projection(ROOT,expected=records),
                                     "transitMargin":operating_world_transit_margin_public.public_projection(ROOT,expected=records),
-                                    "serviceRecovery":operating_world_service_recovery_public.public_projection(ROOT,expected=records)})
+                                    "serviceRecovery":operating_world_service_recovery_public.public_projection(
+                                        ROOT,expected=records,progression_projection=progression)})
             except (ValueError,TypeError,KeyError,OverflowError,OSError,StopIteration):
                 self.send_json(503,{"error":"Matched government continuation unavailable"})
             return
