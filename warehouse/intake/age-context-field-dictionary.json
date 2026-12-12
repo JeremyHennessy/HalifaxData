@@ -1,0 +1,44 @@
+{
+  "scope": "Derived planning context from retained StatCan 17100005, July 1 estimates, Nova Scotia, total gender; not care recipients or utilization.",
+  "tables": {
+    "ns_age_context_input": {
+      "grain": "one age label per vintage/year",
+      "key": [
+        "digest",
+        "year",
+        "age_label"
+      ],
+      "fields": {
+        "digest": "archive SHA256",
+        "year": "July 1 reference year",
+        "vector": "publisher vector",
+        "age_label": "source-native label; groups overlap",
+        "persons": "integer persons, no multiplier; unavailable/terminated excluded"
+      },
+      "foreignKey": [
+        "digest",
+        "year",
+        "vector"
+      ]
+    },
+    "ns_age_context": {
+      "grain": "one age structure per vintage/year",
+      "key": [
+        "digest",
+        "year"
+      ],
+      "fields": {
+        "digest": "archive SHA256",
+        "year": "July 1 reference year",
+        "population": "all ages in persons",
+        "under15": "0–14 persons",
+        "age15_64": "15–64 persons, not workforce",
+        "age65plus": "65+ persons",
+        "age65_79": "sum of 65–69,70–74,75–79",
+        "age80plus": "sum of 80–84,85–89,90+",
+        "estimate_status": "publisher note 2, final intercensal to 2020; final postcensal 2021–23; updated 2024–25; preliminary 2026"
+      }
+    }
+  },
+  "validation": "ten input records per year, 56 years, both population partition identities enforced; no cross-vintage joins or capacity inference."
+}

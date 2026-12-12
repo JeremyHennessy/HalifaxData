@@ -1,0 +1,19 @@
+{
+  "parentDatabase": "9b42e92566f818c9267dd71fd4adcb9ad21afcb317614090832addab99a9a93b",
+  "newerTreasuryCommit": "b0fb4fa4c73f11ce9b109138e1a0bd3c9f899543",
+  "sqlSHA256": "14d04a5bed3178c35ac5b1846b5e0bd5c5a432da9ad40de170fe9083e0968fab",
+  "offlineCandidate": "122be2e6f5786bc71ff5dc05985e618d944dee75fd3978b3ebe44731d3ec8a3e",
+  "overlayArchiveSHA256": "523da90a66e08463372a946d6b96603203de98670f9d159ea7c8f405c424cb0c",
+  "priorTablesPreserved": 50,
+  "newTables": 2,
+  "newFields": 14,
+  "sourceRows": 560,
+  "annualReconciliations": 56,
+  "rebuilds": 2,
+  "integrity": "ok",
+  "foreignKeyErrors": 0,
+  "replayedOnTreasury": false,
+  "sourceRequests": 0,
+  "productionChanged": false,
+  "sitesImported": false
+}
