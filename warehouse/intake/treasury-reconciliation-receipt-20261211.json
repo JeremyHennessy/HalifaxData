@@ -1,0 +1,46 @@
+{
+  "parentCommit": "4a13cf83a3f2f5b4e77d4bbf94f312e2de612b15",
+  "parentDatabaseSHA256": "9b42e92566f818c9267dd71fd4adcb9ad21afcb317614090832addab99a9a93b",
+  "archiveSHA256": "9a9228529e310766ce2f456a52efedefba52f2492fae38e641b667e76017fe8b",
+  "databaseSHA256": "1a79fa63091e51cdaadd6ffee09e27e94cd2298ece771b648df0721e1b22c6bd",
+  "migrationSHA256": "f1ca8db9506134dfc46495ea663f5c9d58af938350bd8bf1f07b7847aca26590",
+  "dictionarySHA256": "3b4aa48d5547e1e638d018bb39eaf1c0093a506c1e1e7cdf46b9fd65a107e8a2",
+  "localReceiptSHA256": "3dfed6dd08d9a781dc6ffb1db8038d8e66d0271c5d550496975672c0f82eedfe",
+  "readbackSQLSHA256": "c76b183bd0340d40f4eeb1f72e2b99352b1c4349dcfdd9f84821e5df21c12e52",
+  "archiveName": "ns-treasury-reconciliation-20261211.zip",
+  "tables": 54,
+  "fields": 569,
+  "priorTablesPreserved": 50,
+  "repeatedByteIdenticalBuilds": 2,
+  "retainedDocumentsChecked": 3,
+  "fiscalFactsChecked": 29,
+  "budgetCellsChecked": 219,
+  "appropriationClausesChecked": 23,
+  "equationsPassed": 9,
+  "equationTerms": 45,
+  "orderSumsPassed": 2,
+  "comparisonCounts": {
+    "2025-26": {
+      "equal": 4,
+      "different": 7,
+      "unmatched": 1
+    },
+    "2026-27": {
+      "equal": 10,
+      "different": 0,
+      "unmatched": 1
+    }
+  },
+  "actualVarianceCAD": -509540000,
+  "originalToAmendedBalanceChangeCAD": -53592000,
+  "orderTotalsCAD": {
+    "2026-335": 523086000,
+    "2026-336": 249635000
+  },
+  "integrity": "ok",
+  "foreignKeyErrors": 0,
+  "sourceRequests": 0,
+  "productionChanged": false,
+  "sitesImported": false,
+  "limitations": "Retained normalized evidence and arithmetic only. No original PDF reinspection or current forecast; Column I precise basis not established, no inferred payment, savings, authority chain or revised budget. Library upload AccessDeny; tested full migration remains in conversation archive. SQL readback independently executed. No new publication."
+}
