@@ -1,0 +1,57 @@
+{
+  "parentCommit": "f670a4c2d654a2ada95c15372dddc59f4d195994",
+  "parentDatabaseSHA256": "2f961b15ac6675d4f76b1b085a6721086fac50a99213bf22b12055d5734f9eea",
+  "parentCatalogueSHA256": "7ee5678e46c96c352e47f6dd7246343ece23039d5cf228cfd8e558ae63cb53a9",
+  "databaseSHA256": "4a5e39f57c0fe5ba9f686e37a7b48372074305dd57e63afdea84b6c983cb54ea",
+  "catalogueSHA256": "abed01f201fba2717d3b6e9635a2d17a61a7a5f970ee7d345bca62c77284092e",
+  "localReceiptSHA256": "2b6689d53b42eb3544d9ca359f76aba2ac7ef6fb8790e60b3f18502f1bebc8a9",
+  "packageSHA256": "724d7e6cc70696ac52bab1d7774b27071bbc5d733a308f87e7108eecf39447fc",
+  "packageName": "ns-treasury-rebuilt-20261212.zip",
+  "scriptSHA256": "05c293d2a8c2431c884f297499a03516b2fbfc5a975290ea98432d712b1e9e56",
+  "gzipBlobSHA": "d0f8ebcc8e4874ea2ca4cdb0410283666925fdd7",
+  "tables": 65,
+  "physicalFields": 664,
+  "foreignKeyConstraints": 67,
+  "priorTablesPreserved": 60,
+  "priorSchemaObjectsPreserved": 127,
+  "priorCatalogueFieldsPreserved": 632,
+  "repeatedIdenticalBuilds": 2,
+  "sourceProjectionsChecked": 3,
+  "fiscalFactsChecked": 29,
+  "budgetCellsChecked": 219,
+  "appropriationClausesChecked": 23,
+  "accountingChecks": 9,
+  "termRows": 32,
+  "orderTotalsCAD": {
+    "2026-335": 523086000,
+    "2026-336": 249635000
+  },
+  "comparisonCounts": {
+    "2025-26": {
+      "equal": 4,
+      "different": 7,
+      "unmatched": 1
+    },
+    "2026-27": {
+      "equal": 10,
+      "unmatched": 1
+    }
+  },
+  "sameAddendumExpenseBridge": {
+    "fiscalYear": "2025-26",
+    "estimateCAD": 17568701000,
+    "forecastCAD": 18169668000,
+    "netChangeCAD": 600967000,
+    "positiveChangesCAD": 731570000,
+    "negativeChangesCAD": -130603000,
+    "rows": 25,
+    "healthAndWellnessChangeCAD": 360803000,
+    "seniorsAndLongTermCareChangeCAD": 78367000
+  },
+  "original54TableArchiveRecovered": false,
+  "original54TableDatabaseSHA256": "1a79fa63091e51cdaadd6ffee09e27e94cd2298ece771b648df0721e1b22c6bd",
+  "sourceRequests": 0,
+  "productionChanged": false,
+  "nativeImport": false,
+  "limits": "Independent reconstruction in separate table namespace; not exact original Treasury schema or archive. Retained data, not reinspection of original PDFs. Same-publication estimate/forecast bridge is not actual expense or a current forecast. Numeric appropriation match is not legal authority linkage, funding available or payment."
+}
