@@ -1,0 +1,23 @@
+{
+  "parent": "4a667795397f01d41fc06d2c1f8aad7019a9a00d",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "database": "869ee16c185ca67ec6925338446197528036bcce1dcf874e01ac167adf5edf3c",
+  "catalogue": "139ecfbd28c4c7e4d157493dc7d182156d687a615e63c789f7b86661abbb982f",
+  "discovery": "319f4e6788a8d84c587c0469b614694fa2b71a77acb26b482f52cb8e24c7656b",
+  "package": "c0b62b295c8bb66c1036de1037d3b3e49cd48b325ccc4350dfc59c346e392aa5",
+  "tables": 67,
+  "fields": 681,
+  "priorTablesPreserved": 65,
+  "products": 9,
+  "displayedFields": 37,
+  "publisherAPIFields": 28,
+  "originalSourceFiles": 0,
+  "modelAdmissions": 0,
+  "integrity": "ok",
+  "foreignKeys": "ok",
+  "repeatedBuildsMatch": true,
+  "heldProvincialProducts": 5,
+  "CIHIAuthorizationRequired": 4,
+  "metadataOnly": true,
+  "scriptSHA256": "21cb73049196d8a8dcb55d2a8ce1642522e3ca0c1718229ab760b3dc34d3e0eb"
+}
