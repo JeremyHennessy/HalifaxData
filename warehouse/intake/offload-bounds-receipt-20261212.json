@@ -1,0 +1,52 @@
+{
+  "scope": "Private historical conditional derivation only; no current clinical or financial evidence admission",
+  "parent_commit": "3fd4fa95e9dbd63bd4f0ea8b9664df2a40c338f4",
+  "parent_sha256": "a44cba9d18bb9b1e96904f8d9812569ac7d83111bd5315d80ef59525a9e4d37a",
+  "database_sha256": "fef6ea54c61a3a78b84aa1e5a391b901020ad2a4e51ea899451b8b641c9a86bc",
+  "catalogue_sha256": "3cc61de479dcc6b1ef61046a34cf420f4a86ba26ea5a04c951b26be87633c442",
+  "archive": "ns-private-offload-bounds-20261212.zip",
+  "archive_sha256": "490a02378d67372a1a11e4c6546480f447067b5be396b0d79dad8947cc672877",
+  "migration_sha256": "78a24f92ab4205b1f6c8e13ed271e2386baef58109657d7b3d3070fc5e57e435",
+  "verifier_sha256": "f31246956f0658f7d8de80a7e7dad14429ed3d0ed995a88e155daabcc8061427",
+  "source_projection": "data/ambulance/service.json",
+  "projection_blob": "af1e40175d3ea7eab67f304beaf82327bd8fc6ed",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "source_period": "calendar 2022",
+  "tables": 190,
+  "fields": 1750,
+  "relationships": 229,
+  "statistical_cells": 2234836,
+  "prior_tables_preserved": 188,
+  "hospital_bounds": 12,
+  "benchmark_rows": 22,
+  "eligible_offloads": 73188,
+  "timely_bounds": [
+    16753,
+    17471
+  ],
+  "late_bounds": [
+    55717,
+    56435
+  ],
+  "non_iwk_50_percent_additional": [
+    20541,
+    21180
+  ],
+  "non_iwk_80_percent_additional": [
+    40892,
+    41599
+  ],
+  "method": "Conditional nearest-whole-percent rounding with inclusive tie endpoints, independent exhaustive Fraction enumeration; 730 possible counts across 12 intervals. Fixed historical volume, site-specific illustrative thresholds (50/80%) exclude IWK pediatric subgroup. No official target, exact numerator, current clinical condition, cost, duration, capacity effect or causal claim. Source average 23% compatible but not used as weighted constraint.",
+  "two_builds_identical": true,
+  "integrity": "ok",
+  "foreign_key_errors": 0,
+  "fresh_publisher_requests": 0,
+  "new_source_admissions": 0,
+  "holds_cleared": 0,
+  "canonical_adoptions": 0,
+  "source_journal_heads_matched": 7,
+  "production_workflow": 48851940522,
+  "production": "Four prior jobs success; Pages DNS failed, browser requires originating context. No fresh hosted verification or deployment.",
+  "limitations": "Original source not replayed; complete private source history and eligibility still unresolved. No independent external review; independent arithmetic implementation only. Scripts and private warehouse retained in conversation package; not published.",
+  "next": "Reconcile newer private and Site work; prioritize eligible audited fiscal and current actual clinical-service evidence, including offload timestamps, exclusions, staffing and matched costs; preserve all holds and no duplicate acquisitions."
+}
