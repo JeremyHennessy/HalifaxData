@@ -1,0 +1,36 @@
+{
+  "checked": "2026-12-12",
+  "siteParent": 12,
+  "researchOnly": true,
+  "occupationTables": [
+    "14100408",
+    "14100409",
+    "14100412",
+    "14100416",
+    "14100417"
+  ],
+  "occupationCommit": "153aab3c8c9118ecb412a2ebca02f7ed3e7c2d41",
+  "acquisitionRun": 48998598378,
+  "artifact": 16627017269,
+  "occupationArchive": "sha256:462a28ed2b0250121957ebbd9711ed9906a16343dfc04d5add945c7ba1b76de6",
+  "statisticalRows": 1011435,
+  "numeric": 404209,
+  "sourceMatching": true,
+  "dbSha256": "a6428dfd8f47d3cae5a42c81d29238f748578101ee0a7fd03920f400e9206adb",
+  "fiscalRequests": {
+    "feb26": "https://www.novascotia.ca/sites/default/files/documents/7-4172/additional-appropriations-budget-2026-27-en.pdf",
+    "estimates": "https://www.novascotia.ca/sites/default/files/documents/7-4172/budget-estimates-2026-27-en.pdf",
+    "addendum": "https://www.novascotia.ca/sites/default/files/documents/7-4172/budget-addendum-2026-27-en.pdf",
+    "sept26": "https://news.novascotia.ca/en/2026/09/24/first-budget-2026-27-update-public-accounts-2025-26-released"
+  },
+  "fiscalCommit": "f8dd0d7e9c5f10d1946580a2534ece102a37bfc0",
+  "retryAllowed": false,
+  "priorChecks": {
+    "matchedJournalHeads": 7,
+    "currentInputBlobs": 6,
+    "readiness": true,
+    "migration": true,
+    "sharedHoldsPreserved": true
+  },
+  "guidance": "Use captured files. Do not repeat requests. No live claims in this receipt."
+}
