@@ -1,0 +1,38 @@
+{
+  "parent": "e248dc01b04d4fe0e3dd508f33c6667439a32cec",
+  "base_sha256": "9b42e92566f818c9267dd71fd4adcb9ad21afcb317614090832addab99a9a93b",
+  "candidate_sha256": "2f961b15ac6675d4f76b1b085a6721086fac50a99213bf22b12055d5734f9eea",
+  "v2_sha256": "64bc31a0eb1cda5d53669bcd219f7ea6411d8918d9f7e9647441f67116e230b8",
+  "catalogue_sha256": "7ee5678e46c96c352e47f6dd7246343ece23039d5cf228cfd8e558ae63cb53a9",
+  "package_sha256": "2cb88ffd5c83888ab7c272a5fce782ae5e7047a75e28199c12c2c14d71b4024c",
+  "tables": 60,
+  "fields": 632,
+  "foreign_keys": 40,
+  "original_tables_preserved": 50,
+  "v2_tables_matched": 31,
+  "normalized_dictionary_entries_added": 65,
+  "source_records_rechecked": {
+    "age": 560,
+    "workforce": 228,
+    "transfer_payments": 72
+  },
+  "new_tables": {
+    "ambulance_compensation_cells": 24,
+    "ambulance_audit_links": 2,
+    "shelburne_grant_observations": 36,
+    "utility_project_closeouts": 6,
+    "transfer_program_links": 3,
+    "transfer_payment_membership": 72,
+    "ns_age_context_input": 560,
+    "ns_age_context": 56,
+    "health_workforce_source_cell": 228,
+    "health_workforce_annual": 19
+  },
+  "repeat_builds_identical": true,
+  "integrity": "ok",
+  "foreign_key_errors": 0,
+  "treasury_successor_recovered": false,
+  "source_requests": 0,
+  "native_import": false,
+  "production_changed": false
+}
