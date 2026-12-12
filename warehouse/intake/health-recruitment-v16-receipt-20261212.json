@@ -1,0 +1,103 @@
+{
+  "scope": "Site warehouse, independent of the separate 146-table private research receipt",
+  "as_of_utc": "2026-12-12T17:30:42Z",
+  "url": "https://nova-scotia-data-intelligence.jhennessy.chatgpt.site",
+  "project": "appgprj_6b1c63784050819181569eca7325104f",
+  "previous_receipt": "warehouse/intake/occupation-treasury-v14-receipt-20261212.json",
+  "access": "custom, unchanged",
+  "verification": "Active deployment, matching source and hosted overview image for each release. Interaction tests against exact-release previews. No independent authenticated production browser session.",
+  "releases": [
+    {
+      "version": 15,
+      "version_id": "appgprj_6b1c63784050819181569eca7325104f~appgver_e5dd2d25b2d0819196bf6ca8777794b7",
+      "commit": "bb2b5640f70101d0c15be8f76b0af17686977dd5",
+      "deployment": "appgdep_6b1d81f0a1c88191be24058afe040fb2",
+      "site_archive_sha256": "e47c58da93b4b4d2a369ab42dfde7f42b8186dff545415cda86070d8d8cd90e7",
+      "packaged_files_matched": 419,
+      "catalogue_sha256": "8af855328e8e792d571a4951388b89e34b0e8299b7f5093386e8272e1b5df01c",
+      "db_sha256": "0f892a8585d4b11db56b8f42e22ea3afde7997598308ecbe524fe5cc81f9faf7",
+      "prior_tables_preserved": 103,
+      "tables": 108,
+      "defined_fields": 1047,
+      "relationships": 124,
+      "foreign_keys": 117,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "identical_rebuild": true,
+      "verified_originals": 54,
+      "workflow": 49002216014,
+      "artifact": 16628109084,
+      "artifact_sha256": "509312c229f10af1fd59a6c55f41562e0d69699d130431f4a3f8a0a7ace7a182",
+      "original_bundle_sha256": "8e8fc9f310066771cbb37ed1b5bf7f84bef85a3b1a7577d5aed111b145bb2777"
+    },
+    {
+      "version": 16,
+      "version_id": "appgprj_6b1c63784050819181569eca7325104f~appgver_b8cd831a456c81919b5c881a8d6dae2f",
+      "commit": "813e4b528545e8eeae240d6449de35b0bdbecf42",
+      "deployment": "appgdep_6b1d844248ac8191a4a298df2aab38f2",
+      "site_archive_sha256": "290aeea106420125beec4fd2c210e288c61511177a8506db389c225054e1e402",
+      "packaged_files_matched": 424,
+      "catalogue_sha256": "6174c34bacc3481f6017d221cb36f2fe7e0a81edfeb0bc79dc88aea97d1376f1",
+      "db_sha256": "a7543fd608335af3cb382479ba9a0ebfd1e9b3120bbc913556d0625b848d0639",
+      "prior_tables_preserved": 108,
+      "tables": 113,
+      "defined_fields": 1097,
+      "relationships": 132,
+      "foreign_keys": 125,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "identical_rebuild": true,
+      "verified_originals": 56,
+      "workflow": 49003138030,
+      "artifact": 16629281049,
+      "artifact_sha256": "5f3365b6a4f17788b083a30a17a634652e95deb0e950c89391aefb2fe2f0c5a6",
+      "original_bundle_sha256": "dbedfac54852da0b1a271891beeb49b4b8b2c014b402db12f9344d7ce7bc4f27"
+    }
+  ],
+  "health": {
+    "reports": 3,
+    "indicators": 45,
+    "figures": 122,
+    "checks": 8,
+    "matches": 5,
+    "annual_surgery_differences": [
+      178,
+      247
+    ],
+    "recruitment_rows_including_totals": 11,
+    "release_facts": 5,
+    "zone_minus_provincial_total": {
+      "2024-25": 2,
+      "2025-26": 0
+    },
+    "note": "The dedicated table and release give 89 family doctors for 2024–25. Zones sum to 91. General report prints 253 for family and 253 for all. Keep all observations and do not impute."
+  },
+  "latest": {
+    "entries": 196,
+    "collections": 83,
+    "acquired_with_review_dates": 56,
+    "explorable": 51,
+    "verified_metadata_only": 5,
+    "reviewed_text": 3,
+    "related": 6,
+    "catalogue_only": 131,
+    "statistical_cells": 2234836,
+    "numeric": 1063035,
+    "missing_or_withheld": 1171801,
+    "replayed_fields": 39459945,
+    "retained_document_hashes": 60,
+    "verified_paths": 229,
+    "other_paths": 1820
+  },
+  "private_recovery": {
+    "file": "ns-health-recruitment-v16-20261212.zip",
+    "bytes": 463575957,
+    "sha256": "9173c2c10474dd023ba5b9426bab5c54a2ad75b1c3743fd4a7b9df5bcfcdfb5b",
+    "files_hashed": 97,
+    "extracted_rebuild_equal": true,
+    "entry": "CHECKPOINT16.md",
+    "separate_research_merge_completed": false,
+    "see": "private-reconciliation-v12-receipt-20261212.json"
+  },
+  "hold": "Preserve all previous holds plus ns-recruitment-transport-hold-20261212.json. No retries or duplicate requests."
+}
