@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "source-preflight-receipt-v1",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "parent": "d273fbb6e81ebd4468e09d97875840fde341398d",
+  "originalReferences": 139,
+  "originalDistinctURLs": 121,
+  "supplementary": 4,
+  "legacyExactURLs": 19,
+  "laterExactRestrictions": 41,
+  "registeredScopes": 7,
+  "matchedJournalHeads": 7,
+  "heldScopes": 5,
+  "qualifiedHistoricalScopes": 2,
+  "assertions": 81,
+  "candidateResults": [
+    {
+      "url": "https://data.novascotia.ca/datasets/x76a-axw2",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "Nova Scotia open-data export family"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://data.novascotia.ca/datasets/c39g-gsdd",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "Nova Scotia open-data export family"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://data.novascotia.ca/datasets/tmfr-3h8a",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "Nova Scotia open-data export family"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://data.novascotia.ca/datasets/75nx-yut7",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "Nova Scotia open-data export family"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://notices.novascotia.ca/files/public-accounts/2026/pa-volume-1-financial-statements-2026.pdf",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "Nova Scotia public accounts"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=999999",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "HRM meeting filestream"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://www150.statcan.gc.ca/t1/wds/rest/getCubeMetadata",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [
+        "StatCan WDS"
+      ],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410045901",
+      "status": "shared_endpoint_review_required",
+      "exact": [],
+      "families": [],
+      "scopeReferences": [
+        "statcan-halifax-cma-labour"
+      ],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    },
+    {
+      "url": "https://example.org/new",
+      "status": "unresolved_history_and_source_review",
+      "exact": [],
+      "families": [],
+      "scopeReferences": [],
+      "collectionAuthorized": false,
+      "retryAllowed": false,
+      "publicationAuthorized": false,
+      "privateHistoryComplete": false
+    }
+  ],
+  "sourceRequests": 0,
+  "sourceAdmissions": 0,
+  "holdsCleared": 0,
+  "productionChanged": false,
+  "nativeImport": false,
+  "limitations": [
+    "Only known retained public source records are crosswalked; private history incomplete.",
+    "Family labels flag review and do not establish new holds or publisher denial. No URLs are authorized.",
+    "The StatCan labour table landing is a reference, not the held WDS method.",
+    "This module does not replace canonical source journals, full readiness/migration evaluation or acquisition reservation."
+  ]
+}

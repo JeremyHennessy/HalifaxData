@@ -1,0 +1,3445 @@
+{
+  "schemaVersion": "research-source-preflight-v1",
+  "classification": "offline_public_restriction_crosswalk_not_permission",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "researchParent": "d273fbb6e81ebd4468e09d97875840fde341398d",
+  "inputs": [
+    {
+      "path": "data/source-references/records.json",
+      "gitBlob": "5196037ab119317e2d445f76c01483e8e7b22831"
+    },
+    {
+      "path": "data/foundation.json",
+      "gitBlob": "8dd87a98191306918d3af6517f8be2118596171f"
+    },
+    {
+      "path": "government/source-map.json",
+      "gitBlob": "a51a338929182a2222e269aa972b88829c0d1b9a"
+    },
+    {
+      "path": "government/research/20261201/access-observations.json",
+      "gitBlob": "27e767a10dd868a8675e8047e599d6b8eb0c746c"
+    },
+    {
+      "path": "government/research/20261201/retained-later-access-observations.json",
+      "gitBlob": "3a3c8854493f8300971a90413e0e20207f87e2c2"
+    },
+    {
+      "path": "government/research/20261206/source-journal-custody-audit.json",
+      "gitBlob": "81ec329f83097fb5177cfded90c5bd3683f55c02"
+    }
+  ],
+  "references": [
+    {
+      "id": "SI001",
+      "url": "https://www.novascotia.ca/public-accounts",
+      "title": "Public Accounts Vol 1 - consolidated statements",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI002",
+      "url": "https://www.novascotia.ca/public-accounts",
+      "title": "Public Accounts Vol 2 - agencies and enterprises",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI003",
+      "url": "https://www.novascotia.ca/public-accounts",
+      "title": "Public Accounts Vol 3 - supplementary payments",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI004",
+      "url": "https://notices.novascotia.ca/files/public-accounts/2026/pa-supplementary-2026.pdf",
+      "title": "2025-26 supplementary payment report candidate direct file",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI005",
+      "url": "https://www.novascotia.ca/documents/budget-documents-2026-2027",
+      "title": "Budget 2026-27 and departmental estimates",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI006",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/1-4174/capital-plan-2026-2027-en.pdf",
+      "title": "Capital Plan 2026-27",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": true,
+        "retainedCapture": false,
+        "normalizedSubset": true,
+        "publishedSubset": true,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI007",
+      "url": "https://www.novascotia.ca/government-business-plans-and-accountability-reporting",
+      "title": "Government and Crown business plans and accountability",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI008",
+      "url": "https://www.novascotia.ca/programs-and-services/municipal-finance-and-statistics",
+      "title": "Municipal finance and statistics",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI009",
+      "url": "https://data.novascotia.ca/Municipalities/Municipal-Property-Tax-Rates/ure8-3w7m/about_data",
+      "title": "Municipal property tax rates",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI010",
+      "url": "https://www.novascotia.ca/documents/municipal-indicators-municipality-reports-2024",
+      "title": "Municipal financial condition indicators (2024)",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI011",
+      "url": "https://data.novascotia.ca/datasets/sbzw-ajrm",
+      "title": "Municipal operating expenses open dataset",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": true,
+        "retainedCapture": true,
+        "normalizedSubset": true,
+        "publishedSubset": true,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI012",
+      "url": "https://data.novascotia.ca/d/44ah-ugrd/visualization",
+      "title": "Financial condition indicator visualization",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI013",
+      "url": "https://www.halifax.ca/city-hall/budget-finances",
+      "title": "Municipal Budget & Finance portal",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI014",
+      "url": "https://pub-halifax.escribemeetings.com/Meeting.aspx?Agenda=Agenda&Id=2b525638-79db-4d72-8db3-9b4bde75cc13&lang=English",
+      "title": "2026-27 approved Council budget motion",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI015",
+      "url": "https://pub-halifax.escribemeetings.com/Meeting.aspx?Agenda=Agenda&Id=85a70dd2-2c04-450e-bc34-f1ebb903767c&lang=English",
+      "title": "2026-27 Council department budget hearings",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI016",
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=4405",
+      "title": "2026-27 budget adjustment list (example)",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI017",
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/final-2025-26-budget-business-plan.pdf",
+      "title": "2025-26 Final Budget and Business Plan",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI018",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Tax_Rates/FeatureServer",
+      "title": "Municipal tax-rate GIS table",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI019",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Tax_Bill_Info/FeatureServer/0",
+      "title": "HRM tax-bill detail by account",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI020",
+      "url": "https://halifaxwater.ca/publications-reports",
+      "title": "Halifax Water reports and publications",
+      "priority": "P0",
+      "departments": [
+        "water",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI021",
+      "url": "https://halifaxwater.ca/publications-reports",
+      "title": "Halifax Water regulator and rates",
+      "priority": "P1",
+      "departments": [
+        "water",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI022",
+      "url": "https://www.canada.ca/en/department-finance/programs/federal-transfers/major-federal-transfers.html",
+      "title": "Federal transfers to Nova Scotia",
+      "priority": "P0",
+      "departments": [
+        "treasury",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI023",
+      "url": "https://www.canada.ca/en/department-finance/programs/federal-transfers/major-federal-transfers-monthly-payments-made-to-provinces-territories.html",
+      "title": "Federal transfer payments - month-by-month",
+      "priority": "P1",
+      "departments": [
+        "treasury",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": true,
+        "retainedCapture": true,
+        "normalizedSubset": true,
+        "publishedSubset": true,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI024",
+      "url": "https://data.novascotia.ca/Procurement-and-Contracts/Awarded-Public-Tenders/m6ps-8j6u",
+      "title": "Awarded Public Tenders dataset",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": true,
+        "retainedCapture": true,
+        "normalizedSubset": true,
+        "publishedSubset": true,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI025",
+      "url": "https://www.novascotia.ca/find-public-tender-notices",
+      "title": "Public Tender Notices",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI026",
+      "url": "https://www.novascotia.ca/find-alternative-procurement-award-notices",
+      "title": "Alternative procurement award notices",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI027",
+      "url": "https://www.novascotia.ca/programs-and-services/procurement",
+      "title": "Provincial procurement program and rules",
+      "priority": "P1",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI028",
+      "url": "https://notices.novascotia.ca/files/corporate-admin-policy-manual/200-3-6.pdf",
+      "title": "Grants management control policy",
+      "priority": "P1",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI029",
+      "url": "https://www.novascotia.ca/search-business-or-non-profit-information-filed-registry-joint-stock-companies",
+      "title": "Registry of Joint Stock Companies",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI030",
+      "url": "https://www.novascotia.ca/search-registry-lobbyists",
+      "title": "Lobbyist Registry",
+      "priority": "P1",
+      "departments": [
+        "procurement",
+        "audit",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI031",
+      "url": "https://halifax.bidsandtenders.ca/",
+      "title": "Halifax bids & tenders portal",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI032",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/230307rci03.pdf",
+      "title": "HRM quarterly contract award reports example",
+      "priority": "P0",
+      "departments": [
+        "procurement",
+        "audit"
+      ],
+      "availabilityNote": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public.",
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI033",
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/legislation-by-laws/2017-009-ADM.pdf",
+      "title": "District Capital Funds administrative order",
+      "priority": "P1",
+      "departments": [
+        "procurement",
+        "audit",
+        "treasury",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI034",
+      "url": "https://search.open.canada.ca/grants/",
+      "title": "Federal proactive grants and contributions",
+      "priority": "P1",
+      "departments": [
+        "procurement",
+        "audit",
+        "treasury",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI035",
+      "url": "https://search.open.canada.ca/contracts/",
+      "title": "Federal government contract disclosures",
+      "priority": "P2",
+      "departments": [
+        "procurement",
+        "audit",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI036",
+      "url": "https://www.canada.ca/en/revenue-agency/services/charities-giving/charities-listings.html",
+      "title": "Registered charities information and filings",
+      "priority": "P2",
+      "departments": [
+        "procurement",
+        "audit",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI037",
+      "url": "https://pub-halifax.escribemeetings.com/",
+      "title": "Council and committee meeting portal",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI038",
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/legislation-by-laws/AO1.pdf",
+      "title": "Council procedure / recorded votes rule",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI039",
+      "url": "https://hrmauditorgeneral.ca/",
+      "title": "Municipal Auditor General",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI040",
+      "url": "https://www.halifax.ca/city-hall/districts-councillors/district-look",
+      "title": "District and councillor lookup",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI041",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/elections/2024-election-financial-disclosure-district-7.pdf",
+      "title": "2024 municipal election financial disclosure example",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI042",
+      "url": "https://www.oag-ns.ca/",
+      "title": "Office of the Auditor General",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI043",
+      "url": "https://www.oag-ns.ca/media/news-releases/2026/student-assessment-results-should-drive-change-school-system-ag",
+      "title": "2026 Education assessment audit",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI044",
+      "url": "https://nslegislature.ca/",
+      "title": "Nova Scotia Legislature",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI045",
+      "url": "https://electionsnovascotia.ca/",
+      "title": "Elections Nova Scotia",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI046",
+      "url": "https://openinformation.novascotia.ca/",
+      "title": "FOIPOP released records search",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI047",
+      "url": "https://www.novascotia.ca/apply-access-information-under-freedom-information-and-protection-privacy-foipop-act-form-1",
+      "title": "Provincial FOIPOP request guidance",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI048",
+      "url": "https://oipc.novascotia.ca/access-to-information",
+      "title": "Information and Privacy Commissioner (OIPC)",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI049",
+      "url": "https://data.novascotia.ca/datasets/7bqh-hssn",
+      "title": "Provincial electoral boundaries dataset",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI050",
+      "url": "https://novascotia.ca/just/regulations/",
+      "title": "Nova Scotia Gazette and regulations",
+      "priority": "P2",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI051",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/ADM_Polling_District/FeatureServer",
+      "title": "2024 polling district / councillor geography",
+      "priority": "P0",
+      "departments": [
+        "governance",
+        "audit",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI052",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Polling_Districts_2020/FeatureServer",
+      "title": "Historic HRM polling districts 2020",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI053",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Cityworks_Service_Requests/FeatureServer",
+      "title": "Cityworks service requests",
+      "priority": "P0",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI054",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Cityworks_Work_Orders/FeatureServer",
+      "title": "Cityworks work orders",
+      "priority": "P0",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI055",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Cityworks_Work_Orders_Custom_Fields/FeatureServer",
+      "title": "Cityworks work order custom fields",
+      "priority": "P0",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI056",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Cityworks_Service_Requests_Custom_Fields/FeatureServer",
+      "title": "Service request custom fields",
+      "priority": "P1",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI057",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/311_Call_Volumes/FeatureServer",
+      "title": "311 call volume",
+      "priority": "P1",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI058",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/311_Call_Details/FeatureServer",
+      "title": "311 call details",
+      "priority": "P2",
+      "departments": [
+        "works",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI059",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer",
+      "title": "Issued building permits",
+      "priority": "P0",
+      "departments": [
+        "planning",
+        "works",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI060",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Permit_Processing_Times/FeatureServer",
+      "title": "Permit processing time",
+      "priority": "P0",
+      "departments": [
+        "planning",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI061",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Inspections/FeatureServer",
+      "title": "Planning/building inspections",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI062",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Planning_Applications_Geolocated/FeatureServer",
+      "title": "Planning applications geolocated",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI063",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Residential_Standards_Violations/FeatureServer",
+      "title": "Residential standards violations",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "works",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI064",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Residential_Rental_Registry/FeatureServer",
+      "title": "Residential rental registry",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "works",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI065",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Owned_Land/FeatureServer",
+      "title": "Municipally owned land",
+      "priority": "P0",
+      "departments": [
+        "planning",
+        "works",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI066",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Government_Owned_Properties/FeatureServer",
+      "title": "Government-owned properties",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI067",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Halifax_Water_Owned_Land/FeatureServer",
+      "title": "Halifax Water land holdings",
+      "priority": "P1",
+      "departments": [
+        "water",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI068",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Building_Energy_Usage/FeatureServer",
+      "title": "Municipal building energy usage",
+      "priority": "P1",
+      "departments": [
+        "environment",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI069",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Transit_Automated_Passenger_Counts/FeatureServer",
+      "title": "Automated passenger counts",
+      "priority": "P0",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI070",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Transit_Ferry_Passenger_Counts/FeatureServer",
+      "title": "Ferry passenger counts",
+      "priority": "P1",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI071",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Transit_Passenger_Overload_Incidents/FeatureServer",
+      "title": "Overloaded transit incidents",
+      "priority": "P0",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI072",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Transit_Bus_Routes/FeatureServer",
+      "title": "Bus routes",
+      "priority": "P0",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI073",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Bus_Stops_2/FeatureServer",
+      "title": "Bus stops",
+      "priority": "P1",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI074",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Traffic_Collisions/FeatureServer",
+      "title": "Traffic collisions",
+      "priority": "P1",
+      "departments": [
+        "mobility",
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI075",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Traffic_Calming_Assessments/FeatureServer",
+      "title": "Traffic calming assessments",
+      "priority": "P1",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI076",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Road_Safety_Countermeasures_Tracking/FeatureServer",
+      "title": "Road safety countermeasures",
+      "priority": "P1",
+      "departments": [
+        "mobility"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI077",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Street_Closures/FeatureServer",
+      "title": "Street closures",
+      "priority": "P2",
+      "departments": [
+        "mobility",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI078",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRFE_Incident_Initial_Response/FeatureServer",
+      "title": "Fire first-response events",
+      "priority": "P1",
+      "departments": [
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI079",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRFE_Fire_Cause_and_Origin/FeatureServer",
+      "title": "Fire causes and origins",
+      "priority": "P2",
+      "departments": [
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI080",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Crime/FeatureServer",
+      "title": "Crime dataset",
+      "priority": "P2",
+      "departments": [
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI081",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Beach_Water_Quality/FeatureServer",
+      "title": "Beach-water quality",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "safety",
+        "culture"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI082",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Coastal_Flood_Extent_1_in_100_year_2100/FeatureServer",
+      "title": "Coastal flood exposure projection",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI083",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Census_2021_Census_Tracts/FeatureServer",
+      "title": "2021 census tracts",
+      "priority": "P0",
+      "departments": [
+        "science",
+        "wellbeing",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI084",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Canadian_Index_of_Multiple_Deprivation_2021/FeatureServer",
+      "title": "Multiple deprivation by area",
+      "priority": "P1",
+      "departments": [
+        "science",
+        "wellbeing",
+        "planning",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI085",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Tree_Equity_Score_by_DA/FeatureServer",
+      "title": "Tree equity score",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "planning",
+        "culture"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI086",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/strategic_performance_snapshot/FeatureServer",
+      "title": "Municipal strategic performance indicators",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI087",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Parcel_Polygon_with_Accounts/FeatureServer",
+      "title": "Municipal land parcels with accounts",
+      "priority": "P2",
+      "departments": [
+        "planning",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI088",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Parks_and_Recreation_Arena_Bookings/FeatureServer",
+      "title": "Arena bookings",
+      "priority": "P2",
+      "departments": [
+        "culture",
+        "works",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI089",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Public_Washrooms/FeatureServer",
+      "title": "Public washrooms",
+      "priority": "P2",
+      "departments": [
+        "culture",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI090",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Municipal_Facilities_Snow_Contract_Areas/FeatureServer",
+      "title": "Snow contracts service areas",
+      "priority": "P1",
+      "departments": [
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI091",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Public_Works_ROW_Permits/FeatureServer",
+      "title": "Public works right of way permits",
+      "priority": "P2",
+      "departments": [
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI092",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Capital_Projects/FeatureServer",
+      "title": "HRM capital projects legacy map",
+      "priority": "P2",
+      "departments": [
+        "works",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI093",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Tax_Rates/FeatureServer",
+      "title": "Area-level HRM tax rates",
+      "priority": "P1",
+      "departments": [
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI094",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/CommunityCouncilBoundaries/FeatureServer",
+      "title": "Community council boundaries",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI095",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Planning_Applications/FeatureServer",
+      "title": "Planning applications tabular",
+      "priority": "P1",
+      "departments": [
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI096",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/FireStations/FeatureServer",
+      "title": "Fire station locations",
+      "priority": "P2",
+      "departments": [
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI097",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Traffic_Calming_Infrastructure/FeatureServer",
+      "title": "Installed traffic calming measures",
+      "priority": "P1",
+      "departments": [
+        "mobility",
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI098",
+      "url": "https://data.novascotia.ca/datasets/m9ng-y7cu",
+      "title": "Action for Health public indicators",
+      "priority": "P0",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI099",
+      "url": "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+      "title": "NS Health accountability and statistics index",
+      "priority": "P0",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI100",
+      "url": "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+      "title": "NS Health audited financial statements",
+      "priority": "P0",
+      "departments": [
+        "wellbeing",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI101",
+      "url": "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+      "title": "Need a Family Practice Registry monthly updates",
+      "priority": "P0",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI102",
+      "url": "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+      "title": "Healthcare executive expense disclosures",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI103",
+      "url": "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+      "title": "Physician recruitment annual reports",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI104",
+      "url": "https://www.nshealth.ca/202526-annual-report",
+      "title": "2025-26 annual report",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI105",
+      "url": "https://iwkhealth.ca/about/accountability-transparency/annual-reports",
+      "title": "IWK annual reports",
+      "priority": "P0",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI106",
+      "url": "https://novascotia.ca/dhw/ccs/ltc-inspection-reports/",
+      "title": "Long-term care inspection reports",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI107",
+      "url": "https://www.cihi.ca/en/national-health-expenditure-trends",
+      "title": "National Health Expenditure Trends",
+      "priority": "P0",
+      "departments": [
+        "wellbeing",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI108",
+      "url": "https://www.cihi.ca/en/wait-times-in-canada-2026",
+      "title": "Wait times in Canada 2026",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI109",
+      "url": "https://www.cihi.ca/en/topics/health-spending",
+      "title": "Health spending data hub",
+      "priority": "P1",
+      "departments": [
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI110",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/about-the-city/regional-community-planning/2025-hrm-housing-needs-assessment-supplement.pdf",
+      "title": "Halifax homeless housing needs assessment 2025 supplement",
+      "priority": "P1",
+      "departments": [
+        "wellbeing",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI111",
+      "url": "https://www.ahans.ca/faq",
+      "title": "AHANS By Name List explanation",
+      "priority": "P2",
+      "departments": [
+        "wellbeing",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI112",
+      "url": "https://www.statcan.gc.ca/en/developers/wds",
+      "title": "Statistics Canada Web Data Service API",
+      "priority": "P0",
+      "departments": [
+        "science",
+        "economy",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI113",
+      "url": "https://www.statcan.gc.ca/en/developers/wds/user-guide",
+      "title": "StatCan WDS API user guide",
+      "priority": "P1",
+      "departments": [
+        "science",
+        "economy",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI114",
+      "url": "https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/income-statistics-gst-hst-statistics.html",
+      "title": "Income and GST/HST statistics",
+      "priority": "P0",
+      "departments": [
+        "science",
+        "economy",
+        "treasury",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI115",
+      "url": "https://www.canada.ca/en/revenue-agency/programs/about-canada-revenue-agency-cra/income-statistics-gst-hst-statistics.html",
+      "title": "CRA individual tax statistics by area",
+      "priority": "P1",
+      "departments": [
+        "science",
+        "economy",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI116",
+      "url": "https://www.pvsc.ca/find-assessment",
+      "title": "Property Valuation Services assessment lookups",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI117",
+      "url": "https://www.pvsc.ca/data-disclosure",
+      "title": "PVSC data disclosure",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI118",
+      "url": "https://www.novascotia.ca/programs-and-services/property-online",
+      "title": "Property Online land registry",
+      "priority": "P2",
+      "departments": [
+        "planning",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI119",
+      "url": "https://novascotia.ca/action-for-housing/",
+      "title": "2026 housing action plan",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI120",
+      "url": "https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/market-reports/rental-market-reports-major-centres?ap=a1-p1",
+      "title": "CMHC rental market reports",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI121",
+      "url": "https://data.novascotia.ca/datasets/7bqh-hssn",
+      "title": "Municipal boundary polygons",
+      "priority": "P0",
+      "departments": [
+        "science",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI122",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Census_2021_Census_Tracts/FeatureServer",
+      "title": "2021 census small-area boundaries",
+      "priority": "P0",
+      "departments": [
+        "science",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI123",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Canadian_Index_of_Multiple_Deprivation_2021/FeatureServer",
+      "title": "Index of multiple deprivation (2021)",
+      "priority": "P1",
+      "departments": [
+        "wellbeing",
+        "science"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI124",
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/about-the-city/regional-community-planning/2025-hrm-housing-needs-assessment-supplement.pdf",
+      "title": "Halifax housing-needs assessment",
+      "priority": "P1",
+      "departments": [
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI125",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer",
+      "title": "Building permits activity layer",
+      "priority": "P1",
+      "departments": [
+        "planning",
+        "economy"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI126",
+      "url": "https://stats-summary.ednet.ns.ca/enrolments-region-level",
+      "title": "Education enrolment by region & grade 2025-26",
+      "priority": "P1",
+      "departments": [
+        "wellbeing",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI127",
+      "url": "https://www.ednet.ns.ca/document-depot",
+      "title": "Education document depot",
+      "priority": "P1",
+      "departments": [
+        "wellbeing",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI128",
+      "url": "https://www.oag-ns.ca/media/news-releases/2026/student-assessment-results-should-drive-change-school-system-ag",
+      "title": "School provincial assessments audit",
+      "priority": "P1",
+      "departments": [
+        "wellbeing",
+        "governance"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI129",
+      "url": "https://novascotia.ca/nse/dept/envregistry.asp",
+      "title": "Environmental Registry",
+      "priority": "P1",
+      "departments": [
+        "environment",
+        "water"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI130",
+      "url": "https://novascotia.ca/nse/inspection-compliance-enforcement/",
+      "title": "Environmental inspections and enforcement",
+      "priority": "P1",
+      "departments": [
+        "environment",
+        "water"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI131",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HalifACT_Actions/FeatureServer",
+      "title": "HRM climate action projects mapping",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "water",
+        "works"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI132",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Building_Energy_Usage/FeatureServer",
+      "title": "HRM municipal building energy",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "water"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI133",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Beach_Water_Quality/FeatureServer",
+      "title": "HRM water quality data",
+      "priority": "P2",
+      "departments": [
+        "environment",
+        "water"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI134",
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/Fire_Response_Zones/FeatureServer",
+      "title": "Fire response zones",
+      "priority": "P2",
+      "departments": [
+        "safety"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI135",
+      "url": "https://www.novascotia.ca/apply-access-information-under-freedom-information-and-protection-privacy-foipop-act-form-1",
+      "title": "FOIPOP request application",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI136",
+      "url": "https://oipc.novascotia.ca/faq",
+      "title": "Municipal access rights under MGA / FOIPOP",
+      "priority": "P1",
+      "departments": [
+        "governance",
+        "audit"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI137",
+      "url": "https://www.novascotia.ca/subscribe-property-online",
+      "title": "Property Online subscription",
+      "priority": "P3",
+      "departments": [
+        "governance",
+        "audit",
+        "planning"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI138",
+      "url": "https://municipal-reporting.novascotia.ca/",
+      "title": "Municipal Reporting System",
+      "priority": "P3",
+      "departments": [
+        "governance",
+        "audit",
+        "treasury"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    },
+    {
+      "id": "SI139",
+      "url": "https://www.dal.ca/sites/hdns.html",
+      "title": "Health Data Nova Scotia controlled access",
+      "priority": "P3",
+      "departments": [
+        "governance",
+        "audit",
+        "wellbeing"
+      ],
+      "availabilityNote": null,
+      "coverage": {
+        "reviewedSubset": false,
+        "retainedCapture": false,
+        "normalizedSubset": false,
+        "publishedSubset": false,
+        "ongoingRefresh": false
+      }
+    }
+  ],
+  "supplementary": [
+    {
+      "id": "fiscal-document-01",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/6-4173/ftb-bfi-046-en-budget-2026-2027.pdf",
+      "title": "Original Budget 2026–27"
+    },
+    {
+      "id": "fiscal-document-02",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/7-4172/budget-addendum-2026-27-en.pdf",
+      "title": "Budget 2026–27 Addendum"
+    },
+    {
+      "id": "fiscal-document-03",
+      "url": "https://www.sec.gov/Archives/edgar/data/842639/000119312526412238/d177978dex991.htm",
+      "title": "2025–26 Consolidated Financial Statements filed as Exhibit 99.1"
+    },
+    {
+      "id": "fiscal-document-04",
+      "url": "https://www.novascotia.ca/sites/default/files/documents/1-4174/capital-plan-2026-2027-en.pdf",
+      "title": "Capital Plan 2026–27"
+    }
+  ],
+  "legacyRestrictions": [
+    {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/financialstatementsmarch312025_0.pdf",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-2025-consolidated-statements",
+          "result": "tool_reported_http_403",
+          "httpStatus": 403,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/230307rci03.pdf",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI032",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        }
+      ]
+    },
+    {
+      "url": "https://data-hrm.hub.arcgis.com/pages/open-data-licence",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-building-permit-licence",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://data.novascotia.ca/api/views/44ah-ugrd.json",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "financial-indicators-publisher-metadata",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://data.novascotia.ca/api/views/shcq-4v93.json",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "consolidated-fir-publisher-metadata",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://data.novascotia.ca/datasets/shcq-4v93",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "consolidated-fir-publisher-landing",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://notices.novascotia.ca/files/corporate-admin-policy-manual/200-3-6.pdf",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI028",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        }
+      ]
+    },
+    {
+      "url": "https://notices.novascotia.ca/files/public-accounts/2026/pa-supplementary-2026.pdf",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI004",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        }
+      ]
+    },
+    {
+      "url": "https://open.canada.ca/data/en/dataset/94ab3675-1b4c-7795-77e8-636f02cd2cf7",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "provincial-district-federal-catalogue",
+          "result": "tool_reported_http_403",
+          "httpStatus": 403,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://open.canada.ca/data/en/dataset/cfbfcfe6-5507-9ea9-9c60-83f595b2defb",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "consolidated-fir-federal-catalogue",
+          "result": "tool_reported_http_403",
+          "httpStatus": 403,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://pub-halifax.escribemeetings.com/Meeting.aspx?Agenda=Agenda&Id=2b525638-79db-4d72-8db3-9b4bde75cc13&lang=English",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI014",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        }
+      ]
+    },
+    {
+      "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer/0?f=pjson",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-building-permit-layer-json",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://www.arcgis.com/sharing/rest/content/items/6cef25e4172e4466a1eb8d3fd794f571?f=pjson",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-building-permit-item-metadata",
+          "result": "research_renderer_unavailable",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://www.halifax.ca/city-hall/budget-finances",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-finance-portal",
+          "result": "tool_reported_http_403",
+          "httpStatus": 403,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/legislation-by-laws/AO48.pdf",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "hrm-community-council-order",
+          "result": "tool_reported_http_403",
+          "httpStatus": 403,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://www.novascotia.ca/find-alternative-procurement-award-notices",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI026",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        }
+      ]
+    },
+    {
+      "url": "https://www.novascotia.ca/public-accounts",
+      "proof": [
+        {
+          "type": "frozen_pause",
+          "id": "SI001",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        },
+        {
+          "type": "frozen_pause",
+          "id": "SI002",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        },
+        {
+          "type": "frozen_pause",
+          "id": "SI003",
+          "statement": "Collection for this reference or its documented retrieval path was paused after an unsuccessful access check. This does not establish that the source is unavailable to the public."
+        },
+        {
+          "type": "frozen_access_hold",
+          "id": "SI001",
+          "statement": "Exact index has an unresolved access hold; no retry or full-volume ingestion claimed."
+        },
+        {
+          "type": "frozen_access_hold",
+          "id": "SI002",
+          "statement": "Exact index has an unresolved access hold; no retry or full-volume ingestion claimed."
+        },
+        {
+          "type": "frozen_access_hold",
+          "id": "SI003",
+          "statement": "Exact index has an unresolved access hold; no retry or full-volume ingestion claimed."
+        }
+      ]
+    },
+    {
+      "url": "https://www.novascotia.ca/sites/default/files/documents/1-2752/halifax-regional-municipality-municipal-profile-and-financial-condition-indicators-results-2024-2025-municipal-report-en.pdf",
+      "proof": [
+        {
+          "type": "legacy_access_observation",
+          "id": "provincial-profile-raw-copy",
+          "result": "download_failed_no_status_available",
+          "httpStatus": null,
+          "observedOn": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "url": "https://www.novascotia.ca/sites/default/files/documents/6-4173/ftb-bfi-046-en-budget-2026-2027.pdf",
+      "proof": [
+        {
+          "type": "frozen_access_hold",
+          "id": "fiscal-document-01",
+          "statement": "Original budget exact URL on access hold; reviewed text predates hold."
+        }
+      ]
+    }
+  ],
+  "laterRestrictions": [
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "census-sdmx-guide",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "prior_register_report",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www12.statcan.gc.ca/wds-sdw/2021profile-profil2021-eng.cfm"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "federal-grants-schema",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "prior_register_report",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://open.canada.ca/data/recombinant-published-schema/grants.json"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "gtfs-metadata",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "prior_register_report",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/home/open-data/ODMT_Transit_Static_Scheduling_Data.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "cra-itsa-catalogue",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "PR111 comment 7351072981",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://open.canada.ca/data/en/dataset/2990b38f-fe8f-4dc0-afb3-1a2117ccf26a"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "federal-open-licence",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "PR111 comment 7351072981",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://open.canada.ca/en/open-government-licence-canada/"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "utility-m12257-download",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "PR112 comment 7351600080",
+      "result": "download_failed_no_status_available",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://nserbt.ca/sites/default/files/M12257%20-%20Board%20Order.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "library-reports-landing",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "library-service transcription",
+      "result": "robot_verification_challenge_requires_javascript",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifaxpubliclibraries.ca/about/reports-publications/"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "utility-2025-26-accountability-report",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "Publisher 2025/26 report renderer unavailable; status unknown; no original bytes retained.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://halifaxwater.ca/sites/default/files/2026-11/2025-26%20Annual%20Accountability%20Report_WEBCOPY%20FINAL.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "utility-2024-25-accountability-report",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "2024/25 report text rendered; physical p45 image unavailable; no original bytes retained.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://halifaxwater.ca/sites/default/files/2025-12/WEBCOPY_2024-2025%20Halifax%20Water%20Annual%20Report_INCLFINANCIALSTATEMENTS.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "statcan-qrs-halifax-chart-csv",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "PR114 comment 7352587626; CSV renderer unavailable; no original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/260909/cg260909c001-eng.csv"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2026-27-proposed-budget-page-render",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "Proposal text rendered; pages 1/2/7 unavailable. PR121 comment 7357516379.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=4584"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2024-election-report-page-render",
+      "observedOn": "2026-12-02",
+      "recordedEvidence": "Official report text rendered; physical page 27 image unavailable; no original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/elections/2024_municipalelections_projectreviewandnextelectiondocument_8.5x11-web.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2023-haf-report-page-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "Report text rendered; physical pages 3/4 images unavailable; no original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/230606rc1514.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2025-economic-strategy-page-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "Report text rendered; physical page 14 image unavailable; no original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250626cped1311.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2023-housing-needs-report-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "PR142 comment 7370306915; document renderer Internal Error; no original bytes or status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/business/planning-development/final-hrm-municipal-report-clean-23nov28.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2025-housing-needs-supplement-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "PR146 comment 7375713171; renderer Internal Error, no document body, page image or status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/about-the-city/regional-community-planning/2025-hrm-housing-needs-assessment-supplement.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-municipal-service-review-landing",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "Public research renderer unavailable Dec 3; no HTTP status or original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/service-review"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "statcan-building-permits-sep2026-raw-copy",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "One direct curl raw-copy attempt: exit 6, local DNS resolution failure; no response or bytes.",
+      "result": "download_failed_no_status_available",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261112/t003a-eng.htm"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-adaptive-signal-project-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "Pinned prior research transcription 73ec7184b4f035c2bd53e4d405e02bd45a88cee4; no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/transportation/transportation-projects/adaptive-traffic-signals-pilot-project"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-robie-2025-staff-report-render",
+      "observedOn": "2026-12-03",
+      "recordedEvidence": "Pinned prior research transcription b2a98046255ac466320802f9ceb9ade1431ff7d9; no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250424tsc1311revised.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "ns-provincial-traffic-volume-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned traffic-section discovery 384eac962a73fe34b1b1698866014cea1ebeeb73; no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://data.novascotia.ca/resource/8524-ec3n.json?%24limit=5"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "ns-development-freeze-order-page-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned regulatory review 5ce1c95956e3f2580a876b77178a9579a2b1071f; page-image error, no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://novascotia.ca/just/REGULATIONS/regs/2026-264.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "ns-development-freeze-gazette-page-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned regulatory review 5ce1c95956e3f2580a876b77178a9579a2b1071f; page-image error, no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://novascotia.ca/just/regulations/rg2/2026/RG2-2026-11-27.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-transit-draft-2026-27-page-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned draft budget e3da51ee1cd874258184351462981bbe0d5279f2; page-image error, no HTTP status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=4107"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-mill-cove-project-update-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned Mill Cove research 830dc40fa38e10ba12df0deae88f87156424f724; renderer error, no status.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3859"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "civic-lens-dec1-english-index-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned council docket 52a3f2c07fc33f2f2632c3922877efa70ce7ce84; renderer error.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://civic-lens.ca/nova-scotia/halifax/halifax/meetings/2026-12-01-halifax-regional-council"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "halifax-water-kempt-dec3-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned utility notices 748895b9da9977d54c502f1b4d4349f247efc1ce; renderer error.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifaxwater.ca/notice/traffic-advisory-kempt-road-2"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-wrights-cove-capital-plan-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned budget calendar 942d68885e1b89c5df7e41c2f2157b5aba0de11b; renderer error.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://pub-halifax.escribemeetings.com/filestream.ashx?DocumentId=3933"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-bayers-road-project-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned road advisory 75cc6f582957ce55335685176898998a246461b2; renderer error.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/bayersroad"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "ns-2027-28-budget-engagement-report-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Pinned 0e09ba0f3ac6c408d1d2cd83aa15c96c34e1f355; renderer error, no HTTP status or bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.novascotia.ca/documents/building-our-budget-together-what-we-heard-report"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-final-2026-27-budget-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "Direct public research open failed; no HTTP status or PDF bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2026-27-budget-and-business-plan_web_final_0.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-school-travel-council-document-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "PR209 comment 7422240846; renderer error, no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/media/84603"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-final-2025-26-budget-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "e95d184 checkpoint: renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/budget-finances/final-2025-26-budget-business-plan.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2024-road-safety-report-render",
+      "observedOn": "2026-12-04",
+      "recordedEvidence": "e95d184 checkpoint: renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/transportation/streets-sidewalks/2024-road-safety-annual-report-full-combined-report.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-hydrogen-transit-staff-report-page-render",
+      "observedOn": "2026-12-05",
+      "recordedEvidence": "PR212 comment 7428720342; text rendered; page image unavailable; no HTTP status or original bytes.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250521afsc1314.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2025-26-q2-capital-report-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "PR236 comment 7520618373; renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/boards-committees-commissions/251125afsc1326.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-final-2025-26-capital-plan-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "PR236 comment 7533620798; renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/2025-26-capital-plan.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-2021-05-18-council-minutes-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "2026-12-08 continuation; renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/sites/default/files/documents/city-hall/regional-council/210518rc-mins.pdf"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-herring-cove-crosswalk-notice-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "PR236 comment 7536357257; renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/home/news/crosswalk-safety-improvements-coming-herring-cove-road"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "haligonia-crosswalk-index-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "PR236 comment 7536357257; renderer error; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://haligonia.ca/tag/crosswalk/"
+    },
+    {
+      "collectionAuthorized": false,
+      "httpStatus": null,
+      "id": "hrm-cowie-hill-traffic-study-page-render",
+      "observedOn": "2026-12-08",
+      "recordedEvidence": "PR236 comment 7537434628; text rendered; pages 8/9 unavailable; no HTTP status or bytes. No retry.",
+      "result": "research_renderer_unavailable",
+      "retryAllowed": false,
+      "sourceBytesRetained": false,
+      "url": "https://www.halifax.ca/sites/default/files/documents/business/planning-development/2023-00851-traffic-impact-study-dec23_0.pdf"
+    }
+  ],
+  "scopes": [
+    {
+      "sourceId": "ns-bcsf-community-allocation-2026-27",
+      "branch": "source-journal/bcsf-allocation-2026-27",
+      "journalHead": "93f6bf46a72d6058fe0ee96f0b6f4654ea8cb6ce",
+      "archive": "government/evidence/bcsf-allocation-hold",
+      "matchingGitBlobs": {
+        "scope.json": "1ea2a839a02b120c8897ba6d5cfe477965b89437",
+        "attempts/000001/reservation.json": "4ab7b17d30140ef8736a8b7b8c9fbca8160b886b",
+        "attempts/000001/outcome.json": "e986965466c9ae8b95ce1a10058ac0b5a08d61fc"
+      },
+      "status": "held",
+      "observationsAdmitted": 0,
+      "priorUnresolvedURLs": [],
+      "heldRequestURLs": [
+        "https://www.novascotia.ca/sites/default/files/documents/1-3794/build-communities-strong-fund-community-stream-2026-27-municipal-allocations-en.pdf"
+      ],
+      "scopeReferenceURLs": [
+        "https://www.novascotia.ca/sites/default/files/documents/1-3794/build-communities-strong-fund-community-stream-2026-27-municipal-allocations-en.pdf"
+      ],
+      "methods": []
+    },
+    {
+      "sourceId": "boc-overnight-2025",
+      "branch": "source-journal/boc-overnight-2025",
+      "journalHead": "d20d5bd3d8e3abccb20490ae48d69d4fa5d13d28",
+      "archive": "government/evidence/boc-overnight-2025/journal",
+      "matchingGitBlobs": {
+        "scope.json": "e7d00dd17a3903ef2e047c02f2fa67b74f304a3f",
+        "attempts/000001/reservation.json": "27712ee5bdba5b4d4acecc072520645fbfef7305",
+        "attempts/000001/outcome.json": "00365b9933b76ecb854cbe6de06aed4cf8290826"
+      },
+      "status": "qualified_historical_context",
+      "observationsAdmitted": 258,
+      "priorUnresolvedURLs": [],
+      "heldRequestURLs": [],
+      "scopeReferenceURLs": [
+        "https://www.bankofcanada.ca/valet/observations/V39079/json?start_date=2025-01-01&end_date=2025-12-31"
+      ],
+      "methods": []
+    },
+    {
+      "sourceId": "statcan-census-2021-ns-csd-housing",
+      "branch": "source-journal/census-housing-2021",
+      "journalHead": "191b501d9ea4982580992ddeba14f0ac2d35f767",
+      "archive": "government/evidence/census-housing-2021-hold",
+      "matchingGitBlobs": {
+        "scope.json": "3638f8df6ba2e730462e3c6beb24ad314891ba42",
+        "attempts/000001/reservation.json": "9c33cc682d4ce9a4ed399365c140881e08234128",
+        "attempts/000001/outcome.json": "4f5a49a71f6004d3ad3738fd25174701cd393c8b"
+      },
+      "status": "held",
+      "observationsAdmitted": 0,
+      "priorUnresolvedURLs": [],
+      "heldRequestURLs": [
+        "https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/details/download-telecharger.cfm?Lang=E"
+      ],
+      "scopeReferenceURLs": [
+        "https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/details/download-telecharger.cfm?Lang=E"
+      ],
+      "methods": []
+    },
+    {
+      "sourceId": "eccc-halifax-stanfield-2025",
+      "branch": "source-journal/eccc-halifax-stanfield-2025",
+      "journalHead": "558d6abf89ab06aa4fd5b5ad6c4b5c97ccbac9f4",
+      "archive": "government/evidence/eccc-halifax-stanfield-2025-hold",
+      "matchingGitBlobs": {
+        "scope.json": "864166b184871a1d72cb871a99217d422a1140a8",
+        "attempts/000001/reservation.json": "9dc177a5e33b9939617c371c90873e2ba9dd8bb9",
+        "attempts/000001/outcome.json": "37118489238dc44afce18a95ff628c74dfdbad87"
+      },
+      "status": "held",
+      "observationsAdmitted": 0,
+      "priorUnresolvedURLs": [],
+      "heldRequestURLs": [
+        "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=8202251&LOCAL_YEAR=2025&limit=366"
+      ],
+      "scopeReferenceURLs": [
+        "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=8202251&LOCAL_YEAR=2025&limit=366"
+      ],
+      "methods": []
+    },
+    {
+      "sourceId": "federal-hrm-rental-grant-00058",
+      "branch": "source-journal/hrm-rental-grant-20261202",
+      "journalHead": "409d7904f80416b661db8ecf1de90ef8639b9a7c",
+      "archive": "government/evidence/hrm-rental-grant-hold",
+      "matchingGitBlobs": {
+        "scope.json": "a79d2486c2217f7300db81d10ad1b0a5cddf666b",
+        "attempts/000001/reservation.json": "3fa6ce269f9f42b8fede145d27d34f7965d35aa5",
+        "attempts/000001/outcome.json": "a2a34e070d3da9d0cf141e060898f297bcf8a107"
+      },
+      "status": "held",
+      "observationsAdmitted": 0,
+      "priorUnresolvedURLs": [],
+      "heldRequestURLs": [
+        "https://search.open.canada.ca/grants/record/infc,278-2024-2025-Q4-00058,current"
+      ],
+      "scopeReferenceURLs": [
+        "https://search.open.canada.ca/grants/record/infc,278-2024-2025-Q4-00058,current"
+      ],
+      "methods": []
+    },
+    {
+      "sourceId": "statcan-halifax-cma-labour",
+      "branch": "source-journal/statcan-labour-cma",
+      "journalHead": "8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b",
+      "archive": "government/evidence/statcan-labour-hold/journal",
+      "matchingGitBlobs": {
+        "scope.json": "07443923a2c869dec880de51776a0ca0e8902adc",
+        "attempts/000001/reservation.json": "4c69c9a2e73b3ba1a0673400b1dc335203a99953",
+        "attempts/000001/outcome.json": "cd700998ae8306fdc5d866d822095694b440def2"
+      },
+      "status": "held",
+      "observationsAdmitted": 0,
+      "priorUnresolvedURLs": [
+        "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/t007a-eng.csv"
+      ],
+      "heldRequestURLs": [],
+      "scopeReferenceURLs": [
+        "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410045901"
+      ],
+      "methods": [
+        "getCubeMetadata",
+        "getSeriesInfoFromCubePidCoord",
+        "getDataFromVectorsAndLatestNPeriods"
+      ]
+    },
+    {
+      "sourceId": "statcan-halifax-population",
+      "branch": "source-journal/statcan-population",
+      "journalHead": "921d894f95c14ed6c7f32527bc42834cd06ee270",
+      "archive": "government/evidence/statcan-population/journal",
+      "matchingGitBlobs": {
+        "scope.json": "54054f8b1631c76f1fe8f0c546f92fc3c1e783dc",
+        "attempts/000001/reservation.json": "89fcf6b4b4b1a8b4e43fb9d1973c81737853fbd4",
+        "attempts/000001/outcome.json": "93b1de83614686b0176c791649093ffa4eac3458"
+      },
+      "status": "qualified_historical_context",
+      "observationsAdmitted": 5,
+      "priorUnresolvedURLs": [
+        "https://www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/17100155/en",
+        "https://www150.statcan.gc.ca/n1/tbl/csv/17100155-eng.zip",
+        "https://www150.statcan.gc.ca/t1/wds/sdmx/statcan/rest/structure/Data_Structure_17100155"
+      ],
+      "heldRequestURLs": [],
+      "scopeReferenceURLs": [],
+      "methods": [
+        "getCubeMetadata",
+        "getSeriesInfoFromCubePidCoord",
+        "getDataFromVectorsAndLatestNPeriods"
+      ]
+    }
+  ],
+  "sharedReviewFamilies": [
+    {
+      "name": "StatCan WDS",
+      "pattern": "statcan\\.gc\\.ca/t1/wds/"
+    },
+    {
+      "name": "HRM meeting filestream",
+      "pattern": "pub-halifax\\.escribemeetings\\.com/filestream\\.ashx"
+    },
+    {
+      "name": "Nova Scotia public accounts",
+      "pattern": "(?:notices\\.novascotia\\.ca/files/public-accounts/|novascotia\\.ca/public-accounts)"
+    },
+    {
+      "name": "Nova Scotia open-data export family",
+      "pattern": "data\\.novascotia\\.ca/(?:api/|resource/|datasets/|w/)"
+    }
+  ],
+  "canonicalHistoryComplete": false,
+  "privateHistoryReconciled": false,
+  "collectionAuthorized": false,
+  "publicationAuthorized": false,
+  "sourceRequests": 0,
+  "readiness": {
+    "path": "pipeline/collection_readiness.py",
+    "gitBlob": "557f65f3564c05e86fb15802b3d17d4b46b0bd54"
+  },
+  "migration": {
+    "path": "pipeline/collection_migration.py",
+    "gitBlob": "ea82536d14ae99ac854043f6ef326ee15065149d"
+  }
+}
