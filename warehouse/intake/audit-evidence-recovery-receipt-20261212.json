@@ -1,0 +1,29 @@
+{
+  "parentSHA256": "2c151bcbca5258886a99a5e7c4b886849d899a33ae15a92c7445b57224f3d712",
+  "databaseSHA256": "c8ab6af9d9f81e96802cebd202076f01f2829dabe5664caba8ea6046e9eb93fc",
+  "catalogueSHA256": "d3b7d8c3b16b82f446a924b5362afd3acfccd1d373078a17963cd6352bc898d8",
+  "localReceiptSHA256": "65329cc52e524f5425bec6838f133ac21f37dfd512ff52470e2126f8645d5509",
+  "privatePackageSHA256": "9327c0c16b6f4e895a06b85c4073010d19a38bc47ba13f062649a3979c046ae9",
+  "migrationSHA256": "14df7debcf02a8356a3c2e3866141a2722a81c8153d95da7beafb1939b75dc27",
+  "verifierSHA256": "55ca47f59cad890a6b7fc76a3c1bc38213c4922b52d85ccc008c895482193061",
+  "tables": 104,
+  "fields": 990,
+  "priorTablesPreserved": 96,
+  "priorNonInternalSchemaObjectsPreserved": 97,
+  "sourceProjectionCount": 3,
+  "historicalPrimaryRows": 32,
+  "housingRecommendationLinks": 4,
+  "distinctFollowupRows": 1,
+  "newPublisherRequests": 0,
+  "newPublisherObservations": 0,
+  "holdsCleared": 0,
+  "nativeImport": false,
+  "productionChanged": false,
+  "integrity": "ok",
+  "foreignKeys": "ok",
+  "sourceProjectionHashes": {
+    "housing-audit": "55164a83769afa426568901932d863ccad8b16d87ebc988e3199ee6bf11e6a2e",
+    "hrm-facilities": "8ccd3f5b682889544c934ec39c67a8dad71add122f5a79c161e4192bf3f08282",
+    "hrm-winter": "9819d900353771f6acae841a960d5e3ce4bfaf62eef60f06ea51ad5b7269b091"
+  }
+}
