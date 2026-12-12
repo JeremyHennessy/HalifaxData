@@ -1,0 +1,63 @@
+name: Bounded provincial birth and infant mortality intake
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-perinatal-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-perinatal-2026-dec11-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retain eligible bulk releases
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import datetime,os,json,hashlib,zipfile,io
+          from urllib.request import HTTPRedirectHandler,Request,build_opener
+          from urllib.parse import urlsplit
+          from pathlib import Path
+          from government import evidence_recovery
+          class Stop(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k):return None
+          p=Path(os.environ['RUNNER_TEMP'])/'ns-perinatal'
+          p.mkdir()
+          def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+          assert now().startswith('2026-12-12')
+          a=evidence_recovery.inspect()
+          held=set(a['allResearchRestrictionURLs'])|set(a['restrictions']['reviewRequiredBeforeAnyRetryURLs'])
+          for code in ['13100414','13100415','13100416','13100713']:
+              url='https://www150.statcan.gc.ca/n1/tbl/csv/'+code+'-eng.zip'
+              r=dict(code=code,url=url,method='GET',commit=os.environ['GITHUB_SHA'],run=os.environ['GITHUB_RUN_ID'],started=now(),requests=0,retryAllowed=False,license='https://www.statcan.gc.ca/en/terms-conditions/open-licence')
+              try:
+                  if any((urlsplit(x).hostname or '').endswith('statcan.gc.ca') and ('/n1/tbl/csv/' in x or code in x) for x in held):raise ValueError('shared endpoint review')
+                  r['requests']=1
+                  with build_opener(Stop).open(Request(url,headers={'Accept-Encoding':'identity','User-Agent':'HalifaxData-fiscal-research/1.0'}),timeout=50) as h:
+                      r.update(status=h.status,mime=h.headers.get('Content-Type'),modified=h.headers.get('Last-Modified'),etag=h.headers.get('ETag'))
+                      assert h.status==200 and h.geturl()==url
+                      r.update(length=h.headers.get('Content-Length'))
+                      b=h.read(48000001)
+                      r.update(received=len(b))
+                      assert 0<len(b)<=48000000 and b.startswith(b'PK'),'ZIP size or signature'
+                      (p/(code+'.zip')).write_bytes(b)
+                      r.update(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),members=zipfile.ZipFile(io.BytesIO(b)).namelist())
+              except Exception as e:r.update(failureType=type(e).__name__,error=str(e)[:180],httpError=getattr(e,'code',None))
+              r['finished']=now()
+              (p/(code+'.json')).write_text(json.dumps(r,indent=2))
+              print(r)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ns-perinatal-research-only
+          path: ${{ runner.temp }}/ns-perinatal/
+          retention-days: 14
