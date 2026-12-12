@@ -1,0 +1,25 @@
+{
+  "parent": "31d8c5135c9cc94aa1f8d597cfefe9f97bdf0033fdff9a7a450d91deeefdf9ad",
+  "archive": "8d86183997319d29e415d417fbb6dd1071f243c091b6bf2c94db021d35d425cd",
+  "databaseSHA256": "dc2fbd81a6a93a2e2ad075675ed5062aea08a73552a2fae7304f611b7fdcaa96",
+  "tables": 92,
+  "fields": 887,
+  "priorTablesPreserved": 87,
+  "newTableRows": {
+    "source_archive_readback": 20,
+    "source_archive_header": 325,
+    "source_archive_dimension": 65,
+    "source_archive_member": 1992,
+    "source_archive_symbol": 280
+  },
+  "verifiedSourceRows": 3833414,
+  "verifiedNSRows": 325677,
+  "unavailable": 32235,
+  "mismatches": 0,
+  "publisherRequests": 0,
+  "nativeImport": false,
+  "productionChanged": false,
+  "integrity": "ok",
+  "foreignKeys": "ok",
+  "catalogueSHA256": "17499a86cf76a999cd54f1bbf3b42ce71ada6472395c1446db23cabdbf37dacb"
+}
