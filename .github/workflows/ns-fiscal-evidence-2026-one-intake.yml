@@ -1,0 +1,77 @@
+name: Noncommercial original budget schedules and first update, private evidence transfer
+on:
+  push:
+    branches: [research/ns-federal-transfer-intake-20261211]
+    paths: [.github/workflows/ns-fiscal-evidence-2026-one-intake.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ns-fiscal-evidence-2026-dec12-single
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify separate fiscal evidence and retain privately
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import datetime,os,json,hashlib,zipfile,io
+          from urllib.request import HTTPRedirectHandler,Request,build_opener
+          from urllib.parse import urlsplit
+          from pathlib import Path
+          from government import evidence_recovery
+          class Stop(HTTPRedirectHandler):
+              def redirect_request(self,*a,**k):return None
+          p=Path(os.environ['RUNNER_TEMP'])/'ns-fiscal-evidence'
+          p.mkdir()
+          def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+          assert now().startswith('2026-12-12')
+          a=evidence_recovery.inspect()
+          held=set(a['allResearchRestrictionURLs'])|set(a['restrictions']['reviewRequiredBeforeAnyRetryURLs'])
+          review=Path("warehouse/intake/source-preflight-v1.json").read_text()
+          assert len(json.loads(review)['scopes'])==7
+          import subprocess
+          review_data=json.loads(review)
+          for item in [*review_data['inputs'], review_data['migration'], review_data['readiness']]:
+              assert subprocess.check_output(['git','hash-object',item['path']]).decode().strip()==item['gitBlob']
+          import re
+          urls={"feb26":"https://www.novascotia.ca/sites/default/files/documents/7-4172/additional-appropriations-budget-2026-27-en.pdf","estimates":"https://www.novascotia.ca/sites/default/files/documents/7-4172/budget-estimates-2026-27-en.pdf","addendum":"https://www.novascotia.ca/sites/default/files/documents/7-4172/budget-addendum-2026-27-en.pdf","sept26":"https://news.novascotia.ca/en/2026/09/24/first-budget-2026-27-update-public-accounts-2025-26-released"}
+          paths=set()
+          for scope in review_data['scopes']:paths.update(scope['heldRequestURLs']+scope['priorUnresolvedURLs'])
+          for item in review_data['legacyRestrictions']+review_data['laterRestrictions']:paths.add(item['url'])
+          pub=p.parent/'public.crt'
+          pub.write_text("-----BEGIN CERTIFICATE-----\nMIIEHzCCAoegAwIBAgIUMIjtZjctDbjRTf+EPuZ/dtjRqrUwDQYJKoZIhvcNAQEL\nBQAwHzEdMBsGA1UEAwwUTlMgcmVzZWFyY2ggdHJhbnNmZXIwHhcNMjYxMjEyMTY0\nMzMzWhcNMjYxMjE2MTY0MzMzWjAfMR0wGwYDVQQDDBROUyByZXNlYXJjaCB0cmFu\nc2ZlcjCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAKfD8MOgDCUyU0xL\n5jb3y1i/sH+evPGPaCi7lwJ+xIDJncb5NsWY5U+cpJgCQnTjjxPwQASiD+6WCcjS\nul1s1W6fC7E36ttbEokaIUC76HV0YSGhjae//+9FPTy43SERHiAv0n1Rd/dZOS0i\nD8LXul7k5V0tJJahMpufSzFOLneL8K9FkmO3srTuietvLuvKpw0JCSl1uH4BtZ0X\nY/tsKlXDdQXNWq2DTiE1uswUmwXMg0A8ieXe4emc9jeij3rrfvL7o2wAWTsVOPy+\ngRRuF38w/xReP+c5oChKIkTshwlfLpY7uxWLew5vW+tGAGqgOcPQeRc4E692mXGL\nZLy6KqlFC3vNmlhvpR/hLw+VfHjhfoWzZX1F1j3cSh2QXLsZVW/ZRb9JUCEwwzKT\npfeeR5fqkN3GnJfMyG9QAMcqbveMVwfG+R4Vvvq0L29/yhrZYXoQFheAcn0RIXiK\nbabLC4RgqoQxKVEHQtU6s87SCluBK7lPEU+Ei5xuSOKqpJPutQIDAQABo1MwUTAd\nBgNVHQ4EFgQUjcao6RLPSnuky9nER/hOI019pI0wHwYDVR0jBBgwFoAUjcao6RLP\nSnuky9nER/hOI019pI0wDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOC\nAYEAFfrf3SAT7N+/nB8rwZPWzqaZYIrd+y1P3LLlXptUgBc4TG7o9lwBtO+JSCyr\nDfvcfk++zBvau3UjAe6AP4fpjLKez0BSNAUlP6hCr1uceIVbHGN+Pk8inUa2KaoZ\nsO09U5L68aMihkpJwcr2fYEqMz94vK4lwgZd0B9rr3EVUqiFusC4DChrPlQ8ooMK\nCXg4+2TirwefZUuLzy5eN4j1qP5J4M2XrfjIl35qUlZU9vfoZsbPExI1BE9xHAbO\nElIZOyd5rhFRqaNyW3Et/klJYsyUWptGe+UJ5HTYnk83RVR3URKluyv7EgoeDmwl\nuTDS85gM0B4BDGvl33FAYXI8ghx014fKk1NGmX9C2EX2+KBbrL8VPaCnPFIzC30c\nDVYCUHK77Up4JxDKtKiMgPKA0V8x4QL3KpVmLXgAPDLxC6gA+VNRq/EOc9NFtBKr\nETaDOCSjtoad378lXlRvClFcrKzC4/qbrkExLdLptdiSFO8fai/snwI2giQ7Zjw6\nfkF3\n-----END CERTIFICATE-----\n")
+          (p/'SOURCE.txt').write_text('Source: Government of Nova Scotia, Crown copyright. Retained for non-commercial research. Unofficial copy. No affiliation or endorsement. https://www.novascotia.ca/copyright')
+          for key,url in urls.items():
+              r=dict(url=url,method='GET',commit=os.environ['GITHUB_SHA'],run=os.environ['GITHUB_RUN_ID'],started=now(),requests=0,retryAllowed=False)
+              try:
+                  assert url not in paths|held and not any(re.search(g['pattern'],url,re.I) for g in review_data['sharedReviewFamilies'])
+                  assert urlsplit(url).hostname in ('www.novascotia.ca','news.novascotia.ca') and url.startswith('https://')
+                  r['requests']=1
+                  with build_opener(Stop).open(Request(url,headers={'Accept-Encoding':'identity','User-Agent':'HalifaxData-fiscal-research/1.0'}),timeout=60) as h:
+                      r.update(status=h.status,mime=h.headers.get('Content-Type'),modified=h.headers.get('Last-Modified'),etag=h.headers.get('ETag'),length=h.headers.get('Content-Length'))
+                      assert h.status==200 and h.geturl()==url
+                      b=h.read(32000001)
+                      assert 0<len(b)<=32000000
+                      if r['length']:assert len(b)==int(r['length'])
+                      assert (b.startswith(b'%PDF-') if key!='sept26' else b'news.novascotia.ca' in b and b'2026-27' in b)
+                      subprocess.run(['openssl','cms','-encrypt','-binary','-aes-256-cbc','-outform','DER','-out',str(p/(key+'.cms')),str(pub)],input=b,check=True)
+                      r.update(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+              except Exception as e:r.update(failureType=type(e).__name__,httpError=getattr(e,'code',None))
+              r['finished']=now()
+              (p/(key+'.json')).write_text(json.dumps(r,indent=2))
+              print(key,r.get('status'),r.get('httpError'),r.get('bytes'),r.get('failureType'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ns-fiscal-evidence-private-transfer
+          path: ${{ runner.temp }}/ns-fiscal-evidence/
+          retention-days: 1
