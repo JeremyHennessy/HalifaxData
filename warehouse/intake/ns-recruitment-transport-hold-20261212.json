@@ -1,0 +1,21 @@
+{
+  "asOf": "2026-12-12",
+  "scope": "Private research. Exact transport failure. Keep URL on hold without retry or alternate requests for this page. URLError did not establish an HTTP status or specific cause.",
+  "receipt": {
+    "url": "https://physicians.nshealth.ca/news/nova-scotia-records-impressive-year-over-year-success-physician-recruitment",
+    "method": "GET",
+    "commit": "ddc44e31bf4ffef96d41e7da1398e0255acbfde9",
+    "run": "49003138030",
+    "started": "2026-12-12T17:20:48.744509+00:00",
+    "requests": 1,
+    "retryAllowed": false,
+    "failureType": "URLError",
+    "httpError": null,
+    "finished": "2026-12-12T17:20:49.034888+00:00"
+  },
+  "acceptedSeparately": [
+    "https://www.nshealth.ca/about-nova-scotia-health/reports-statistics-and-accountability",
+    "https://www.nshealth.ca/news-and-notices/nova-scotia-recruits-253-new-doctors-net-gain-187"
+  ],
+  "incrementalRequestsAllowed": false
+}
