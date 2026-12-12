@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "municipality": "Halifax Regional Municipality",
+  "base_commit": "69a0c00e167bdfa345ddb2c4466319d94d0e97ab",
+  "kind": "source-readback acceptance fixture; not a whole-document intake",
+  "currency": "CAD",
+  "grain": [
+    "municipality",
+    "fiscal_year_end",
+    "scope",
+    "measure",
+    "stage",
+    "source_id"
+  ],
+  "definitions": {
+    "id": "Stable citation-scoped fixture row key.",
+    "scope": "Accounting perimeter. Do not sum consolidated and general-rate results.",
+    "fiscal_year_end": "Year end (not source capture, audit or Council-date year).",
+    "measure": "Normalized analytical measure; keep period, scope and stage.",
+    "stage": "Budget, audited actual, reported statement, recommendation, decision, restatement or ledger. They are not interchangeable.",
+    "raw": "Value as printed, preserving currency scale, dashes and parentheses.",
+    "scale": "Multiplier from source units to CAD; 1000 for statement cells, 1000000 for the rounded Council motion.",
+    "cad": "Normalized signed CAD; a displayed approximate amount does not gain precision when multiplied.",
+    "approximate": "True for rounded written motion amounts; no reconstructed exact amount.",
+    "reserve_code": "The code named in this evidence stage. A reported transfer or vote is not a confirmed posting.",
+    "source_id": "Link to one defined primary evidence record and locator."
+  },
+  "sources": {
+    "cons": {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/financialstatementsmarch312025_0.pdf#page=8",
+      "where": "Printed page 4: Consolidated Statement of Operations and Accumulated Surplus",
+      "authority": "Audited consolidated statement"
+    },
+    "general": {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250917ac5.pdf#page=48",
+      "where": "Attachment #2, Statement of General Rate Surplus, 2025 column",
+      "authority": "Municipal year-end reporting attachment; Council approved the statement; not a ledger entry"
+    },
+    "discussion": {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250917ac5.pdf#page=2",
+      "where": "Discussion, general-rate surplus",
+      "authority": "Staff recommendation/narrative"
+    },
+    "vote": {
+      "url": "https://pub-halifax.escribemeetings.com/Meeting.aspx?Id=608fc036-486c-4b21-a9bb-ebefce5cdbfb&Agenda=PostMinutes&lang=English",
+      "where": "Items 5 and 15.2.1, clause 3; consent motion carried unanimously",
+      "authority": "Official recorded Council minutes"
+    },
+    "approval_of_minutes": {
+      "url": "https://pub-halifax.escribemeetings.com/FileStream.ashx?DocumentId=3202#page=1",
+      "where": "October 7, 2025 minutes, item 3",
+      "authority": "September 23 minutes approved as circulated"
+    },
+    "note2": {
+      "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/budget-finances/financialstatementsmarch312025_0.pdf#page=16",
+      "where": "Note 2, restated comparative information, net financial assets",
+      "authority": "Audited consolidated statement note; original and restated values printed side by side"
+    }
+  },
+  "rows": [
+    {
+      "id": "rev",
+      "scope": "consolidated",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "revenue",
+      "stage": "audited_actual",
+      "raw": "1,410,626",
+      "scale": 1000,
+      "cad": 1410626000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "cons"
+    },
+    {
+      "id": "exp",
+      "scope": "consolidated",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "expenses",
+      "stage": "audited_actual",
+      "raw": "1,350,788",
+      "scale": 1000,
+      "cad": 1350788000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "cons"
+    },
+    {
+      "id": "audit",
+      "scope": "consolidated",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "annual_surplus",
+      "stage": "audited_actual",
+      "raw": "59,838",
+      "scale": 1000,
+      "cad": 59838000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "cons"
+    },
+    {
+      "id": "budget",
+      "scope": "consolidated",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "annual_surplus",
+      "stage": "budget",
+      "raw": "8,981",
+      "scale": 1000,
+      "cad": 8981000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "cons"
+    },
+    {
+      "id": "before",
+      "scope": "general_rate",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "surplus_before_transfers",
+      "stage": "reported_statement",
+      "raw": "3,474",
+      "scale": 1000,
+      "cad": 3474000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "general"
+    },
+    {
+      "id": "transfer",
+      "scope": "general_rate",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "reserve_transfer",
+      "stage": "reported_statement",
+      "raw": "(3,474)",
+      "scale": 1000,
+      "cad": -3474000,
+      "approximate": false,
+      "reserve_code": "Q421",
+      "source_id": "general"
+    },
+    {
+      "id": "after",
+      "scope": "general_rate",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "surplus_after_transfers",
+      "stage": "reported_statement",
+      "raw": "-",
+      "scale": 1000,
+      "cad": 0,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "general"
+    },
+    {
+      "id": "staff",
+      "scope": "general_rate",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "reserve_transfer",
+      "stage": "staff_discussion_recommendation",
+      "raw": "$3.5M",
+      "scale": 1000000,
+      "cad": 3500000,
+      "approximate": true,
+      "reserve_code": "Q421",
+      "source_id": "discussion"
+    },
+    {
+      "id": "vote",
+      "scope": "general_rate",
+      "fiscal_year_end": "2025-03-31",
+      "measure": "reserve_transfer",
+      "stage": "council_authorized",
+      "raw": "$3.5M",
+      "scale": 1000000,
+      "cad": 3500000,
+      "approximate": true,
+      "reserve_code": "Q416",
+      "source_id": "vote"
+    },
+    {
+      "id": "orig",
+      "scope": "consolidated",
+      "fiscal_year_end": "2024-03-31",
+      "measure": "net_financial_assets",
+      "stage": "as_previously_reported",
+      "raw": "579,561",
+      "scale": 1000,
+      "cad": 579561000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "note2"
+    },
+    {
+      "id": "restated",
+      "scope": "consolidated",
+      "fiscal_year_end": "2024-03-31",
+      "measure": "net_financial_assets",
+      "stage": "restated",
+      "raw": "569,130",
+      "scale": 1000,
+      "cad": 569130000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "note2"
+    },
+    {
+      "id": "adj",
+      "scope": "consolidated",
+      "fiscal_year_end": "2024-03-31",
+      "measure": "net_financial_assets",
+      "stage": "restatement_adjustment",
+      "raw": "(10,431)",
+      "scale": 1000,
+      "cad": -10431000,
+      "approximate": false,
+      "reserve_code": null,
+      "source_id": "note2"
+    }
+  ],
+  "question": "What was Halifax’s 2024–25 surplus, and which reserve got the general-rate surplus?",
+  "expected": {
+    "consolidated_actual_cad": 59838000,
+    "general_rate_before_cad": 3474000,
+    "general_rate_after_cad": 0,
+    "authorized_reserve": "Q416",
+    "authorized_cad_approx": 3500000,
+    "statement_reserve": "Q421",
+    "posted_reserve": null,
+    "posted_amount_cad": null,
+    "status": "authorization_verified_posting_unverified"
+  },
+  "limits": [
+    "The FY 2024–25 observation is absent from eleven HRM rows in the retained historical operating projection, which ends 2023–24. Do not insert audited consolidated data into that operating dataset.",
+    "Source links and locators were independently read; raw PDF bytes were not retained or hash-verified for this fixture. This is not admitted to the cumulative warehouse or published in Sites.",
+    "An adopted item verifies the stated authorization, not a posted entry. Do not assign the documented appropriation to either reserve in actual-ledger views."
+  ]
+}
