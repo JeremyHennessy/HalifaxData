@@ -1,0 +1,52 @@
+{
+  "schema": "private-claim-payment-bridge-v1",
+  "parent_commit": "a7008d7bf923ce5498745dc022b53306b3609687",
+  "parent_archive": "ns-private-care-continuity-20261213.zip",
+  "parent_archive_sha256": "e4187054a83451d868dcd011f436591419fc7ef536e6ee9bfc546225ff8c9027",
+  "parent_sqlite_sha256": "572073f0292abf7e1d153f49e3a363f7f2b4b895cec4e64876778ca7691927b5",
+  "archive": "ns-private-claim-payment-bridge-20261213.zip",
+  "archive_sha256": "eac4b166b1947fe1645306f5982ccead3844a6c81f56848aab89fb84aaa46679",
+  "sqlite_sha256": "9112b8ef7c80adfcf05dcf56f89f8ad33051019d230bb3313518c491e050db64",
+  "catalogue_sha256": "7a352e0fa3c319094806cd2546680aa1e170944896e194f7c5d7b848e7e069a0",
+  "script_sha256": "0b2eac71c91b39e86f14f5dd7f24f58d8093c58da9e7ab47934d6550016a3f53",
+  "verifier_sha256": "527d0b35d22fa099afd0075908a12b6a7e94b10a7638c8fea1cdd8f1abb7d320",
+  "verification_sha256": "d0210a5654e8873d8e825022146797b838aa56fe91702ec8625e3fb01863e1ff",
+  "source": "https://www.canada.ca/en/health-canada/services/publications/health-system-services/canada-health-act-annual-report-2024-2025.html",
+  "source_status": "retained reviewed HTML observations, not original-file acquisition",
+  "tables": 237,
+  "fields": 2213,
+  "relationships": 303,
+  "previous_tables_exact": 235,
+  "prior_schema_objects_preserved": 239,
+  "ratios": 10,
+  "bridges": 10,
+  "unsafe_mutations_rejected": 6,
+  "integrity": "ok",
+  "foreign_key_errors": 0,
+  "statistical_cells_preserved": 2234836,
+  "byte_identical_builds": 2,
+  "method": "Within exact same setting and fiscal-year source scope: change in claims times prior unrounded mean plus current claims times change in unrounded mean; round first term to cents, residual second term. Nominal arithmetic only.",
+  "publication_authorized": false,
+  "new_publisher_requests": 0,
+  "new_original_files": 0,
+  "main_changed": false,
+  "site_changed": false,
+  "holds_cleared": 0,
+  "pr": 249,
+  "candidate": "170872995616a5b7e1a07851bc1f980c11c20d0c",
+  "observed_ci": [
+    {
+      "id": 49181374173,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 49181374200,
+      "status": "in_progress"
+    }
+  ],
+  "limitations": [
+    "No unique patient counts, matched acuity, service outcome, clinical cost, inflation adjustment, causal attribution or public rights established.",
+    "Complete acquisition history and fresh hosted verification remain incomplete. No canonical simulated period added."
+  ]
+}
