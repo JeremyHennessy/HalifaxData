@@ -1,0 +1,45 @@
+{
+  "schema": "private-corrective-registration-candidate-v1",
+  "parent": "59df812a62eafb91d68f1d16f88a86b7e765cae5",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "mandate_blob": "4348c15ea01fc797e0e42810862e5b6746067f46",
+  "candidate_commit": "170872995616a5b7e1a07851bc1f980c11c20d0c",
+  "candidate_pr": 249,
+  "model_blob": "4fb50b6b901e051902bded6ad1408bcd0f6e00ab",
+  "model_sha256": "9b6e214c9c92869eee1a937aaeeaba44b482bfd90dcb817b1b4f2a27a3a4d50d",
+  "registry_blob": "5424ef6ad37836e52051ea9ca5114106b996f861",
+  "native_test_blob": "6a25392cfbfe315622e00f95c7402ec0b89b3dc8",
+  "local_arithmetic_cases": 8,
+  "local_invalid_cases_rejected": 8,
+  "previous_archive_members_matched": 10,
+  "previous_warehouse_members_matched": 6,
+  "release_asset_checks": 555,
+  "warehouse_quick_check": "ok",
+  "warehouse_fk_errors": 0,
+  "local_native_registry_exercised": false,
+  "candidate_runs": [
+    {
+      "id": 49181374173,
+      "status": "in_progress"
+    },
+    {
+      "id": 49181374200,
+      "status": "in_progress"
+    }
+  ],
+  "full_ci_passed": false,
+  "canonical_periods_added": 0,
+  "actual_admissions": 0,
+  "source_requests": 0,
+  "holds_cleared": 0,
+  "main_changed": false,
+  "site_changed": false,
+  "fresh_hosted_verified": false,
+  "external_independent_review": false,
+  "limitations": [
+    "Local evaluator only; full native append and reopen test added to candidate but not yet executed to confirmed completion.",
+    "Initial local arithmetic test expected absent field; corrected to sum native additionalSimulatedLedger entries; no model change.",
+    "Direct Pages and GitHub DNS failed; authenticated connector read/write available. No new publisher requests. Full private acquisition history remains unreconciled."
+  ],
+  "next": "Inspect exact PR249 candidate runs and test logs; preserve one release lease and qualify native replay, then derived summary and hosted publication only after exact full gates. Continue nonconflicting source qualification."
+}
