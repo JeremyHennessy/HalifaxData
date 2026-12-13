@@ -7,6 +7,7 @@ from government import city_state as state
 from government import operating_world_linked_recovery as restore
 from government import operating_world_service_recovery as recovery
 from government import operating_world_coordinated_recovery as coordinated
+from government import operating_world_corrective_recovery as corrective
 
 
 class PersistentCoordinatedRecovery(unittest.TestCase):
@@ -25,6 +26,10 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 later = coordinated.build_reassessment(wrapper, first)
                 with self.assertRaisesRegex(ValueError, "Previous coordinated schedule not yet stored"):
                     state.append(db, "proposal", later)
+                self.assertEqual(restore.rows(db), prefix)
+                candidate = corrective.build(wrapper, retained["proposal"]["assumptions"]["baseline"], later)
+                with self.assertRaisesRegex(ValueError, "Exact stored corrective predecessors required"):
+                    state.append(db, "proposal", candidate)
                 self.assertEqual(restore.rows(db), prefix)
                 self.assertTrue(state.append(db, "proposal", first)["created"])
                 for mode in coordinated.MODES:
@@ -69,6 +74,42 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertEqual(restore.rows(db), complete)
                 self.assertEqual(complete[:len(prefix)], prefix)
                 self._verify_bounded_receipt(retained, first, later, result["history"])
+                decision = corrective.execute(db)
+                self.assertTrue(decision["created"])
+                self.assertEqual(decision["record"], candidate)
+                self.assertEqual(restore.rows(db)[:-1], complete)
+                for mode in corrective.MODES:
+                    w = decision["record"]["proposal"]["worlds"][mode]
+                    self.assertEqual(w["selectedAttempts"], 2)
+                    for name, expected in (("first_success",(1,1,0,2000000)),("second_success",(2,1,0,4000000)),
+                                           ("both_fail",(2,0,0,4000000)),("delayed_success",(1,0,1,2000000))):
+                        c = w["cases"][name]
+                        r = c["schedule"]
+                        p = r["programs"]["planning"]
+                        cents = sum(e["cents"] for e in r["additionalSimulatedLedger"])
+                        self.assertEqual((p["attempts"],p["completed"],p["pending"],cents), expected)
+                        self.assertEqual(c["reserveAfterCents"],10000000-cents)
+                        self.assertEqual(r["simulatedBudget"]["allocatedCents"],89350000+cents)
+                        self.assertEqual(r["actualLedgerPostings"],[])
+                        if name == "delayed_success":
+                            self.assertEqual(c["followup"]["programs"]["planning"]["completed"],1)
+                            self.assertEqual(c["followup"]["newAllocationCents"],0)
+                    self.assertFalse(decision["record"]["proposal"]["canonicalAdoption"])
+                final_rows = restore.rows(db)
+                forged = copy.deepcopy(candidate)
+                forged["proposal"]["actualDecisionAdopted"] = True
+                forged["id"] = state.identity(forged["proposal"])
+                with self.assertRaisesRegex(ValueError, "Proposal integrity mismatch"):
+                    state.append(db, "proposal", forged)
+                self.assertEqual(restore.rows(db), final_rows)
+            finally:
+                db.close()
+            db = state.connect(path)
+            try:
+                self.assertEqual(state.check_history(db),decision["history"])
+                self.assertFalse(corrective.execute(db)["created"])
+                self.assertEqual(restore.rows(db),final_rows)
+                print("CORRECTIVE_NATIVE_TEST_PASSED", decision["record"]["id"], flush=True)
             finally:
                 db.close()
 
