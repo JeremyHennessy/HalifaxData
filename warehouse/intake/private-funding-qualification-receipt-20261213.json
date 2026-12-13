@@ -1,0 +1,83 @@
+{
+  "schema": "private-funding-qualification-receipt-v1",
+  "parent": "96b03ac6b62f93934525078d7c43fae59ad19a54",
+  "main": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "mandate_blob": "4348c15ea01fc797e0e42810862e5b6746067f46",
+  "review_date": "2026-12-13",
+  "source_journal_heads_matched": 7,
+  "production_run": 48851940522,
+  "production_jobs_successful": 4,
+  "fresh_hosted_verification": false,
+  "reassessment_run": 49049803845,
+  "reassessment_artifact": 16649071040,
+  "reassessment_archive_sha256": "3068ce09b3d00ad02c30ef823bc17917d21960bbb0fbc33000144f578c650dec",
+  "reassessment_canonical_review_id": "9f6369a627293d7c1dd5ee1555fa83ee5759ae28c08ae810d5093135ca6274cd",
+  "reassessment_artifact_content_verified": true,
+  "model_facing_components": 684,
+  "new_simulated_periods": 0,
+  "previous_simulated_period": 7,
+  "private_parent_db": "d104b4a0a893ebd7a9fba4ab62f6d0b1b42ee93dd2d1a100c5941f575e6c9c85",
+  "private_parent_catalogue": "71933e658e8ff65589945b89fa4654b58b6b5ef05eb3586c916314b358592a61",
+  "private_successor_db": "5a84692cb3e8f3076c1641968a04f4eb0401f46b65e23b4e33797664f987324b",
+  "private_successor_catalogue": "b6032ac90e8207c6c3dee2c09b71b69842ce482f5138e345e6b759ad35f017e4",
+  "archive": "ns-private-funding-qualification-20261213.zip",
+  "archive_sha256": "d1c846f7ca3266781f6ba724c52528bb8253a85629df3c4265a86a92e887c820",
+  "builder_sha256": "0e21035bb9ee040357b709ead98c7a7b3a15baced8dee7733414b3ffb9651405",
+  "verifier_sha256": "56cccce7891d3997027ef858c1ad9dd82b03959fe9d3549ae3ff8bba013ee966",
+  "evidence_sha256": "0cd77ee2bad84c3498ae489958458eba32e8e5a9cf438d509d7a71a82de8f5fc",
+  "previous_tables_exact": 225,
+  "tables": 229,
+  "fields": 2134,
+  "relationships": 293,
+  "statistical_observations_preserved": 2234836,
+  "new_primary_html_context_sources": 1,
+  "source_url": "https://www.canada.ca/en/health-canada/corporate/transparency/corporate-management-reporting/departmental-performance-reports/2025-2026-departmental-results-report.html",
+  "national_context_cells": 18,
+  "arithmetic_checks": 6,
+  "expiry_timing_links": 2,
+  "quarantine_claims": 15,
+  "decision_readiness_views": 2,
+  "unsafe_mutations_rejected": 13,
+  "deterministic_builds": true,
+  "integrity": "ok",
+  "foreign_key_errors": 0,
+  "catalogue_preserved": true,
+  "original_downloads": 0,
+  "automated_intake_requests": 0,
+  "holds_cleared": 0,
+  "admissions": 0,
+  "publication_authorized": false,
+  "recurring_capture_authorized": false,
+  "simulated_adoption": false,
+  "main_changed": false,
+  "site_changed": false,
+  "source_qualification": [
+    {
+      "url": "https://www.novascotia.ca/documents/aging-dignity-funding-agreement-progress-report-2024-2025",
+      "status": "withheld_identity_conflict_prior_report",
+      "retry_authorized": false
+    },
+    {
+      "url": "https://www.novascotia.ca/documents/aging-dignity-funding-agreement-progress-report",
+      "status": "withheld_identity_conflict_prior_report",
+      "retry_authorized": false
+    },
+    {
+      "url": "https://www.tpsgc-pwgsc.gc.ca/recgen/cpc-pac/2026/pdf/2026-vol3-ds6-eng.pdf",
+      "status": "withheld_screenshot_failure_original_not_verified",
+      "retry_authorized": false
+    },
+    {
+      "url": "https://www.tpsgc-pwgsc.gc.ca/recgen/cpc-pac/2025/pdf/2025-vol3-ds6-eng.pdf",
+      "status": "indexed_discovery_only_withheld_pending_family_review",
+      "retry_authorized": false
+    }
+  ],
+  "limitations": [
+    "Federal departmental spending context, not provincial receipts or an accounting reconciliation. Expiry timing corresponds to published agreement estimates but does not prove budget loss, service effects or renewal status.",
+    "Prior conversation provincial report conflict not reverified; federal PDF lead screenshot failed; no candidate values published or admitted. No repeated requests or alternate-route bypass authorized.",
+    "Accessible 65 research and seven legacy attempt rows screened; full private history, original files and rights unresolved. No new source transport activation or actual/synthetic adoption.",
+    "Verified reassessment artifact reports unchanged model-facing state and no new period; not independent scientific validation or actual recurring government advancement. Fresh hosted application and full device verification unavailable."
+  ],
+  "next": "Reconcile newer research, obtain distinct authenticated originals and signed amendments/attested financial statements, eligible expenditures, carryforward, recipient-side bookings and measured outcomes. Maintain all prior source holds and the new research quarantine; continue independent eligible acquisitions and existing simulation contract. No source-free repetitive diagnostics, status-only main release or competing scheduler."
+}
