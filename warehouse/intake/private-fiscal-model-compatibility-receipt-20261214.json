@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "private-fiscal-model-compatibility-audit-v1",
+  "classification": "verified_retained_model_alignment_not_new_forecast",
+  "parentDatabaseSHA256": "a4d057e9c7f75a0a90fb535f3590f55b84a27afdd1e40f0e223cc42dcb4e0075",
+  "databaseChanged": false,
+  "parentArchive": "ns-private-access-residence-20261213.zip",
+  "tableCount": 239,
+  "columnCount": 2245,
+  "relationshipCount": 308,
+  "sourceTables": [
+    "treasury_value",
+    "debt_plan_baseline",
+    "debt_plan_sensitivity",
+    "private_contingency_plan",
+    "private_contingency_sensitivity",
+    "private_awd_financing_sensitivity"
+  ],
+  "sourceCellMatches": 15,
+  "pairedSensitivityRowsMatched": 15,
+  "financingRowsMatched": 72,
+  "deterministicReportReplays": 2,
+  "unsafeCombinationsRejected": 4,
+  "sourceRequests": 0,
+  "holdChanges": 0,
+  "combinedScenarioAuthorized": false,
+  "publicationAuthorized": false,
+  "actualBorrowing": null,
+  "serviceOutcomes": null,
+  "modelGate": "Before- and after-contingency controls are distinct. Align historical control first, identify overlap of transfer and general revenue shocks, resolve debt service/interest interaction, implement and qualify joint model. Even asserted prerequisites do not authorize unimplemented joint model.",
+  "limitations": [
+    "Read-only exact retained database audit, no new actual or forecast vintage, no source reacquisition.",
+    "The model-composition prerequisite checker is isolated and not integrated into product or database constraints.",
+    "No external independent reviewer; not scientific validation."
+  ],
+  "archive": "ns-fiscal-model-compatibility-20261214.zip",
+  "archiveSHA256": "c50d37ee2ab3c8a672c0df3e9ff61f9b0bf6a0135ae7e39f67ff888f4cb37c1a",
+  "scriptSHA256": "bf48a4aa2250ecf39ce2dbc48dff120d055303d0467a0728cfa77542725ea62c",
+  "reportSHA256": "716564dc475f6be60c53cb5ddd938e9137dcbb98299bc98464b597a5898a3984"
+}
