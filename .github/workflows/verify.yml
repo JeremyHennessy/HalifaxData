@@ -17,10 +17,13 @@ permissions:
   contents: read
 jobs:
   test:
-    # Separate the cumulative 35-minute budget after observed cancellation
-    # in 47373166702. No full regression or downstream gate is omitted.
+    # Full npm test was cancelled at the 35-minute aggregate bound in
+    # 49181374200 after the native corrective append/reopen test passed.
+    # Prior exact-main run 48851940522 needed 4m29s after the last completed
+    # transit-margin oracle in that cancelled run. Allow a bounded 45-minute
+    # aggregate test job; no individual test, browser or deploy gate changes.
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     outputs:
       tested_sha: ${{ steps.tested.outputs.sha }}
     steps:
