@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "custodian-material-checkpoint-v1",
+  "date": "2026-12-14",
+  "classification": "qualified_archive_engine_promotion_and_offline_treasury_continuation_bridge",
+  "mandateBlob": "4348c15ea01fc797e0e42810862e5b6746067f46",
+  "main": "f8853ce6db610509704f67bdd05ee6f58cb704eb",
+  "acceptedProduction": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+  "rollback": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+  "candidate": {
+    "pr": 254,
+    "head": "f23d8ddae6ed85580479762de59f4b857429cf6a",
+    "testedMerge": "f8853ce6db610509704f67bdd05ee6f58cb704eb",
+    "workflowRuns": [
+      49363876652,
+      49363876456,
+      49363876685
+    ],
+    "allThreeSuccessful": true,
+    "siteArtifact": {
+      "id": 16799527018,
+      "sha256": "e58255d8ee4d50c2170b1e99735e2efc2bacf32f93228acfef46a4b4a83558ac"
+    },
+    "browserArtifact": {
+      "id": 16801730037,
+      "sha256": "dc96d39d136db33b183fadfa074457c058a9ef9606b5ca58d572c5860bc7b32c"
+    },
+    "assets": 555,
+    "json": 114,
+    "browserRoutes": 159,
+    "browserAssertions": 411,
+    "browserErrors": 0,
+    "screenshotsInspected": [
+      360,
+      768,
+      1440
+    ],
+    "nativeMarker": "CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED 05c0b4c08211f545df688e7dece6e1b7c9fd9126d9e7de7313ad6120d6ecb34c",
+    "promotion": "guarded non-force exact tested merge; main readback matched; PR metadata still open at immediate readback",
+    "productionRun": 49376717754,
+    "productionStatus": "in_progress"
+  },
+  "treasuryBridge": {
+    "classification": "offline reconciliation not canonical admission",
+    "currency": "CAD",
+    "scale": "integer cents",
+    "receiptArtifact": 16774704124,
+    "receiptSha256": "a14c29aab4b107ec0491e91cf1aea445aabb88ee9fa51e0c04a2d4b6e69643d9",
+    "priorRecoveryAllocationCents": 850000,
+    "correctiveAllocationCents": 4000000,
+    "originalSevenAllocatedCents": 88500000,
+    "correctedSevenAllocatedCents": 93350000,
+    "correctedSevenUnallocatedReservedCents": 99150000,
+    "eightAllocatedCents": 53650000,
+    "eightEnvelopeCents": 350000000,
+    "realisticEightPeriodTotal": {
+      "annualEnvelopeCents": 2800000000,
+      "reservedCents": 1938500000,
+      "allocatedCents": 1317200000,
+      "unallocatedReservedCents": 621300000,
+      "unassignedCents": 861500000
+    },
+    "integratedEightPeriodTotal": {
+      "annualEnvelopeCents": 2800000000,
+      "reservedCents": 1982500000,
+      "allocatedCents": 1316800000,
+      "unallocatedReservedCents": 665700000,
+      "unassignedCents": 817500000
+    },
+    "housing": {
+      "originalSevenClosing": 4,
+      "correctedSevenClosing": 3,
+      "eightOpening": 13,
+      "eightClosing": 4
+    },
+    "twoIdenticalExecutions": true,
+    "malformedBudgetsRejected": 4,
+    "scriptSha256": "cb6f9585955dddfb466af22d9f1227d4c24a63d5cbfd794c405578afaf22b693",
+    "resultSha256": "66b55e99c2693eb68344954a4fa27cfcc0f02c156afe3cb1980adcbcb686da38",
+    "packageSha256": "180b0a09c2013f474be4ec040b0b065893b3fc4990f1b7af4171c23551d704c2",
+    "basis": "exact candidate public projection, original execution receipt, native test pins 89350000 and 93350000 cents. No independent full semantic replay of all private rows performed in this invocation."
+  },
+  "sourceRequests": 0,
+  "sourceRestrictionsCleared": 0,
+  "warehouseModified": false,
+  "siteModified": false,
+  "publicCanonicalPeriods": 7,
+  "canonicalAdmission": false,
+  "externalIndependentScientificReview": false,
+  "directHostedAccess": "DNS resolution failure",
+  "next": "Verify production run 49376717754 exactly; retain rollback. Perform unmocked private canonical recovery with durable controlled storage and original receipt identity; implement bounded eighth-period public projection, preserve original seventh-period record and explicitly account for 850000 and 4000000-cent recovery allocations without double counting. Keep source holds."
+}
