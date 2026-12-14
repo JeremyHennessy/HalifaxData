@@ -121,6 +121,46 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertFalse(corrective.execute(db)["created"])
                 self.assertEqual(restore.rows(db),final_rows)
                 print("CORRECTIVE_NATIVE_TEST_PASSED", decision["record"]["id"], flush=True)
+                from government import operating_world_paired_progression as progression
+                baseline = decision["record"]["proposal"]["assumptions"]["baseline"]
+                corrected = progression.parent_info(baseline, corrective=decision["record"])
+                stale = progression.parent_info(baseline)
+                self.assertNotEqual(corrected, stale)
+                for mode in corrective.MODES:
+                    row = corrected["correctiveCarryforward"]["worlds"][mode]
+                    self.assertEqual(row["correctiveAllocationCents"], 4000000)
+                    self.assertEqual(row["correctedBudget"]["allocatedCents"], 93350000)
+                    self.assertEqual(corrected["worlds"][mode]["closingState"], row["correctedClosingState"])
+                    self.assertEqual(row["correctedClosingState"]["core"]["housingEligible"],
+                                     row["settledClosingState"]["core"]["housingEligible"] - 1)
+                with self.assertRaisesRegex(ValueError, "Correction must be known"):
+                    progression.evaluate(wrapper, parent=corrected,
+                        agenda=baseline["proposal"]["assumptions"]["agenda"], period=8)
+                next_period = progression.execute(db, expected_parent=corrective.PAIR,
+                                                   period=8, cutoff="2026-12-14")
+                self.assertTrue(next_period["created"])
+                p8 = next_period["record"]["proposal"]
+                self.assertEqual(p8["assumptions"]["parent"], corrected)
+                for mode in corrective.MODES:
+                    q8 = p8["worlds"][mode]["proposal"]
+                    self.assertEqual(q8["priorClosingState"], corrected["worlds"][mode]["closingState"])
+                    self.assertEqual(q8["actualLedgerPostings"], [])
+                    self.assertEqual(sum(x["cents"] for x in q8["simulatedLedger"]),
+                                     q8["simulatedBudget"]["allocatedCents"])
+                self.assertEqual(restore.rows(db)[:len(final_rows)], final_rows)
+                retained_rows = restore.rows(db)
+                prior = {rid: json.loads(raw) for kind, rid, raw in retained_rows if kind == "proposal"}
+                forged = copy.deepcopy(p8)
+                forged["assumptions"]["parent"] = stale
+                with self.assertRaisesRegex(ValueError, "Exact retained matched predecessor"):
+                    progression.require_prior_records(forged, prior)
+                db.close()
+                db = state.connect(path)
+                self.assertEqual(state.check_history(db), next_period["history"])
+                self.assertFalse(progression.execute(db, expected_parent=corrective.PAIR,
+                    period=8, cutoff="2026-12-14")["created"])
+                self.assertEqual(restore.rows(db), retained_rows)
+                print("CORRECTIVE_CARRYFORWARD_TEST_PASSED", next_period["record"]["id"], flush=True)
             finally:
                 db.close()
 
