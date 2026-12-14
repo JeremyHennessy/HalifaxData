@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "custodian-release-and-candidate-checkpoint-v1",
+  "production": {
+    "commit": "b0da255cccb49a597204214451c5ee99b9dc3a26",
+    "rollback": "d003069a77e0b3c98e840a1490bc0e48f4c33b89",
+    "run": 49313288821,
+    "jobs": {
+      "test": 151736336272,
+      "verify": 151761544788,
+      "deploy": 151770081124,
+      "verifyLive": 151770575992
+    },
+    "verifiedAssets": 555,
+    "jsonParsed": 114,
+    "hostedAssertions": 313,
+    "browserErrors": 0,
+    "artifacts": [
+      {
+        "id": 16771917253,
+        "sha256": "a0c3483c494117c8855ac55622deca9f3c4b23238ceaf155300ab0bbc6eb5822"
+      },
+      {
+        "id": 16771842619,
+        "sha256": "4a89f586d53e116abcd14568dc37e115f700c2bdd70901c2cec6209aa8fb96da"
+      }
+    ],
+    "screenshotWidths": [
+      360,
+      768,
+      1440
+    ],
+    "directLocalHostedAccess": false
+  },
+  "candidate": {
+    "pr": 253,
+    "head": "5fab46121777ca967013585f0d948d641d7f4913",
+    "expectedCorrectiveRecord": "975ee268bbc26ec86025b174d79e353c03f06c961c32d385653ee339ca1290ae",
+    "expectedPair": "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402f443405a39",
+    "runs": [
+      49326074640,
+      49326074665,
+      49326074730
+    ],
+    "qualified": false,
+    "canonicalAdoption": false
+  },
+  "actualActions": false,
+  "newPublisherRequests": 0,
+  "warehouseModified": false,
+  "siteModified": false
+}
