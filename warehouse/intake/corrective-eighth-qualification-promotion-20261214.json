@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "corrective-eighth-qualification-promotion-v1",
+  "date": "2026-12-14",
+  "classification": "qualified_execution_code_promoted_not_canonical_admission",
+  "priorAcceptedProduction": "b0da255cccb49a597204214451c5ee99b9dc3a26",
+  "priorProductionRun": 49313288821,
+  "candidateHead": "1536b9ffedc72c2054b96c84b8ea1ebbe9078f77",
+  "exactTestedAndPromotedCommit": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+  "pr": 253,
+  "candidateApplicationRun": 49339398089,
+  "candidateReceiptRun": 49339398073,
+  "candidateStandardProgressionRun": 49339398084,
+  "candidateSiteArtifact": {
+    "id": 16790945967,
+    "sha256": "70e7a898b58a50faf54490520b41dd6d47433a4dc1232483b5af6a6351f3138d"
+  },
+  "candidateBrowserArtifact": {
+    "id": 16789074695,
+    "sha256": "ed122a17bbe0b0e614bc76ba1c7e481d0fe479c51ca5befcbd2e12c6761c8cf7"
+  },
+  "checks": {
+    "bothCandidateArchivesDownloadedAndDigestMatched": true,
+    "manifestAssetsMatched": 555,
+    "jsonFilesParsed": 114,
+    "browserRoutes": 159,
+    "browserAssertions": 411,
+    "browserErrors": 0,
+    "actualCandidateScreenshotCropsInspected": [
+      360,
+      768,
+      1440
+    ],
+    "previousAcceptedArchiveDownloadedAndDigestMatched": true,
+    "publicAssetChangesComparedWithPreviousAcceptedRelease": 0,
+    "promotedNonForceExpectedHead": true,
+    "mainReadbackMatched": true,
+    "prMergedReadback": true
+  },
+  "productionApplicationRun": 49351111107,
+  "productionReceiptRun": 49351111094,
+  "productionAcceptance": false,
+  "originalEighthExecution": {
+    "run": 49326074730,
+    "artifact": 16774704124,
+    "artifactSha256": "cf692898529224dfee9b622f47aa6b453264203efc1a3227679bc7c425a0496d",
+    "receiptBytes": 8769,
+    "receiptGitBlob": "9008946577eb3720aa31e59353cfc4a5969cf3ad",
+    "receiptSha256": "a14c29aab4b107ec0491e91cf1aea445aabb88ee9fa51e0c04a2d4b6e69643d9",
+    "pairId": "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402f443405a39"
+  },
+  "canonicalPeriods": 7,
+  "canonicalAdmission": false,
+  "newPublisherRequests": 0,
+  "holdChanges": 0,
+  "warehouseModified": false,
+  "siteModified": false,
+  "limitations": [
+    "Candidate browser screenshots, not new hosted verification.",
+    "Direct local Pages DNS failed.",
+    "Restored standard progression workflow executes historical seventh request; original eighth execution remains separately authenticated.",
+    "No external independent scientific review or empirical validation."
+  ],
+  "next": "Complete exact hosted gate of 49351111107. Reconstruct 16 exact canonical records from existing seven public module, append four verified corrective predecessors privately, bind original 8769-byte receipt and semantic replay three additions; qualify recovery and public scalar projection without rewriting previous receipts or changing source/authority boundaries. Do not treat promotion as eighth-period admission."
+}
