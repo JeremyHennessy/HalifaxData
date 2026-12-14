@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "custodian-hosted-eighth-projection-candidate-v1",
+  "date": "2026-12-14",
+  "production": {
+    "commit": "ecf800d7f5daf103f85f299743bc63140a1cf0f1",
+    "rollback": "f8853ce6db610509704f67bdd05ee6f58cb704eb",
+    "runId": 49400656555,
+    "jobsSuccessful": 4,
+    "buildArtifact": {
+      "id": 16817546679,
+      "sha256": "965a1838a2d0a0bdf667e3d698d80ffc5157e115e6ac4be2505b18b9e30b53fd"
+    },
+    "hostedArtifact": {
+      "id": 16817612106,
+      "sha256": "d44ccb7fbeadb3ddd6e68d98afd498530ab71e5de81cfd2ab61980e16897557e"
+    },
+    "assetHashesMatched": 555,
+    "jsonParsed": 114,
+    "hostedAssertions": 313,
+    "errors": 0,
+    "inspectedHostedTreasuryViewports": [
+      360,
+      768,
+      1440
+    ],
+    "directBrowserVerified": false
+  },
+  "candidate": {
+    "pr": 256,
+    "sha": "f4a750fd984c5512384581ada6b8bc85be1b4180",
+    "blobs": {
+      "government/operating_world_eighth_projection.py": "970313a269343a1934ee692f28835331c02d0ce7",
+      "tests/test_government_operating_world_coordinated_recovery.py": "a48d0a27b8c6aa4c17b716273a76eb50178aa60c"
+    },
+    "applicationRun": 49412538121,
+    "governmentRun": 49412537851,
+    "qualified": false
+  },
+  "publicPeriods": 7,
+  "privateDurableRecoveryEstablished": false,
+  "sourceRequests": 0,
+  "sourceHoldsCleared": 0,
+  "warehouseModified": false,
+  "siteModified": false,
+  "actualLedgerPostings": [],
+  "fullMandateComplete": false
+}
