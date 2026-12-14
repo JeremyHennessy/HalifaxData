@@ -179,21 +179,23 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertEqual(receipt["actualLedgerPostings"], [])
                 with self.assertRaises(ValueError):
                     eighth.authenticate_records(prior_rows[:-1], added_rows)
-                # Only the expensive reconstruction is substituted here; the
-                # exact rows came from the native execution above and the
-                # original artifact byte identity has just been checked.
+                # Exercise the actual recovery entrypoint, including full
+                # unmocked reconstruction from the exact original receipt.
+                # The earlier independently executed native rows are the oracle.
+                admitted = eighth.recover_path(archive_path)
+                self.assertEqual(admitted["addedRecordCount"], 3)
+                self.assertEqual(admitted["historicalPeriodsPerMode"], 8)
+                self.assertTrue(admitted["databaseReopenedVerified"])
+                self.assertTrue(admitted["databaseIntegrityVerified"])
+                self.assertTrue(admitted["exclusiveCliLockUsed"])
+                self.assertEqual(admitted["resultId"], eighth.RESULT)
+                self.assertFalse(admitted["privateHistoryPublished"])
+                self.assertEqual(admitted["actualLedgerPostings"], [])
+                # Duplicate retry of the same exact authenticated records is
+                # checked without a second expensive native reconstruction.
                 from unittest.mock import patch
                 with patch.object(eighth, "canonical_records",
                                   return_value=(prior_rows + added_rows, receipt)):
-                    archive_db = state.connect(archive_path)
-                    try:
-                        self.assertEqual(restore.rows(archive_db), final_rows)
-                        admitted = eighth.restore(archive_db)
-                        self.assertEqual(admitted["addedRecordCount"], 3)
-                        self.assertEqual(admitted["historicalPeriodsPerMode"], 8)
-                        self.assertEqual(restore.rows(archive_db), retained_rows)
-                    finally:
-                        archive_db.close()
                     archive_db = state.connect(archive_path)
                     try:
                         before_restore = state.check_history(archive_db)
