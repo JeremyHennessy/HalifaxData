@@ -95,6 +95,17 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                             self.assertEqual(c["followup"]["programs"]["planning"]["completed"],1)
                             self.assertEqual(c["followup"]["newAllocationCents"],0)
                     self.assertFalse(decision["record"]["proposal"]["canonicalAdoption"])
+                from government import operating_world_corrective_public as public
+                from government import operating_world_coordinated_public as coordinated_public
+                projection = public.public_projection(coordinated_public.public_projection(
+                    {"resultId":"31feb96109e0cd31ed03dc530f3f15fdaac4345f5c24abd238a21b5025193807",
+                     "period":7, "evidenceCutoff":"2026-12-03"}))
+                self.assertEqual(public.summary_from_record(decision["record"]),projection["worlds"])
+                bad = copy.deepcopy(decision["record"])
+                bad["proposal"]["canonicalAdoption"] = True
+                bad["id"] = state.identity(bad["proposal"])
+                with self.assertRaisesRegex(ValueError,"Unsafe corrective record"):
+                    public.summary_from_record(bad)
                 final_rows = restore.rows(db)
                 forged = copy.deepcopy(candidate)
                 forged["proposal"]["actualDecisionAdopted"] = True
