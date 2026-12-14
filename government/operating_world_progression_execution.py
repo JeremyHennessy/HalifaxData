@@ -135,7 +135,7 @@ def reconstruct(prior, result, *, root=state.ROOT):
     need(parent is not None, "Expected predecessor is missing")
     wrapper = state.snapshot(root, request["cutoff"])
     agenda = world.frozen_agenda(wrapper, result["frozenAgendaSelection"], root)
-    obj = progression.evaluate(wrapper, parent=progression.parent_info(parent),
+    obj = progression.evaluate(wrapper, parent=progression.resolve_parent_info(parent, known, request["period"]),
                               agenda=agenda["proposal"]["assumptions"],
                               period=request["period"], root=root)
     progression.require_prior_records(obj["proposal"], {**known, agenda["id"]: agenda})

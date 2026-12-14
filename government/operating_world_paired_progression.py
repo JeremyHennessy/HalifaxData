@@ -27,7 +27,7 @@ def identity(v):
     return type(v) is str and re.fullmatch(r"[0-9a-f]{64}", v) is not None
 
 
-def parent_info(obj):
+def parent_info(obj, corrective=None):
     """Compact predecessor fields, checked against the actual prior record.
 
     Do not embed the entire preceding pair recursively. Its canonical identity
@@ -58,12 +58,69 @@ def parent_info(obj):
         rows[mode] = {"recordId": row["id"], "closingState": q["closingState"],
                       "window": q["window"], "configuration": q["assumptions"]["configuration"]}
     need(rows["realistic"]["window"] == rows["integrated"]["window"], "Predecessor calendar mismatch")
-    return {"pairId": obj["id"], "period": period, "cutoff": p["cutoff"], "worlds": rows}
+    parent = {"pairId": obj["id"], "period": period, "cutoff": p["cutoff"], "worlds": rows}
+    if corrective is None:
+        return parent
+    # Only the exact already-qualified corrective alternative is eligible.
+    # Preserve the original period-seven record; its successor binds the correction.
+    from government import operating_world_corrective_public as correction_public
+    summary = correction_public.summary_from_record(corrective)
+    cp = corrective["proposal"]
+    need(period == 7 and cp["assumptions"]["baseline"] == obj
+         and cp["baselinePairId"] == obj["id"] and cp["snapshotId"] == p["snapshotId"],
+         "Corrective carry-forward must match retained period seven")
+    settlement = cp["assumptions"]["settlement"]
+    carry = {}
+    for mode in MODES:
+        w = cp["worlds"][mode]
+        q = p["worlds"][mode]["proposal"]
+        settled = settlement["proposal"]["worlds"][mode]
+        prior_schedule = settlement["proposal"]["assumptions"]["schedule"]["proposal"]["worlds"][mode]["checkpoint"]["body"]["prior"]
+        case = w["cases"][w["realizedCase"]]
+        closed = case["schedule"]
+        need(w["realizedCase"] == "second_success" and summary[mode]["selectedAttempts"] == 2
+             and w["baselinePeriodId"] == p["worlds"][mode]["id"]
+             and case["followup"] is None and closed["inFlightCapacityVerified"]
+             and not closed["pendingBeyondHorizon"] and not closed["holdingViolations"]
+             and closed["actualLedgerPostings"] == [] and closed["transferCents"] == 0,
+             "Only the exact settled selected synthetic correction may carry forward")
+        b0, b1, b2 = q["simulatedBudget"], settled["simulatedBudget"], closed["simulatedBudget"]
+        first = sum(e["cents"] for e in prior_schedule["additionalSimulatedLedger"])
+        second = sum(e["cents"] for e in closed["additionalSimulatedLedger"])
+        need(first >= 0 and second == 4000000 and settled["newAllocationCents"] == 0
+             and b1["allocatedCents"] == b0["allocatedCents"] + first
+             and b2["allocatedCents"] == b1["allocatedCents"] + second
+             and b2["unallocatedReservedCents"] == b0["unallocatedReservedCents"] - first - second
+             and all(b2[k] == b0[k] for k in ("annualEnvelopeCents", "reservedCents", "unassignedCents"))
+             and b2["reservedCents"] == b2["allocatedCents"] + b2["unallocatedReservedCents"]
+             and 0 <= b2["unallocatedReservedCents"]
+             and closed["closingState"]["core"]["housingEligible"] == settled["closingState"]["core"]["housingEligible"] - 1
+             and closed["closingState"]["supplemental"] == settled["closingState"]["supplemental"],
+             "Corrective carry-forward stock or allocation mismatch")
+        rows[mode]["closingState"] = closed["closingState"]
+        carry[mode] = {"originalClosingState": q["closingState"],
+                       "settledClosingState": settled["closingState"],
+                       "correctedClosingState": closed["closingState"],
+                       "originalBudget": b0, "settledBudget": b1, "correctedBudget": b2,
+                       "priorRecoveryAllocationCents": first, "correctiveAllocationCents": second,
+                       "correctedResources": closed["resources"]}
+    parent["correctiveCarryforward"] = {"recordId": corrective["id"], "knownByDate": "2026-12-14",
+                                         "settlementId": settlement["id"], "worlds": carry}
+    return parent
+
+
+def resolve_parent_info(obj, prior, period):
+    # A stored correction is binding at period eight, not an optional switch.
+    # Historical replay and later periods keep the original parent schema.
+    from government import operating_world_corrective_public as correction_public
+    corrective = prior.get(correction_public.RECORD) if period == 8 else None
+    return parent_info(obj, corrective=corrective)
 
 
 def evaluate(wrapper, *, parent, agenda, period, root=state.ROOT):
     """Rebuild a single candidate. State admission additionally verifies parent."""
-    need(type(parent) is dict and set(parent) == {"pairId", "period", "cutoff", "worlds"}
+    need(type(parent) is dict and set(parent) in ({"pairId", "period", "cutoff", "worlds"},
+              {"pairId", "period", "cutoff", "worlds", "correctiveCarryforward"})
          and identity(parent["pairId"]) and set(parent["worlds"]) == set(MODES),
          "Exact compact predecessor required")
     period = state.integer(period, FIRST, LAST)
@@ -73,6 +130,12 @@ def evaluate(wrapper, *, parent, agenda, period, root=state.ROOT):
         need(parent["pairId"] == public.PAIR, "Exact retained sixth-period root required")
     cutoff = state.verify_snapshot(wrapper)["cutoff"]
     need(state.date(parent["cutoff"]) <= state.date(cutoff), "Evidence cutoff cannot regress")
+    if "correctiveCarryforward" in parent:
+        from government import operating_world_corrective_public as correction_public
+        carry = parent["correctiveCarryforward"]
+        need(period == 8 and carry["recordId"] == correction_public.RECORD
+             and carry["knownByDate"] == "2026-12-14" and state.date(cutoff) >= state.date(carry["knownByDate"]),
+             "Correction must be known before continuation")
     frozen = world.frozen_agenda(wrapper, agenda, root)
     worlds = {}
     for mode in MODES:
@@ -123,7 +186,7 @@ def rebuild(wrapper, p, *, root=state.ROOT):
 
 def require_prior_records(p, prior):
     parent = prior.get(p["parentPairId"])
-    need(parent is not None and parent_info(parent) == p["assumptions"]["parent"],
+    need(parent is not None and resolve_parent_info(parent, prior, p["period"]) == p["assumptions"]["parent"],
          "Exact retained matched predecessor must precede progression")
     a = prior.get(p["agendaId"])
     need(a is not None and a["proposal"]["schemaVersion"] == operating_agenda.VERSION
@@ -163,7 +226,7 @@ def execute(db, *, expected_parent, period, cutoff, root=state.ROOT):
     parent = max(pairs, key=lambda x: x["proposal"]["period"]) if pairs else prior[public.PAIR]
     need(parent["id"] == expected_parent and parent["proposal"]["period"] == period-1,
          "Stale expected parent or skipped simulated period")
-    info = parent_info(parent)
+    info = resolve_parent_info(parent, prior, period)
     wrapper, agenda = operating_agenda.at_cutoff(root, cutoff)
     obj = evaluate(wrapper, parent=info, agenda=agenda["proposal"]["assumptions"],
                    period=period, root=root)

@@ -137,6 +137,8 @@ def require_prior_records(p, prior):
          and prior.get(SETTLEMENT) == a["settlement"] and r["proposal"]["assumptions"]["baseline"] == a["baseline"]
          and coordinated.fixtures_from_recovery(r) == s["proposal"]["assumptions"]["fixtures"], "Exact stored corrective predecessors required")
     need(not any(x["proposal"]["schemaVersion"] == VERSION and x["id"] != state.identity(p) for x in prior.values()), "Conflicting corrective alternative")
+    need(state.identity(p) in prior or not any(x["proposal"]["schemaVersion"] == "matched-government-progression-v1"
+         and x["proposal"]["period"] >= 8 for x in prior.values()), "Cannot introduce correction after a later period")
 
 
 def execute(db,*,root=None):
