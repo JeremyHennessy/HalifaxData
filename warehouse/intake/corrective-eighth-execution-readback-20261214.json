@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "corrective-eighth-execution-readback-v1",
+  "date": "2026-12-14",
+  "classification": "isolated_synthetic_execution_verified_not_canonical",
+  "acceptedProduction": "b0da255cccb49a597204214451c5ee99b9dc3a26",
+  "acceptedProductionRun": 49313288821,
+  "originalCandidate": "5fab46121777ca967013585f0d948d641d7f4913",
+  "executedMerge": "9fc1879878b5360c491c8d8b69d88bd414ba1314",
+  "executionRun": 49326074730,
+  "artifactId": 16774704124,
+  "artifactSha256": "cf692898529224dfee9b622f47aa6b453264203efc1a3227679bc7c425a0496d",
+  "resultId": "05c0b4c08211f545df688e7dece6e1b7c9fd9126d9e7de7313ad6120d6ecb34c",
+  "requestId": "64bc7ab28fcaff575564ed05b681d484511e4510cdf7d5c2a3d8d945462a771e",
+  "pairId": "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402f443405a39",
+  "checks": {
+    "downloadedArchiveMatchesDigest": true,
+    "requestAndResultIdentitiesRecomputed": true,
+    "uniquePredecessors": 20,
+    "uniqueAppends": 3,
+    "privateRecordCount": 23,
+    "budgetAndHousingStockArithmeticBothModes": true,
+    "reportedSemanticReplay": true,
+    "reportedDuplicateNoOp": true,
+    "independentFullSemanticReplayHere": false
+  },
+  "perMode": {
+    "annualEnvelopeCents": 350000000,
+    "allocatedCents": 53650000,
+    "planningAllocationCents": 26000000,
+    "housingEligibleOpening": 13,
+    "supportedHousingCompletions": 9,
+    "housingEligibleClosing": 4
+  },
+  "failedApplicationRun": 49326074640,
+  "failedPythonTests": {
+    "total": 529,
+    "failures": 40,
+    "errors": 2
+  },
+  "boundaryFailure": "Pinned workflow bytes changed; separate review required",
+  "restoredWorkflowBlob": "7e9c479f4e48f6e8afa026b283b38940040080f2",
+  "repairedCandidate": "1536b9ffedc72c2054b96c84b8ea1ebbe9078f77",
+  "requalificationRun": 49339398089,
+  "canonicalAdmission": false,
+  "newPublisherRequests": 0,
+  "holdChanges": 0,
+  "warehouseModified": false,
+  "siteModified": false,
+  "productionModified": false,
+  "limitations": [
+    "Requalification pending; exact old pin restored, not relaxed.",
+    "Standard restored workflow executes historical seventh registration, not new eighth.",
+    "No fresh hosted readback, no external independent reviewer, no empirical validation."
+  ],
+  "next": "Verify restored candidate gates; authenticate original eighth receipt against exact immutable predecessor chain, implement separately qualified public projection and canonical admission without replacing old history."
+}
