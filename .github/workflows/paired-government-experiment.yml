@@ -33,7 +33,12 @@ jobs:
           python-version: '3.12'
       - name: Execute explicitly registered matched progression in temporary private state
         if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210' && github.head_ref != 'government/transit-feedback-margin-20261210' && github.head_ref != 'government/service-retry-preflight-20261210'
-        run: python3 -m government.operating_world_progression_execution --output "$RUNNER_TEMP/matched-progression-result.json"
+        run: |
+          if [[ "$GITHUB_HEAD_REF" == "government/period-eight-receipt-20261214" ]]; then
+            python3 -m government.operating_world_progression_execution --corrective-eighth --output "$RUNNER_TEMP/matched-progression-result.json"
+          else
+            python3 -m government.operating_world_progression_execution --output "$RUNNER_TEMP/matched-progression-result.json"
+          fi
       - uses: actions/upload-artifact@v4
         if: github.head_ref != 'government/transit-targeted-counterfactual-20261210' && github.head_ref != 'government/transit-feedback-20261210' && github.head_ref != 'government/transit-feedback-margin-20261210' && github.head_ref != 'government/service-retry-preflight-20261210'
         with:
