@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "custodian-material-checkpoint-v1",
+  "date": "2026-12-14",
+  "mandateBlob": "4348c15ea01fc797e0e42810862e5b6746067f46",
+  "classification": "hosted_release_acceptance_and_isolated_private_archive_candidate",
+  "main": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+  "acceptedProduction": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+  "rollback": "b0da255cccb49a597204214451c5ee99b9dc3a26",
+  "production": {
+    "run": 49351111107,
+    "jobsSuccessful": 4,
+    "siteArtifact": {
+      "id": 16794446834,
+      "sha256": "948be0f76f4c3f39d497c8c03e09133d25ab79c5c2597eae43acfaad306bc9a0"
+    },
+    "hostedArtifact": {
+      "id": 16793677303,
+      "sha256": "bbe563ee8b52131f84dafe6bed8479dbcfff36bdabdb3df00ddfc56d35c6bbbb"
+    },
+    "assetHashesMatched": 555,
+    "jsonParsed": 114,
+    "hostedAssertions": 313,
+    "errors": 0,
+    "hostedTreasuryScreenshotsInspected": [
+      360,
+      768,
+      1440
+    ],
+    "directAccess": "DNS resolution failed",
+    "acceptanceBasis": "exact successful workflow and authenticated downloaded artifact and report"
+  },
+  "eighth": {
+    "originalRun": 49326074730,
+    "artifact": 16774704124,
+    "outerSha256": "cf692898529224dfee9b622f47aa6b453264203efc1a3227679bc7c425a0496d",
+    "receiptSha256": "a14c29aab4b107ec0491e91cf1aea445aabb88ee9fa51e0c04a2d4b6e69643d9",
+    "receiptBytes": 8769,
+    "resultId": "05c0b4c08211f545df688e7dece6e1b7c9fd9126d9e7de7313ad6120d6ecb34c",
+    "pairId": "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402f443405a39",
+    "publicCanonicalPeriods": 7,
+    "privateArchiveCandidate": {
+      "pr": 254,
+      "branch": "government/period-eight-canonical-20261214",
+      "sha": "f23d8ddae6ed85580479762de59f4b857429cf6a",
+      "workflowRuns": [
+        49363876456,
+        49363876652
+      ],
+      "qualification": "in_progress",
+      "implementation": "Exact original result and byte-identity gate, private archive reconstruction and prefix recovery; existing native test extended for recovery of three records, reopen and duplicate no-op. No full local or CI test result yet.",
+      "publicIntegration": false,
+      "canonicalAdmission": false
+    }
+  },
+  "sourceRequests": 0,
+  "sourceRestrictionsCleared": 0,
+  "warehouseModified": false,
+  "siteModified": false,
+  "externalIndependentScientificReview": false,
+  "next": "Qualify PR254 on exact current candidate. Verify original receipt identity native test and recovery, all unchanged gates and hosted baseline. Then expose bounded period-eight public projection and reconcile corrected period-seven accounting with existing historical views; do not overwrite original period-seven record."
+}
