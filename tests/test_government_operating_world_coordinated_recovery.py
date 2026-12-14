@@ -136,6 +136,14 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Correction must be known"):
                     progression.evaluate(wrapper, parent=corrected,
                         agenda=baseline["proposal"]["assumptions"]["agenda"], period=8)
+                # Preserve the already-qualified corrective prefix for a real
+                # recovery test without another expensive full-history replay.
+                archive_path = Path(tmp) / "archive-recovery.sqlite"
+                archive_db = state.connect(archive_path)
+                try:
+                    db.backup(archive_db)
+                finally:
+                    archive_db.close()
                 next_period = progression.execute(db, expected_parent=corrective.PAIR,
                                                    period=8, cutoff="2026-12-14")
                 self.assertTrue(next_period["created"])
@@ -160,6 +168,41 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertFalse(progression.execute(db, expected_parent=corrective.PAIR,
                     period=8, cutoff="2026-12-14")["created"])
                 self.assertEqual(restore.rows(db), retained_rows)
+                # The native history must reproduce the independently retained original
+                # execution receipt exactly, not merely its terminal pair identity.
+                from government import operating_world_eighth_archive as eighth
+                prior_rows = [(kind, json.loads(raw)) for kind, _, raw in final_rows]
+                added_rows = [(kind, json.loads(raw)) for kind, _, raw in retained_rows[len(final_rows):]]
+                receipt = eighth.authenticate_records(prior_rows, added_rows)
+                self.assertEqual(receipt["pairId"], next_period["record"]["id"])
+                self.assertEqual(receipt["privateRecordCount"], 23)
+                self.assertEqual(receipt["actualLedgerPostings"], [])
+                with self.assertRaises(ValueError):
+                    eighth.authenticate_records(prior_rows[:-1], added_rows)
+                # Only the expensive reconstruction is substituted here; the
+                # exact rows came from the native execution above and the
+                # original artifact byte identity has just been checked.
+                from unittest.mock import patch
+                with patch.object(eighth, "canonical_records",
+                                  return_value=(prior_rows + added_rows, receipt)):
+                    archive_db = state.connect(archive_path)
+                    try:
+                        self.assertEqual(restore.rows(archive_db), final_rows)
+                        admitted = eighth.restore(archive_db)
+                        self.assertEqual(admitted["addedRecordCount"], 3)
+                        self.assertEqual(admitted["historicalPeriodsPerMode"], 8)
+                        self.assertEqual(restore.rows(archive_db), retained_rows)
+                    finally:
+                        archive_db.close()
+                    archive_db = state.connect(archive_path)
+                    try:
+                        before_restore = state.check_history(archive_db)
+                        self.assertEqual(eighth.restore(archive_db)["addedRecordCount"], 0)
+                        self.assertEqual(state.check_history(archive_db), before_restore)
+                        self.assertEqual(restore.rows(archive_db), retained_rows)
+                    finally:
+                        archive_db.close()
+                print("CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED", eighth.RESULT, flush=True)
                 print("CORRECTIVE_CARRYFORWARD_TEST_PASSED", next_period["record"]["id"], flush=True)
             finally:
                 db.close()
