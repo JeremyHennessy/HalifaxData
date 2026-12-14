@@ -1,0 +1,46 @@
+{
+  "schema": "private-clinical-original-readback-public-metadata-v1",
+  "parent_db_sha256": "c59ae7f2b7abdd362809aeaf552cfa010cebd3576b7ca06e7e3f79b604b941de",
+  "archive_sha256": "80acf43a5a50a91ca8a07c325a818b483e90fd47037acfe8e984553a850c75ae",
+  "script_sha256": "cde129616b2bcab928eaec9d5d612ae1ad162e36b96adaf6a00e84e0e3ace646",
+  "result_sha256": "8242f755226896c6bc916e52a14f3a907807674b322053a3eedf67d0857ce2a0",
+  "package_sha256": "49d1804196566e9cc9bb617b9b026f71c2258c17c06ed3204358eee2c3b69f88",
+  "sources": 5,
+  "annual_cells": 122,
+  "zone_rows": 11,
+  "announcement_rows": 1,
+  "arithmetic_checks": 8,
+  "zone_reconciliations": 2,
+  "repeat_outputs_identical": true,
+  "parent_unchanged": true,
+  "new_publisher_requests": 0,
+  "publication_authorized": false,
+  "holds_cleared": 0,
+  "production": {
+    "commit": "d003069a77e0b3c98e840a1490bc0e48f4c33b89",
+    "rollback": "085c3f98836bd89d0d7eb6d456bd8dc8173db21a",
+    "run": 49248049991,
+    "successful_jobs": 4,
+    "public_artifact": 16735283810,
+    "live_artifact": 16736103918,
+    "public_sha256": "046645ae2ed8e91e87565e6c0538242f484d8263529be97797722a99251a205b",
+    "live_sha256": "5ec9f916a372be508fde96e0a929c7b9aa85cec77a91e3aae2a3837cb548e1b3",
+    "asset_matches": 555,
+    "json_parsed": 114,
+    "hosted_assertions": 313,
+    "errors": 0,
+    "widths": [
+      360,
+      768,
+      1440
+    ],
+    "direct_access": "DNS failure",
+    "hosted_accepted": true
+  },
+  "journal": {
+    "sequence": 78,
+    "head": "aa8bc86b4b268959fbc199747626dca87a66f8c2",
+    "canonical_adoption": false
+  },
+  "scope": "Retained historical evidence readback; no actual or canonical simulated decision, new source admission, fresh Site update, independent external assessment or scientific validation."
+}
