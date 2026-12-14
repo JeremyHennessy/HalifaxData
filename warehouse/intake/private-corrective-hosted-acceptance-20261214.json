@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "release-and-native-corrective-acceptance-v1",
+  "classification": "verified_hosted_release_and_isolated_native_execution_not_canonical_adoption",
+  "sourceCommit": "db72436dd45533988eb866145d681d25634308a1",
+  "rollbackCommit": "ed41368e26ba22c882eb54a2a36cedcee0e1beea",
+  "mandateBlob": "4348c15ea01fc797e0e42810862e5b6746067f46",
+  "workflowRunId": 49201173339,
+  "workflowJobs": [
+    151358855521,
+    151371134761,
+    151375127714,
+    151375565447
+  ],
+  "tests": {
+    "javascript": 350,
+    "pythonDiscovery": 529,
+    "pythonOther": [
+      28,
+      157
+    ]
+  },
+  "publicArchive": {
+    "artifactId": 16715210509,
+    "sha256": "3faf27979ae48327dad2235a0820aae3da3f26fe0c2b74f08a9f6ccff941449b",
+    "manifestSourceCommit": "db72436dd45533988eb866145d681d25634308a1",
+    "matchedFiles": 555,
+    "jsonParsed": 114
+  },
+  "hostedBrowserArchive": {
+    "artifactId": 16714946518,
+    "sha256": "58c02d77f43a7a08ed3fb6c0b1dd887bfc6597915dd4311bbd1e0f0449bb1b56",
+    "finishedAt": "2026-12-14T03:36:51.780Z",
+    "assertions": 307,
+    "errors": 0,
+    "expectedCommit": "db72436dd45533988eb866145d681d25634308a1",
+    "reviewedScreenshotWidths": [
+      360,
+      768,
+      1440
+    ],
+    "reviewedScreenshotSection": "experimental treasury",
+    "directHostedRequest": "DNS EAI_AGAIN; hosted CI browser evidence downloaded and checked; independent direct current HTTP unavailable",
+    "visualFinding": "360 screenshot shows only part of wide monetary tables; horizontal scroll interaction not independently tested in this session"
+  },
+  "corrective": {
+    "sourceBlob": "4fb50b6b901e051902bded6ad1408bcd0f6e00ab",
+    "nativeTestRecordId": "975ee268bbc26ec86025b174d79e353c03f06c961c32d385653ee339ca1290ae",
+    "testMarkerAt": "2026-12-14T03:02:06.5001383Z",
+    "nativeTestPassed": true,
+    "canonicalAdoption": false,
+    "privateRecordPublished": false,
+    "actualDecisionAdopted": false,
+    "newCanonicalPeriods": 0
+  },
+  "government": {
+    "run": 49201173347,
+    "artifactId": 16711833934,
+    "archiveSha256": "7c948cc13ae2945202951cab92ba5cd94147c589caa680d65da9cfef56cd0cca",
+    "reviewId": "b98faedbabfe9e2fb72fac2456b8dec2c3b29351364fd267515c5bf4d3f972e4",
+    "parentPeriod": 7,
+    "modelFacingComponents": 684,
+    "canonicalJournal": "b3dc72fda7e4c1da5f64a5bec3c4d33b60ea448b",
+    "sequence": 77,
+    "receiptId": "031d1411635894fcec7218979ab97e41dea8ab9f8e736f5f009b91519ce7b5f1",
+    "retainedEvidenceComponents": 799,
+    "agendaComponents": 17,
+    "sourceHeadsMatched": 7,
+    "legacyRestrictions": 19,
+    "laterRestrictions": 41,
+    "sourceRequests": 0,
+    "observationsAdmitted": 0
+  },
+  "warehouse": {
+    "priorCommit": "5ee7af369b8321a6ad60e5cb1a8ab4369dc2e6c7",
+    "tables": 239,
+    "sha256": "a4d057e9c7f75a0a90fb535f3590f55b84a27afdd1e40f0e223cc42dcb4e0075",
+    "archiveMembersVerified": 5,
+    "quickCheck": "ok",
+    "foreignKeyErrors": 0,
+    "changed": false
+  },
+  "limitations": [
+    "No new publisher source acquisitions or holds cleared; full private acquisition history remains unresolved.",
+    "No new canonical period, actual authority, empirical efficacy or independent scientific assessment.",
+    "Private native test is not canonical registry adoption; no public corrective result projection.",
+    "Separate native Site not changed or independently verified this cycle."
+  ],
+  "next": "Qualify a bounded derived corrective result and native readback without disclosing private state/tapes, then define explicit canonical adoption and downstream reassessment contract. Continue independently eligible authoritative provincial fiscal/service evidence."
+}
