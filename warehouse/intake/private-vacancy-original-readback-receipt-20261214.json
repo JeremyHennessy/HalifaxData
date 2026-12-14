@@ -1,0 +1,81 @@
+{
+  "schema": "private-retained-vacancy-original-readback-public-metadata-v1",
+  "original_artifact": 16623274327,
+  "original_workflow": 48991945549,
+  "original_artifact_sha256": "d982dd6f22dcb41fd826b9fa933ec8b8ab7c2995933f6588b3ad54ed79068f01",
+  "database_sha256": "c59ae7f2b7abdd362809aeaf552cfa010cebd3576b7ca06e7e3f79b604b941de",
+  "catalogue_sha256": "4f46e8bc932cdb6517eee50391e1f5c476d30564a5bacbc18bdb776daa965bec",
+  "audit_receipt_sha256": "462b2bc93a0691d2c7a403c3b3895709834133f287af8f20825590275c17bf2a",
+  "audit_script_sha256": "4d38bf8132e819c1c9e8325735046c330afab55e9428d0b180edd8ed2ee37072",
+  "products": [
+    {
+      "id": "14100371",
+      "source_rows": 5544,
+      "ns_cells": 396,
+      "unavailable": 0
+    },
+    {
+      "id": "14100398",
+      "source_rows": 10956,
+      "ns_cells": 792,
+      "unavailable": 8
+    },
+    {
+      "id": "14100432",
+      "source_rows": 5544,
+      "ns_cells": 396,
+      "unavailable": 0
+    },
+    {
+      "id": "14100442",
+      "source_rows": 285824,
+      "ns_cells": 20416,
+      "unavailable": 8528
+    },
+    {
+      "id": "14100444",
+      "source_rows": 6018496,
+      "ns_cells": 435072,
+      "unavailable": 372223
+    }
+  ],
+  "total_source_rows": 6326364,
+  "matched_ns_cells": 457072,
+  "unavailable": 380759,
+  "health_source_cells": 880,
+  "health_comparisons_recomputed": 760,
+  "comparison_status": {
+    "caution": 11,
+    "descriptive": 544,
+    "unavailable": 205
+  },
+  "database_unchanged": true,
+  "new_publisher_requests": 0,
+  "publication_authorized": false,
+  "execution": "One complete exact original-byte and row-locator readback; independent second replay reached all five source scans but did not finish post-scan checks before execution timeout. No claim of second full pass.",
+  "production": {
+    "accepted_commit": "085c3f98836bd89d0d7eb6d456bd8dc8173db21a",
+    "rollback": "db72436dd45533988eb866145d681d25634308a1",
+    "run": 49222038011,
+    "live_artifact_sha256": "835e3785c351835317ece2aed57b56d6c66028c4a8ae0db34e3435167a0954b6",
+    "public_artifact_sha256": "c311b2ab1e13799ffaea55270d94da2612aed74fc6a935610b1644b83e20d471",
+    "manifest_asset_matches": 555
+  },
+  "candidate": {
+    "pr": 251,
+    "commit": "d003069a77e0b3c98e840a1490bc0e48f4c33b89",
+    "run": 49239217535,
+    "fixture_widths": [
+      320,
+      360,
+      390,
+      768,
+      1440
+    ],
+    "fixture_cells_per_width": 32,
+    "full_application_qualification": false,
+    "local_navigation": "blocked by administrator browser policy",
+    "production_promoted": false
+  },
+  "scope": "Private retained original source authentication; no new publisher files, source hold clearance, actual outcomes, scientific validation or publication rights. Mobile fixture synthetic layout only; no canonical adoption."
+}
