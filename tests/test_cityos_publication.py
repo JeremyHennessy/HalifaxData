@@ -21,7 +21,7 @@ class WorkbenchPublication(unittest.TestCase):
         # The recovered allocation hold was registered December 5 UTC;
         # earlier government receipts and the December 4 archive remain immutable.
         # Include the December 8 contract linkage at its own known-at date, not an assumed meeting outcome.
-        self.assertIn(b'id="cutoff" value="2026-12-11"',assets["cityos/index.html"])
+        self.assertIn(b'id="cutoff" value="2026-12-14"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-06"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-07"',assets["cityos/index.html"])
         self.assertNotIn(b'id="cutoff" value="2026-12-04"',assets["cityos/index.html"])
@@ -149,6 +149,17 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertFalse(world["alternatives"][2]["adverseCapacityVerified"])
             self.assertEqual(world["settlement"]["newAllocationCents"], 0)
             self.assertEqual(next(r for r in world["programs"] if r["program"]=="planning")["reassessed"], 0)
+        corrective=c["correctiveRecovery"]
+        self.assertEqual(corrective["projectionId"], "0cdd8ab68559e8e108cc1bc0512240d748e1aa226abf8f9b9549052921bd2fe6")
+        self.assertFalse(corrective["canonicalAdoption"])
+        self.assertFalse(corrective["rawReceiptPublished"])
+        self.assertIsNone(corrective["actualOutcomes"])
+        for mode in ("realistic","integrated"):
+            w=corrective["worlds"][mode]
+            self.assertEqual(w["selectedAttempts"],2)
+            self.assertEqual([r["allocationCents"] for r in w["cases"]],[0,2000000,4000000,4000000,2000000])
+            self.assertEqual([r["completed"] for r in w["cases"]],[0,1,1,0,0])
+            self.assertEqual(w["cases"][-1]["additionalReassessmentAllocationCents"],0)
         margin=c["transitMargin"]
         self.assertEqual(margin["resultId"],"14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b")
         self.assertEqual(margin["priorFeedbackRecordId"],feedback["feedbackRecordId"])

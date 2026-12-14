@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null,coordinatedRecovery=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null,coordinatedRecovery=null,correctiveRecovery=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery};
  })());
  return commandHistories.get(ctx);
 }
@@ -1758,13 +1758,26 @@ function coordinatedRecoveryNodes(p,mode){
   detail,note('Fixed synthetic timing and dependency assumptions; different service units are not summed. Actual funding, service outcomes, equity, and empirical efficacy are unknown. The individual test passed; its enclosing application run was cancelled before full qualification. No canonical government adoption or real action.'),source);
  return out;
 }
+function correctiveRecoveryNodes(p,mode){
+ const w=p.worlds[mode],r=w.cases.find(c=>c.case===w.realizedCase);
+ const labels={no_action:'No intervention',first_success:'First attempt succeeds',second_success:'Second attempt succeeds',both_fail:'Both attempts fail',delayed_success:'Delayed first success'};
+ const out=el('div');out.id='corrective-recovery';
+ const source=el('a','Inspect the qualified native corrective test');source.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/49201173339/job/151358855521';
+ const detail=el('details');detail.append(el('summary','Compare modeled alternatives and reassessment'),
+  table(['Synthetic case','Allocation','Completed at deadline','Pending at deadline','Completed after reassessment','Planning reserve left'],w.cases.map(c=>[labels[c.case],money(c.allocationCents),c.completed,c.pending,c.completedAfterReassessment===null?'Not required':c.completedAfterReassessment,money(c.reserveAfterCents)])));
+ out.append(el('h4','Corrective housing-support decision'),tag('Executed synthetic test · not canonical adoption','simulation'),
+  el('p','After the blocked dependency settled, the selected two-attempt test allocated '+money(r.allocationCents)+' from the existing '+money(w.reserveBeforeCents)+' planning reserve. It produced '+r.completed+' modeled housing-support completion and left '+money(r.reserveAfterCents)+' reserved. No new funding or actual expenditure.'),
+  el('p','Both attempts can fail with the same allocation and zero completions. Delayed success settles without another allocation.'),detail,
+  note('Fixed synthetic response tapes; no empirical probability or efficacy, actual housing construction, new canonical period, or equity finding. The two jurisdictions have matching relevant inputs, not independent evidence of robustness.'),source);
+ return out;
+}
 function recoveryHistoryNodes(ctx){
  const out=el('div');out.id='service-recovery';
  if(ctx.cutoff<'2026-12-10')return out;
- commandHistory(ctx).then(({serviceRecovery:p,coordinatedRecovery})=>{
+ commandHistory(ctx).then(({serviceRecovery:p,coordinatedRecovery,correctiveRecovery})=>{
   if(!active(ctx)||!p)return;
   const pick=select('service-recovery-world',[['realistic','Realistic AI'],['integrated','Integrated AI']]),detail=el('div');
-  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value),...(coordinatedRecovery?[coordinatedRecoveryNodes(coordinatedRecovery,pick.value)]:[]));
+  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value),...(coordinatedRecovery?[coordinatedRecoveryNodes(coordinatedRecovery,pick.value)]:[]),...(correctiveRecovery?[correctiveRecoveryNodes(correctiveRecovery,pick.value)]:[]));
   pick.addEventListener('change',render);
   out.append(el('h3','Departmental recovery decision'),field('Experimental jurisdiction',pick),detail);render();
  }).catch(()=>{if(active(ctx))out.replaceChildren(note('Authenticated departmental recovery unavailable.'));});
