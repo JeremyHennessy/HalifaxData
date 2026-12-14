@@ -1,0 +1,45 @@
+{
+  "schema": "private-nshealth-envelope-frontier-public-metadata-v1",
+  "parent_db_sha256": "c59ae7f2b7abdd362809aeaf552cfa010cebd3576b7ca06e7e3f79b604b941de",
+  "source_pdf_sha256_as_retained": "7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d",
+  "script_sha256": "561db7b4ec267d4930797f472ff0daedaa0053eaca914d3c2dd92b670bdb8841",
+  "result_sha256": "0e6461d1c8d5bc4d6443e719452c6c6f7bae60af0d549317b46a96059d8255cc",
+  "retained_cells": 46,
+  "component_total_checks": 2,
+  "scenario_boundaries": 9,
+  "invalid_inputs_rejected": 6,
+  "reproducible_executions": 2,
+  "parent_unchanged": true,
+  "original_reopened": false,
+  "new_publisher_requests": 0,
+  "publication_authorized": false,
+  "candidate": {
+    "pr": 251,
+    "head": "d003069a77e0b3c98e840a1490bc0e48f4c33b89",
+    "tested_merge": "f63f6b63f66aeff0b5dbcd4bdae06db2f06682cf",
+    "tree_file_differences": 0,
+    "run": 49239217535,
+    "tests": 1064,
+    "routes": 159,
+    "browser_assertions": 411,
+    "errors": 0,
+    "asset_matches": 555,
+    "json_parsed": 114,
+    "public_zip_sha256": "ef7a86fafd7a078283d8835f235805948e220946df54d82447382bec778949ce",
+    "browser_zip_sha256": "0326a2d1c5138d2e871ad30a413ac7ff07788aa9436fc334551333ca55ee74d6",
+    "inspected_widths": [
+      360,
+      768,
+      1440
+    ],
+    "promoted": true
+  },
+  "production": {
+    "run": 49248049991,
+    "status": "in_progress",
+    "accepted_rollback": "085c3f98836bd89d0d7eb6d456bd8dc8173db21a",
+    "hosted_verified": false,
+    "direct_access": "DNS resolution failure"
+  },
+  "scope": "Private conditional model, no actual policy, forecast, appropriation, outcome, savings, scientific validation, new acquisition or publication clearance."
+}
