@@ -207,7 +207,7 @@ CORRECTIVE_EIGHTH_PAIR = "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402
 CORRECTIVE_EIGHTH_BRANCH = "government/period-eight-receipt-20261214"
 
 
-def execute_corrective_eighth(root=state.ROOT):
+def execute_corrective_eighth(root=state.ROOT, *, _retain_private_records=False):
     """One explicit receipt from the exact retained seven-period prefix.
 
     Recovery and corrective records are reconstructed in private temporary
@@ -281,8 +281,11 @@ def execute_corrective_eighth(root=state.ROOT):
             db.close()
     need(reconstruct(prior, body, root=root) == additions,
          "Corrective successor semantic replay mismatch")
-    return {"result": body, "resultId": state.identity(body), "startedAt": started,
-            "finishedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+    report = {"result": body, "resultId": state.identity(body), "startedAt": started,
+              "finishedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+    # Only a private in-process archive consumer requests the reconstructed rows.
+    # The registered CLI always returns the original bounded receipt shape.
+    return (report, prior, additions) if _retain_private_records else report
 
 
 def main():

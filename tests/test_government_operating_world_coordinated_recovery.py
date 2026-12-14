@@ -160,6 +160,18 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                 self.assertFalse(progression.execute(db, expected_parent=corrective.PAIR,
                     period=8, cutoff="2026-12-14")["created"])
                 self.assertEqual(restore.rows(db), retained_rows)
+                # The native history must reproduce the independently retained original
+                # execution receipt exactly, not merely its terminal pair identity.
+                from government import operating_world_eighth_archive as eighth
+                prior_rows = [(kind, json.loads(raw)) for kind, _, raw in final_rows]
+                added_rows = [(kind, json.loads(raw)) for kind, _, raw in retained_rows[len(final_rows):]]
+                receipt = eighth.authenticate_records(prior_rows, added_rows)
+                self.assertEqual(receipt["pairId"], next_period["record"]["id"])
+                self.assertEqual(receipt["privateRecordCount"], 23)
+                self.assertEqual(receipt["actualLedgerPostings"], [])
+                with self.assertRaises(ValueError):
+                    eighth.authenticate_records(prior_rows[:-1], added_rows)
+                print("CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED", eighth.RESULT, flush=True)
                 print("CORRECTIVE_CARRYFORWARD_TEST_PASSED", next_period["record"]["id"], flush=True)
             finally:
                 db.close()
