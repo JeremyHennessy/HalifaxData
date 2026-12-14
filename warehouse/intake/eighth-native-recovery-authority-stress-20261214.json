@@ -1,0 +1,81 @@
+{
+  "schema": "private-eighth-native-recovery-and-authority-stress-checkpoint-v1",
+  "date": "2026-12-14",
+  "production": {
+    "accepted": "f8853ce6db610509704f67bdd05ee6f58cb704eb",
+    "rollback": "a8fb6c3785bc77e9c246cfd1b06061b0a66b1ad0",
+    "run": 49376717754,
+    "jobsSuccessful": 4,
+    "siteArtifact": 16807370068,
+    "siteSha256": "37e5ba1d54c73c9a6e79eb7d6206c8e6b6c8e6c89989c7671bb47452818464b8",
+    "hostedArtifact": 16805657185,
+    "hostedSha256": "620760b4bc84010ef3930a89ea21efcf26802e0cc17df01df2fb17861ef93448",
+    "manifestAssetsMatched": 555,
+    "jsonParsed": 114,
+    "hostedAssertions": 313,
+    "reportedErrors": 0,
+    "hostedReportFinished": "2026-12-14T20:31:07.538Z",
+    "screenshotsReviewed": [
+      360,
+      768,
+      1440
+    ],
+    "publicPeriods": 7,
+    "directHostedDnsFailed": true
+  },
+  "candidate": {
+    "pr": 255,
+    "branch": "government/eighth-recovery-native-20261214",
+    "head": "fcb86fb9f49c41ccf541ba8a083f0324d6cb2e12",
+    "reportedMerge": "ecf800d7f5daf103f85f299743bc63140a1cf0f1",
+    "applicationRun": 49388737833,
+    "governmentRun": 49388737874,
+    "status": "in_progress_at_readback",
+    "changedFiles": [
+      "government/operating_world_eighth_archive.py",
+      "tests/test_government_operating_world_coordinated_recovery.py"
+    ],
+    "unmockedNativeRecoveryPassed": false,
+    "canonicalAdmissionEstablished": false,
+    "privatePersistentDeploymentEstablished": false,
+    "workflowChanges": false
+  },
+  "journal": {
+    "ref": "operations/evidence-checkpoints-v1",
+    "head": "527c9df3afcd352c2c21173643c751bf1c0a4d9d",
+    "sequence": 81,
+    "receiptId": "80aeec42e6768ac597061130aef94e9f80d562cb07ec46fd04dd109ef6d0046e",
+    "evidenceComponents": 799,
+    "agendaComponents": 17,
+    "legacyRestrictions": 19,
+    "laterRestrictions": 41,
+    "sourceRequestsReported": 0,
+    "observationsAdmittedReported": 0,
+    "sourceHeadsIndependentlyRechecked": false
+  },
+  "privateResearch": {
+    "classification": "conditional_assumption_stress_not_forecast",
+    "sourceReceiptCommit": "9f4c7fbcccd109237d611b712dab854cf4d2b3ad",
+    "retainedPackageSha256": "423bcfe63336a22277a4c57a261246b80577fab5b448fe2328de892e8ab6a5f6",
+    "retainedResultSha256": "702153473b2db65c0b1f1d815f6a8f62f99456bce87c202466764168fb98c9d3",
+    "scriptSha256": "a198828fa6707772802e60d08b5277649ac5f8d27e5f5cdd120d30a27d0c33ce",
+    "resultSha256": "dfc2f488d4c0e9ee7c610914470a3344695ad98730e7d3361910eca7704b6a5e",
+    "packageSha256": "2e8cddf3269f0b9cd50d7c3e5d0a4dff873b5c6393f85b2eab0904d5b6b98d28",
+    "scenarioCount": 9,
+    "horizonYears": 3,
+    "exactReconciliationChecks": 162,
+    "invalidInputsRejected": 6,
+    "identicalExecutions": 2,
+    "privateLibraryUpload": "failed_access_denied",
+    "privateDatabaseOpened": false,
+    "newPublisherRequests": 0,
+    "newOriginalFiles": 0,
+    "publicationAuthorized": false
+  },
+  "limitations": [
+    "Candidate adds one native reconstruction to full test, runtime and qualification not yet verified; duplicate test still substitutes exact authenticated native records. CLI uses cooperative POSIX lock, not exclusion of other noncooperating writers.",
+    "No direct live browser access; accepted workflow artifact and exact screenshots verified. No new application UI or public canonical admission.",
+    "Research uses retained verified historical estimate schedule, not audited expense, current forecast, appropriation, full provincial scope, debt or service outcomes. Scenario assumptions chosen by custodian; no publication of private results.",
+    "No new sources, hold clearance, private warehouse or Site change. Library upload denied; private package returned in run output, no persistent Library copy verified."
+  ]
+}
