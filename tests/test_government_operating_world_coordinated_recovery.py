@@ -202,6 +202,25 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                         self.assertEqual(eighth.restore(archive_db)["addedRecordCount"], 0)
                         self.assertEqual(state.check_history(archive_db), before_restore)
                         self.assertEqual(restore.rows(archive_db), retained_rows)
+                        # Read back only allowlisted period-eight fields from the
+                        # reopened real archive, without another history reconstruction.
+                        from government import operating_world_eighth_projection as projection
+                        self.assertIsNone(projection.from_archive(archive_db, as_of="2026-12-13"))
+                        public_candidate = projection.from_archive(archive_db, as_of="2026-12-14")
+                        self.assertEqual(public_candidate, projection.from_archive(
+                            archive_db, as_of="2026-12-15"))
+                        self.assertEqual(public_candidate["sourceResultId"], eighth.RESULT)
+                        self.assertFalse(public_candidate["publicAdmissionEstablished"])
+                        self.assertFalse(public_candidate["persistentHostedStorageEstablished"])
+                        self.assertEqual(public_candidate["actualLedgerPostings"], [])
+                        for mode in corrective.MODES:
+                            self.assertEqual(public_candidate["worlds"][mode]["budget"],
+                                             receipt["worlds"][mode]["budget"])
+                            self.assertEqual(public_candidate["worlds"][mode]["programs"],
+                                             receipt["worlds"][mode]["programs"])
+                            self.assertEqual(public_candidate["worlds"][mode]["housing"],
+                                             {"priorClosing": 3, "opening": 13, "closing": 4})
+                        self.assertEqual(state.check_history(archive_db), before_restore)
                     finally:
                         archive_db.close()
                 print("CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED", eighth.RESULT, flush=True)
