@@ -200,9 +200,95 @@ def execute_registered(root=state.ROOT):
             "finishedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
 
 
+
+# Separate registered successor: do not replace the retained seventh-period
+# request or pretend the corrective test prefix is already canonical.
+CORRECTIVE_EIGHTH_PAIR = "cfbe5a2dc174e241aa45c64e0c799b1cb80544a626d5a2ee169402f443405a39"
+CORRECTIVE_EIGHTH_BRANCH = "government/period-eight-receipt-20261214"
+
+
+def execute_corrective_eighth(root=state.ROOT):
+    """One explicit receipt from the exact retained seven-period prefix.
+
+    Recovery and corrective records are reconstructed in private temporary
+    state, not admitted to public history. The previously qualified native
+    test pair identity is pinned and must reproduce. No publisher requests.
+    """
+    from government import operating_world_progression_public as seven
+    from government import operating_world_service_recovery as service
+    from government import operating_world_coordinated_recovery as coordinated
+    from government import operating_world_corrective_recovery as corrective
+    from government import operating_world_corrective_public as correction_public
+
+    request = validate_request({
+        "schemaVersion": REQUEST_VERSION,
+        "classification": "explicit_bounded_synthetic_continuation",
+        "expectedParent": seven.PAIR,
+        "period": 8,
+        "cutoff": "2026-12-14",
+    })
+    started = dt.datetime.now(dt.timezone.utc).isoformat()
+    canonical, _, _ = seven.canonical_records(root)
+    need(len(canonical) == 16 and canonical[-1][1]["id"] == seven.PAIR,
+         "Exact retained seventh-period history required")
+    with tempfile.TemporaryDirectory(prefix="halifaxdata-corrective-eighth-") as tmp:
+        path = Path(tmp) / "state.sqlite"
+        db = state.connect(path, root=root)
+        try:
+            recovery.restore(db, root=root, include_progression=True)
+            need(read_rows(db) == canonical, "Retained history differs")
+            service.execute(db, root=root)
+            coordinated.execute(db, root=root)
+            correction = corrective.execute(db, root=root)["record"]
+            need(correction["id"] == correction_public.RECORD,
+                 "Previously qualified correction identity differs")
+            prior = read_rows(db)
+            before = state.check_history(db, root=root)
+            need(len(prior) == 20 and prior[:16] == canonical and
+                 prior[-1] == ("proposal", correction), "Corrective prefix differs")
+        finally:
+            db.close()
+        db = state.connect(path, root=root)
+        try:
+            need(state.check_history(db, root=root) == before and
+                 read_rows(db) == prior, "Corrective prefix reopen mismatch")
+            result = progression.execute(db, expected_parent=request["expectedParent"],
+                                         period=8, cutoff=request["cutoff"], root=root)
+            obj = result["record"]
+            after = state.check_history(db, root=root)
+            rows = read_rows(db)
+            parent = obj["proposal"]["assumptions"]["parent"]
+            need(result["created"] and obj["id"] == CORRECTIVE_EIGHTH_PAIR
+                 and parent["correctiveCarryforward"]["recordId"] == correction_public.RECORD
+                 and rows[:len(prior)] == prior
+                 and after["records"][:len(prior)] == before["records"]
+                 and rows[-1] == ("proposal", obj)
+                 and result["history"] == after, "Corrective successor identity or append mismatch")
+            additions = rows[len(prior):]
+            body = result_body(request, prior, additions, obj)
+        finally:
+            db.close()
+        db = state.connect(path, root=root)
+        try:
+            need(state.check_history(db, root=root) == after and
+                 read_rows(db) == rows, "Corrective successor reopen mismatch")
+            duplicate = progression.execute(db, expected_parent=request["expectedParent"],
+                                            period=8, cutoff=request["cutoff"], root=root)
+            need(not duplicate["created"] and duplicate["record"] == obj
+                 and duplicate["history"] == after and read_rows(db) == rows,
+                 "Corrective duplicate changed history")
+        finally:
+            db.close()
+    need(reconstruct(prior, body, root=root) == additions,
+         "Corrective successor semantic replay mismatch")
+    return {"result": body, "resultId": state.identity(body), "startedAt": started,
+            "finishedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--corrective-eighth", action="store_true")
     args = parser.parse_args()
     root = state.ROOT
     output = Path(args.output).resolve()
@@ -215,7 +301,12 @@ def main():
          and os.environ.get("GITHUB_SHA") == commit and re.fullmatch(r"[1-9][0-9]{0,19}", run)
          and world.git(root, "status", "--porcelain", "--untracked-files=normal") == b"",
          "Exact isolated own-repository candidate workflow required")
-    report = execute_registered(root)
+    if args.corrective_eighth:
+        need(os.environ.get("GITHUB_HEAD_REF") == CORRECTIVE_EIGHTH_BRANCH,
+             "Exact corrective eighth-period candidate branch required")
+        report = execute_corrective_eighth(root)
+    else:
+        report = execute_registered(root)
     report.update(sourceCommit=commit, workflowRunId=run, event="pull_request")
     raw = world.encode(report)
     need(0 < len(raw) <= MAX_BYTES, "Bounded receipt size exceeded")
