@@ -1,0 +1,30 @@
+{
+  "classification": "private_research_only_conditional_not_forecast",
+  "package": "ns-composed-fiscal-scenarios-20261215.zip",
+  "packageSha256": "9c05da901f9b85b4d4191a2fd558df00a33b48b0338e6cea6c432c17b7658427",
+  "inputsSha256": {
+    "ns-joint-fiscal-stress-20261214.zip": "978304fd4564073eaa4688b33c62df5feda99ac91f268ef5b189a5d86b956a38",
+    "ns-multiyear-fiscal-plan-bridge-20261215.zip": "5bea33aa11010f490246bd5b12ab6748adef14255ff58a78007f9a0ca583dc39",
+    "ns-department-vintage-20261215.zip": "52602f2643bfc6191795ad17b77e5bb1408a822afee5afdad8e72404afebc4b0"
+  },
+  "sourcePdfSha256": "70062dc21b08f9d30e7c4d474a0c3a21c925be197b7731c6ed8a3ffb43f23747",
+  "sourceChecks": 10,
+  "scenarioPaths": 324,
+  "annualRows": 1296,
+  "sqliteSha256": "52d1423e9b76bc63ecb88386fc78c73384d4d6f2cbca983e594c446fae23a37a",
+  "csvSha256": "0346b503ef56b774ccc1f295f2c57a4e2a9440364760401e848edf54e954f9bc",
+  "reconciliationCsvSha256": "656965e2597873d71550b69c7060f83952d166a09453a94c6def227acc44e17b",
+  "independentSqlRows": 1296,
+  "errors": 0,
+  "mutationsRejected": 5,
+  "twoBuildsByteIdentical": true,
+  "newSourceRequests": 0,
+  "canonicalMerge": false,
+  "siteDeployed": false,
+  "publicationAuthorized": false,
+  "limitations": [
+    "Existing research bytes only, original documents not newly reopened.",
+    "Initial one-year shock, not a recurring shock; prior future scenarios unchanged.",
+    "No actual forecast or actual authority; no behavioral or service outcomes."
+  ]
+}
