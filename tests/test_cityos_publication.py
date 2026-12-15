@@ -160,6 +160,16 @@ class WorkbenchPublication(unittest.TestCase):
             self.assertEqual([r["allocationCents"] for r in w["cases"]],[0,2000000,4000000,4000000,2000000])
             self.assertEqual([r["completed"] for r in w["cases"]],[0,1,1,0,0])
             self.assertEqual(w["cases"][-1]["additionalReassessmentAllocationCents"],0)
+        eight=c["eighthExecution"]
+        self.assertEqual(eight["projectionId"],"3a4af48bc16c6b101f78c06b4377af670a15dae997efd715b83da74b3ccf59f8")
+        self.assertEqual(eight["period"],8)
+        self.assertFalse(eight["canonicalAdoption"])
+        self.assertFalse(eight["rawReceiptPublished"])
+        self.assertIsNone(eight["actualOutcomes"])
+        for mode in ("realistic","integrated"):
+            self.assertEqual(eight["worlds"][mode]["budget"]["allocatedCents"],53650000)
+            self.assertEqual(eight["worlds"][mode]["housing"],{"priorClosing":3,"opening":13,"closing":4})
+            self.assertEqual(len(eight["worlds"][mode]["programs"]),10)
         margin=c["transitMargin"]
         self.assertEqual(margin["resultId"],"14676de2a8b80a50caab4b3fe3522462f0b018de4cd6bfe51f4c910f6e3ce78b")
         self.assertEqual(margin["priorFeedbackRecordId"],feedback["feedbackRecordId"])

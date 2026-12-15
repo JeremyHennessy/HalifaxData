@@ -76,10 +76,10 @@ function directory(ctx,domain){
 const commandHistories=new WeakMap();
 function commandHistory(ctx){
  if(!commandHistories.has(ctx))commandHistories.set(ctx,(async()=>{
-  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null,coordinatedRecovery=null,correctiveRecovery=null;
+  const world=await loadOperatingWorld(context(ctx));let matched=null,linked=null,paired=null,progression=null,transitAlternative=null,transitFeedback=null,transitMargin=null,serviceRecovery=null,coordinatedRecovery=null,correctiveRecovery=null,eighthExecution=null;
   if(ctx.cutoff>='2026-12-03')try{matched=await loadMatchedAuthority(context(ctx),world);linked=await loadLinkedGovernment(context(ctx),matched);}catch{if(!active(ctx))throw Error('Inactive government history');}
-  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
-  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery};
+  if(linked)try{({paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery,eighthExecution}=await loadGovernmentContinuation(context(ctx),linked));}catch{if(!active(ctx))throw Error('Inactive government history');}
+  return {world,matched,linked,paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery,eighthExecution};
  })());
  return commandHistories.get(ctx);
 }
@@ -879,6 +879,7 @@ function adaptiveSignalPanel(ctx,compact=false){
 async function departmentOperations(ctx,map,host,actualServices,initialDepartment=null){
  const [a,w]=await Promise.allSettled([loadOperatingAgenda(context(ctx)),nativeHistory(ctx)]);if(!active(ctx))return;
  const agenda=a.status==='fulfilled'?a.value:null,world=w.status==='fulfilled'?w.value:null;
+ const eighthExecution=ctx.cutoff>='2026-12-14'?(await commandHistory(ctx).catch(()=>({}))).eighthExecution:null;if(!active(ctx))return;
  const depts=Object.entries(map.departments),picker=select('department-operation',depts.map(([id,d])=>[id,d.name]));
  picker.value=depts.some(([id])=>id===initialDepartment)?initialDepartment:'planning';const periods=world?.periods??[],period=select('department-period',periods.length?periods.map(p=>[String(p.period),'Simulated period '+p.period+' · '+p.window.startInclusive]):[['','No qualified executed period']]);
  if(periods.length)period.value=String(periods.at(-1).period);else period.disabled=true;
@@ -997,6 +998,7 @@ async function departmentOperations(ctx,map,host,actualServices,initialDepartmen
    real.append(el('h3','Historical library service activity'));
    if(actualServices.libraries)real.append(...libraryEvidenceNodes(actualServices.libraries));else real.append(note('Historical library evidence unavailable at selected cutoff.'));
   }
+  if(eighthExecution&&eighthExecution.worlds.realistic.programs[id]){const r=eighthExecution.worlds.realistic.programs[id];sim.append(el('h3','Executed eighth-period continuation'),el('p',num(r.completed)+' '+r.unit+' · '+money(r.allocatedCents)+' modeled allocation.'),note('Separate authenticated execution summary; not canonical public admission or actual outcome.'),link('Inspect full eighth-period execution','government'));}
   if(p)sim.append(el('p','Frozen period: '+p.periodId,'mono'),link('Inspect full government decision and alternatives','policy?period='+p.period),disclose('Exact selected simulated period provenance',periodProof(world,p)));
   body.append(el('h3','Evidence-led work programme'));
   const tasks=agenda?.entries.filter(x=>x.department===id)??[];
@@ -1062,6 +1064,7 @@ async function experimentalTreasury(ctx,initialPeriod=null){
    detail.append(disclose('Frozen budget evidence',{proofs:historyProof(world),periodIds:selected.map(p=>p.periodId),evidenceCutoffs:selected.map(p=>p.cutoff),actualLedgerPostings:world.actualLedgerPostings,limits:world.limitations}),link('Inspect executed policy decisions',selected.length===1?'policy?period='+selected[0].period:'policy'),el('span',' · '),link('Inspect departmental outcomes','services'));
   };
   picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
+  if(ctx.cutoff>='2026-12-14'){const {eighthExecution}=await commandHistory(ctx);if(active(ctx)&&eighthExecution)host.append(eighthExecutionNodes(eighthExecution,'realistic'));}
  }catch{if(active(ctx))host.replaceChildren(el('h2','Executed experimental budgets'),note('Executed synthetic budgets unavailable at selected cutoff or archive verification failed. No actual amounts inferred.'));}
 }
 function transitReliabilityBenchmarkPanel(doc){
@@ -1782,13 +1785,23 @@ function correctiveRecoveryNodes(p,mode){
   note('Fixed synthetic response tapes; no empirical probability or efficacy, actual housing construction, new canonical period, or equity finding. The two jurisdictions have matching relevant inputs, not independent evidence of robustness.'),source);
  return out;
 }
+function eighthExecutionNodes(p,mode){
+ const w=p.worlds[mode],b=w.budget,h=w.housing, out=el('div');out.id='eighth-execution-summary';
+ const src=el('a','Inspect registered eighth-period execution');src.href='https://github.com/JeremyHennessy/HalifaxData/actions/runs/49326074730';
+ const detail=el('details');detail.append(el('summary','Inspect ten modeled programs'),treasuryTable(['Program outcome unit','Modeled completions','Allocated CAD'],Object.values(w.programs).map(r=>[r.unit,num(r.completed),money(r.allocatedCents)])));
+ out.append(el('h3','Executed eighth-period continuation'),tag('Authenticated synthetic execution · separate from canonical public history','simulation'),
+  el('p',p.window.startInclusive+' to '+p.window.endExclusive+' (simulated dates). '+money(b.allocatedCents)+' allocated within '+money(b.annualEnvelopeCents)+' assumed capacity. Housing: '+num(h.priorClosing)+' prior eligible cases, '+num(h.opening)+' opening, '+num(w.programs.planning.completed)+' modeled completions and '+num(h.closing)+' remaining.'),
+  treasuryTable(['Budget component','Modeled CAD'],[['Allocated',money(b.allocatedCents)],['Reserved but unallocated',money(b.unallocatedReservedCents)],['Unassigned',money(b.unassignedCents)],['Assumed envelope',money(b.annualEnvelopeCents)]]),
+  note('This is the independently authenticated bounded execution summary, not another policy, actual expenditure, completed homes or durable hosted private state. The earlier seven-period tables and separate corrective allocations remain unchanged; do not add the summary to their totals without reconciling corrections. Service units are not summed.'),detail,src);
+ return out;
+}
 function recoveryHistoryNodes(ctx){
  const out=el('div');out.id='service-recovery';
  if(ctx.cutoff<'2026-12-10')return out;
- commandHistory(ctx).then(({serviceRecovery:p,coordinatedRecovery,correctiveRecovery})=>{
+ commandHistory(ctx).then(({serviceRecovery:p,coordinatedRecovery,correctiveRecovery,eighthExecution})=>{
   if(!active(ctx)||!p)return;
   const pick=select('service-recovery-world',[['realistic','Realistic AI'],['integrated','Integrated AI']]),detail=el('div');
-  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value),...(coordinatedRecovery?[coordinatedRecoveryNodes(coordinatedRecovery,pick.value)]:[]),...(correctiveRecovery?[correctiveRecoveryNodes(correctiveRecovery,pick.value)]:[]));
+  const render=()=>detail.replaceChildren(...recoveryNodes(p,pick.value),...(coordinatedRecovery?[coordinatedRecoveryNodes(coordinatedRecovery,pick.value)]:[]),...(correctiveRecovery?[correctiveRecoveryNodes(correctiveRecovery,pick.value)]:[]),...(eighthExecution?[eighthExecutionNodes(eighthExecution,pick.value)]:[]));
   pick.addEventListener('change',render);
   out.append(el('h3','Departmental recovery decision'),field('Experimental jurisdiction',pick),detail);render();
  }).catch(()=>{if(active(ctx))out.replaceChildren(note('Authenticated departmental recovery unavailable.'));});

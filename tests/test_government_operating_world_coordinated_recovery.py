@@ -213,6 +213,11 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                         self.assertFalse(public_candidate["publicAdmissionEstablished"])
                         self.assertFalse(public_candidate["persistentHostedStorageEstablished"])
                         self.assertEqual(public_candidate["actualLedgerPostings"], [])
+                        from government import operating_world_eighth_public as eighth_public
+                        self.assertEqual(eighth_public.verify_archive_readback(public_candidate), eighth_public.PROJECTION)
+                        altered = dict(public_candidate, actualOutcomes={"invented": 1})
+                        with self.assertRaises(ValueError):
+                            eighth_public.verify_archive_readback(altered)
                         for mode in corrective.MODES:
                             self.assertEqual(public_candidate["worlds"][mode]["budget"],
                                              receipt["worlds"][mode]["budget"])

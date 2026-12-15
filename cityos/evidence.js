@@ -797,6 +797,16 @@ async function verifyCorrectiveRecovery(opts,coordinated,p){
  check(p.actualOutcomes===null&&["canonicalAdoption","actualDecisionAdopted","realWorldActionAllowed","collectionAuthorized","privateHistoryPublished","rawReceiptPublished","empiricalModelValidated","scheduledCycleExecutionEstablished","externalIndependentReviewClaimed"].every(k=>p[k]===false),'Corrective authority mismatch');
  return p;
 }
+async function verifyEighthExecution(opts,progression,correction,p){
+ if(opts.cutoff<'2026-12-14')return null;
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ check(p?.schemaVersion==='public-eighth-execution-summary-v1'&&p.period===8&&p.availableByDate==='2026-12-14'&&p.previousResultId===progression.resultId&&p.correctiveProjectionId===correction.projectionId&&p.projectionId==='3a4af48bc16c6b101f78c06b4377af670a15dae997efd715b83da74b3ccf59f8','Eighth summary scope mismatch');
+ const {projectionId,...body}=p;
+ check(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(body))))===projectionId,'Eighth summary checksum mismatch');
+ check(p.actualOutcomes===null&&p.actualLedgerPostings.length===0&&['canonicalAdoption','realWorldActionAllowed','collectionAuthorized','privateHistoryPublished','rawReceiptPublished','empiricalModelValidated','persistentHostedStorageEstablished'].every(k=>p[k]===false),'Eighth authority mismatch');
+ for(const w of Object.values(p.worlds)){const b=w.budget;check(b.allocatedCents+b.unallocatedReservedCents===b.reservedCents&&b.reservedCents+b.unassignedCents===b.annualEnvelopeCents&&Object.values(w.programs).reduce((n,r)=>n+r.allocatedCents,0)===b.allocatedCents&&w.housing.opening-w.programs.planning.completed===w.housing.closing,'Eighth budget or housing stock mismatch');}
+ return p;
+}
 export async function loadGovernmentContinuation(opts,linked){
  // Both retained receipts are produced from one exact server replay. The
  // previous six-period endpoint remains a fail-closed historical fallback.
@@ -818,7 +828,9 @@ export async function loadGovernmentContinuation(opts,linked){
  if(serviceRecovery)try{coordinatedRecovery=await verifyCoordinatedRecovery(opts,serviceRecovery,c.coordinatedRecovery);}catch(e){if(opts.signal?.aborted)throw e;}
  let correctiveRecovery=null;
  if(coordinatedRecovery)try{correctiveRecovery=await verifyCorrectiveRecovery(opts,coordinatedRecovery,c.correctiveRecovery);}catch(e){if(opts.signal?.aborted)throw e;}
- return {paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery};
+ let eighthExecution=null;
+ if(progression&&correctiveRecovery)try{eighthExecution=await verifyEighthExecution(opts,progression,correctiveRecovery,c.eighthExecution);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {paired,progression,transitAlternative,transitFeedback,transitMargin,serviceRecovery,coordinatedRecovery,correctiveRecovery,eighthExecution};
 }
 
 export async function loadUtilityRateContext(opts){
