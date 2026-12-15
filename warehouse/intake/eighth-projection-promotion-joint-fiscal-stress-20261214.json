@@ -1,0 +1,74 @@
+{
+  "classification": "research_only",
+  "main": "f4a750fd984c5512384581ada6b8bc85be1b4180",
+  "testedMerge": "e982f3b9cb5c57929099cf7d0f0bc63cc38c4d54",
+  "rollback": "ecf800d7f5daf103f85f299743bc63140a1cf0f1",
+  "candidateRuns": [
+    49412538121,
+    49412537851
+  ],
+  "productionRuns": [
+    49434422811,
+    49434422423
+  ],
+  "productionAccepted": false,
+  "priorProductionRun": 49400656555,
+  "priorHostedAssertions": 313,
+  "candidateAssertions": 411,
+  "candidateRoutes": 159,
+  "candidateReportedErrors": 0,
+  "assetHashesMatched": 555,
+  "identicalToPriorPublicAssets": true,
+  "jsonParsed": 114,
+  "archiveDigests": {
+    "candidateSite": "77da9da2857600908493935a7ad4c9554e472e75c93c80f5fc44e9c4771b3e83",
+    "candidateBrowser": "f21e4ca992e7f05ab8099fab720f838ad454b81262bc716012afb539d71b22e8",
+    "priorSite": "965a1838a2d0a0bdf667e3d698d80ffc5157e115e6ac4be2505b18b9e30b53fd",
+    "priorBrowser": "d44ccb7fbeadb3ddd6e68d98afd498530ab71e5de81cfd2ab61980e16897557e"
+  },
+  "journalAtPromotion": "f57b558bac8cded93fb84c4c2447cd1474bd546d",
+  "publicPeriods": 7,
+  "durablePrivateCustodyEstablished": false,
+  "directHostedAccess": false,
+  "sourceRequests": 0,
+  "holdsCleared": 0,
+  "warehouseChanged": false,
+  "siteChanged": false,
+  "model": {
+    "scriptPath": "warehouse/tools/joint_stress.py",
+    "scriptGitBlob": "76a3b36ec344c6b2e2096e813ed3eca81ed25d31",
+    "scriptSha256": "1afa031050e4966b746c877830017d0d969d48fa52d9a3e66f7230a601550999",
+    "resultSha256": "4cdd1897877e94e7af49eec2a9c812fa53b55225affb6e0f2a61afe19ae34eab",
+    "packageSha256": "978304fd4564073eaa4688b33c62df5feda99ac91f268ef5b189a5d86b956a38",
+    "sourceBundleSha256": "549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07",
+    "reviewSha256": "96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9",
+    "fiscalYear": "2026-27",
+    "stage": "amended_estimate",
+    "basis": "historical March 2026 addendum; unchanged consolidation and contingency",
+    "baseCents": -129454200000,
+    "scenarioCount": 81,
+    "rejectedInvalid": 6,
+    "rejectedModifiedSource": 2,
+    "identicalExecutions": 2,
+    "moderate": {
+      "ratesBps": [
+        -100,
+        -100,
+        200,
+        500
+      ],
+      "balanceCents": -165345391000
+    },
+    "severe": {
+      "ratesBps": [
+        -300,
+        -300,
+        500,
+        1000
+      ],
+      "balanceCents": -223655935000
+    },
+    "currentForecast": false,
+    "actualOutcome": null
+  }
+}
