@@ -1,0 +1,36 @@
+{
+  "classification": "retained_reviewed_historical_statement_descriptive_only",
+  "sourceCommit": "e982f3b9cb5c57929099cf7d0f0bc63cc38c4d54",
+  "parentArtifactId": 16822902583,
+  "parentArchiveSha256": "77da9da2857600908493935a7ad4c9554e472e75c93c80f5fc44e9c4771b3e83",
+  "bundleSha256": "9ec619b70614e8696fa920b7c040e269c749f4c0e2029d9b1e8993ae0b7da8ac",
+  "reviewSha256": "b8030aec1948b53cdc5ba2ee778495f432b04fe1d9df9ffc809257af17006b86",
+  "sourceSnapshotSha256": "7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d",
+  "sourceCells": 64,
+  "componentComparisons": 30,
+  "serviceComponents": 8,
+  "objectComponents": 22,
+  "mutationRejections": 6,
+  "twoBuildsByteIdentical": true,
+  "integrityCheck": "ok",
+  "foreignKeyViolations": 0,
+  "package": "nshealth-annual-expense-change-20261215.zip",
+  "packageSha256": "45cab0c16edab68c6d0d728ddf5c0da83a330e0dc3b4da538d070957b1c990c4",
+  "builderSha256": "dd6e761914c5444ae861c23ebbc706a0f6db02e475390239ef42b50218a9fdff",
+  "outputSha256": {
+    "dictionary.json": "a8207cce245a76f18397746bddd747ead96337d2bd6ecd942baa5475f0d227ab",
+    "expense_changes.csv": "d9178438d88daa2edd051d3a46b2b0a5b37f449f261756e764e3fc46fde1dc7c",
+    "expense_changes.sqlite": "ec6947a897f17121a6803a54a794a2ca524c777a03635e6efa5c32d09833b1a7",
+    "receipt.json": "5f3f98dab9fe7e1ff13c8ec610329b709af1b3b5f12a7cca104c01c70e8488ab"
+  },
+  "newSourceRequests": 0,
+  "canonicalMerge": false,
+  "siteDeployed": false,
+  "limitations": [
+    "Both classifications describe the same consolidated expense total; no additive combination.",
+    "FY2025 reclassified comparative from the FY2026 statement.",
+    "No actual service output, payroll count, efficiency, causal effect, or payment inferred.",
+    "No addition to provincial departmental amounts or appropriations.",
+    "Original PDF not reopened; exact reviewed projection and receipt used."
+  ]
+}
