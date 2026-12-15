@@ -53,5 +53,32 @@ export function annualExpenseChange(b){
  const [a,z]=classifications.map(c=>c.total);
  require(['prior','current','change'].every(k=>a[k]===z[k])&&BigInt(a.prior)>0n);
  const growthBasisPoints=String((BigInt(a.change)*10000n+BigInt(a.prior)/2n)/BigInt(a.prior));
- return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications};
+ return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,serviceBudgetBridge:serviceBudgetBridge(b)};
+}
+
+// Source-bound three-column reconciliation; no new transport or clinical attribution.
+export function serviceBudgetBridge(b){
+ const require=(ok)=>{if(!ok)throw Error('Service budget bridge scope or reconciliation mismatch');};
+ require(b.id==='nshealth-2026-expense-budget-context'&&b.source.sha256==='7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d'&&b.accountingContext.reportingEntity==='Nova Scotia Health Authority including the Provincial Drug Distribution Program (PDDP)');
+ const selected=b.facts.filter(f=>f.table==='service-expenses');
+ require(selected.length===27&&new Set(selected.map(f=>f.id)).size===27&&b.budgetActualComparisons.length===9);
+ const rows=[];
+ for(let row=1;row<=9;row++){
+  const role=row===9?'total':'component';
+  const [prior,budget,current]=['2025','Budget','2026'].map(col=>{
+   const f=selected.find(x=>x.id===`nshealth-service-expenses-r${row}-${col.toLowerCase()}`);
+   require(f&&f.role===role&&f.sourceColumn===col&&f.sourceLocator.pdfPage===7&&f.sourceLocator.row===row&&f.sourceLocator.column===col&&f.currency==='CAD'&&f.currencyBasis==='explicit_source_label'&&f.unit==='thousands_of_Canadian_dollars'&&f.multiplier===1000&&f.measureType==='flow'&&f.periodStart===null&&f.periodEnd===(col==='2025'?'2025-03-31':'2026-03-31')&&f.sourceSnapshotSha256===b.source.sha256&&f.stage===(col==='Budget'?'source_reported_consolidated_budget':'audited_consolidated_expense_actual')&&typeof f.value==='string'&&/^-?\d+$/.test(f.value)&&typeof f.rawToken==='string'&&/^(?:[\d,]+|\([\d,]+\))$/.test(f.rawToken)&&(f.rawToken.startsWith('(')?'-'+f.rawToken.slice(1,-1).replaceAll(',',''):f.rawToken.replaceAll(',',''))===f.value);
+   return f;
+  });
+  require(prior.sourceLabel===budget.sourceLabel&&budget.sourceLabel===current.sourceLabel);
+  const budgetVsPrior=BigInt(budget.value)-BigInt(prior.value),actualVsBudget=BigInt(current.value)-BigInt(budget.value),annualChange=BigInt(current.value)-BigInt(prior.value);
+  const matches=b.budgetActualComparisons.filter(x=>x.actualFactId===current.id&&x.budgetFactId===budget.id);
+  require(matches.length===1&&matches[0].sourceLabel===current.sourceLabel&&matches[0].unit===current.unit&&matches[0].difference===String(actualVsBudget)&&budgetVsPrior+actualVsBudget===annualChange);
+  rows.push({row,label:current.sourceLabel,prior:prior.value,budget:budget.value,current:current.value,budgetVsPrior:String(budgetVsPrior),actualVsBudget:String(actualVsBudget),annualChange:String(annualChange),sourceFactIds:[prior.id,budget.id,current.id],varianceId:matches[0].id,pdfPage:7});
+ }
+ const total=rows.pop();
+ for(const field of ['prior','budget','current','budgetVsPrior','actualVsBudget','annualChange'])require(rows.reduce((sum,x)=>sum+BigInt(x[field]),0n)===BigInt(total[field]));
+ const note=b.facts.filter(f=>f.id==='nshealth-budget-expense-bridge-r5-budget');
+ require(note.length===1&&note[0].role==='total'&&note[0].sourceColumn==='Budget'&&note[0].stage==='source_reported_consolidated_budget'&&note[0].sourceLocator.pdfPage===33&&note[0].value===total.budget);
+ return {classification:'derived_historical_same_statement_service_budget_bridge',unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:b.source.sha256,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',reportingEntity:b.accountingContext.reportingEntity,budgetBasis:b.accountingContext.budgetBasis,comparativeBasis:b.accountingContext.comparativeBasis,total,rows:rows.sort((a,z)=>BigInt(a.actualVsBudget)>BigInt(z.actualVsBudget)?-1:BigInt(a.actualVsBudget)<BigInt(z.actualVsBudget)?1:a.row-z.row),note24BudgetTotalFactId:note[0].id,clinicalOutcome:null,clinicalCapacity:null,limitations:['Budget compared with reclassified prior-year actual is not an original approved year-over-year budget change.','Consolidated budget versus actual is not proof of unauthorized expenditure, waste, cash outflow or future savings.','No matched clinical activity, case mix, staffed capacity, quality or access denominators in this financial bundle.']};
 }
