@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {departmentalBudgetBridge} from '../app/budget-tables.js';
+const load=()=>{const read=name=>readFileSync(new URL('../data/budget-tables/'+name,import.meta.url));const raw=read('records.json'),review=read('publication-review.json'),hash=x=>createHash('sha256').update(x).digest('hex');return {entry:{id:'province-budget'},artifactSha256:hash(raw),receiptSha256:hash(review),bundle:JSON.parse(raw),receipt:JSON.parse(review)};};
+test('Exact reviewed departmental columns and health variance reconcile',()=>{const d=load(),b=departmentalBudgetBridge(d);assert.equal(b.rows.length,22);assert.deepEqual(b.totals.map(x=>x.value),[16495153,17105300,17823982]);assert.equal(b.forecastChange,610147);assert.equal(b.healthChange,360803);assert.equal(b.careChange,78367);assert.equal(b.combinedHealthCareChange,439170);assert.equal(b.otherNetChange,170977);assert.equal(b.actualExpenditure,null);assert.equal(b.currentForecast,null);assert.equal(b.serviceOutcome,null);assert.equal(new Set(b.rows.flatMap(x=>x.cells.map(c=>c.id))).size,66);});
+test('Departmental bridge fails closed on source identity, missing, changed, duplicate and incomparable cells',()=>{const cell=d=>d.bundle.records.find(x=>x.label==='Health and Wellness');const edits=[d=>d.artifactSha256='0',d=>d.receiptSha256='0',d=>d.bundle.records.splice(d.bundle.records.indexOf(cell(d)),1),d=>cell(d).stage='actual',d=>cell(d).rawValue='0',d=>{cell(d).rawValue='0';cell(d).rawToken='0';},d=>cell(d).currency='USD',d=>d.bundle.records.push({...cell(d)})];for(const mutate of edits){const d=load();mutate(d);assert.throws(()=>departmentalBudgetBridge(d));}});

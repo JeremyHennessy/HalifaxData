@@ -1,3 +1,4 @@
+import {departmentalBudgetBridge} from '../app/budget-tables.js';
 import {CATALOG,DOMAINS,entry} from './catalog.js';
 import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitDraftIncrementRisk,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness,auditRemediationPlan,capitalAuditFollowup,transitRevenueDecisionSlice,loadExecutiveAgenda,loadSchoolTravelResearch,loadHerringCoveDecision} from './evidence.js';
 import {cents,compareAssessmentAlternatives,evaluateMatchedSchoolTravel} from '../government/model.js';
@@ -1315,8 +1316,24 @@ function transitDraftBudgetPanel(ctx,compact=false){
  }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Draft transit budget unavailable or verification failed. No amounts inferred.';});
  return s;
 }
+function provincialDepartmentalBudgetPanel(ctx){
+ const s=section('Nova Scotia departmental expenditure bridge','March 2026 budget addendum · historical budget stages');s.id='ns-departmental-budget-bridge';
+ const st=status('Checking exact reviewed provincial budget cells…');s.append(st);
+ loadEvidence('province-budget',context(ctx)).then(doc=>{
+  if(!active(ctx)||!s.isConnected)return;
+  const b=departmentalBudgetBridge(doc),fmt=v=>v.toLocaleString('en-CA');
+  st.textContent='22 source expense lines (including restructuring) reconcile exactly across all three columns.';
+  s.append(note('CAD thousands. These are source-native estimates and a historical forecast, not the current forecast, actual expenditure or payments. Departmental mandate changes may affect cross-year comparability.'),table(['Source fiscal stage','Departmental subtotal (CAD thousands)'],[['2025–26 estimate as presented',b.totals[0].value],['2025–26 forecast as presented',b.totals[1].value],['2026–27 amended estimate',b.totals[2].value]]),
+   el('p','2025–26 forecast minus estimate: '+fmt(b.forecastChange)+' CAD thousands. Health and Wellness and Seniors and Long-term Care together account for '+fmt(b.combinedHealthCareChange)+'; other lines net to '+fmt(b.otherNetChange)+'.'),
+   table(['Source expense line','2025–26 forecast minus estimate (CAD thousands)'],[['Health and Wellness',b.healthChange],['Seniors and Long-term Care',b.careChange],['All other included lines (net)',b.otherNetChange]]),
+   note('Do not treat the forecast variance as a saving, overpayment, funded intervention or measured service outcome. The subtotal excludes debt servicing, refundable tax credits and pension valuation adjustments. Current audited accounts, the latest forecast and comparable service outcomes remain separate evidence needs.'));
+  const detail=el('details');detail.id='ns-departmental-budget-detail';detail.append(el('summary','Inspect all 22 source expense lines'),table(['Source expense line','2025–26 estimate','2025–26 forecast','Forecast minus estimate','2026–27 amended estimate'],b.rows.map(x=>[x.label,x.cells[0].value,x.cells[1].value,x.forecastChange,x.cells[2].value])));s.append(detail,link('Inspect exact reviewed budget table evidence',docPath('province-budget','records')),disclose('Exact source cells and reconciliation',b),button('Export provincial departmental budget bridge',()=>{if(active(ctx)&&s.isConnected)downloadDossier(b,'ns-departmental-budget-bridge.json');}));
+ }).catch(()=>{if(active(ctx)&&s.isConnected)st.textContent='Provincial departmental budget evidence unavailable at selected cutoff or verification failed. No amounts inferred.';});
+ return s;
+}
 async function treasury(ctx,params){
  root.append(head('Treasury / accounting scopes','Financial intelligence','Separate historical budget, actual, authorization, payment and asset observations.'));
+ root.append(scopePanel(provincialDepartmentalBudgetPanel(ctx),'real'));
  root.append(scopePanel(budgetDirectionPanel(ctx),'real'));
  root.append(scopePanel(provincialBudgetEngagementPanel(ctx),'real'));
  root.append(scopePanel(transitDraftBudgetPanel(ctx),'real'));
