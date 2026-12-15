@@ -1,0 +1,506 @@
+{
+  "classification": "historical_same_document_budget_variance_not_actuals",
+  "unit": "CAD_thousands",
+  "sourcePdfSha256": "70062dc21b08f9d30e7c4d474a0c3a21c925be197b7731c6ed8a3ffb43f23747",
+  "sourceReviewId": "independent-budget-addendum-tables-review-20261028",
+  "uniqueSourceCells": 57,
+  "stages": [
+    {
+      "year": "2025-26",
+      "stage": "estimate_as_presented_in_addendum",
+      "cells": {
+        "Ordinary Revenues": {
+          "id": "budget-table-381460d19741a44e6c0632f6",
+          "value": 14970232,
+          "token": "14,970,232",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Revenues; section Revenues; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Ordinary Recoveries": {
+          "id": "budget-table-927288a6eb8f7c78d9a7ba53",
+          "value": 1069950,
+          "token": "1,069,950",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Recoveries; section Revenues; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Net Income from Government Business Enterprises": {
+          "id": "budget-table-ad75752262fdc4a1303161c9",
+          "value": 465447,
+          "token": "465,447",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Net Income from Government Business Enterprises; section Revenues; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Total Revenues": {
+          "id": "budget-table-16d88beb124a8a60601674b9",
+          "value": 16505629,
+          "token": "16,505,629",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Revenues; section Revenues; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Departmental Expenses": {
+          "id": "budget-table-2789406cdd2634e23b13acf9",
+          "value": 16495153,
+          "token": "16,495,153",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Departmental Expenses; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Refundable Tax Credits": {
+          "id": "budget-table-5c0d9c7ab7c4cf0885d69bd9",
+          "value": 147960,
+          "token": "147,960",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Refundable Tax Credits; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Pension Valuation Adjustment": {
+          "id": "budget-table-1ef351cdc4628e6b64c503d0",
+          "value": 17079,
+          "token": "17,079",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Pension Valuation Adjustment; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Debt Servicing Costs": {
+          "id": "budget-table-0e93d8a2b55be5c3354fac4b",
+          "value": 908509,
+          "token": "908,509",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Debt Servicing Costs; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Total Expenses": {
+          "id": "budget-table-378b72293a35e60ac5ffa565",
+          "value": 17568701,
+          "token": "17,568,701",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Expenses; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Consolidation and Accounting Adjustments": {
+          "id": "budget-table-f621cbae76d860112dc84d22",
+          "value": 365573,
+          "token": "365,573",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Consolidation and Accounting Adjustments; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Provincial Surplus (Deficit) - Before Contingency": {
+          "id": "budget-table-1dd495853eb8c2521abbd4c0",
+          "value": -697499,
+          "token": "(697,499)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - Before Contingency; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Contingency": {
+          "id": "budget-table-4a00d7a940fa11e11a9d5540",
+          "value": -200000,
+          "token": "(200,000)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Contingency; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        "Provincial Surplus (Deficit) - After Contingency": {
+          "id": "budget-table-ab3ac168d31ac157fc989a55",
+          "value": -897499,
+          "token": "(897,499)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - After Contingency; section Expenses; 2025-26 estimate_as_presented_in_addendum column"
+        }
+      },
+      "duplicateCells": [
+        {
+          "id": "budget-table-da188e72f6ed5c2b27d2336f",
+          "value": 16505629,
+          "token": "16,505,629",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Revenues; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-467ed26f2fb76a4ddc0fcf05",
+          "value": 17568701,
+          "token": "17,568,701",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Expenses; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-595d9b49a5fb99c466469c9d",
+          "value": 365573,
+          "token": "365,573",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Consolidation and Accounting Adjustments; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-160e0cfe057ba6c3c2eec3b5",
+          "value": -697499,
+          "token": "(697,499)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - Before Contingency; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-763e6a4908313c32fbe8a165",
+          "value": -200000,
+          "token": "(200,000)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Contingency; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-9cf5bff5ffd346803113b51b",
+          "value": -897499,
+          "token": "(897,499)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - After Contingency; section summary; 2025-26 estimate_as_presented_in_addendum column"
+        }
+      ],
+      "before": -697499,
+      "after": -897499,
+      "reportedContingency": -200000,
+      "impliedContingencyEffect": -200000
+    },
+    {
+      "year": "2025-26",
+      "stage": "forecast_as_presented_in_addendum",
+      "cells": {
+        "Ordinary Revenues": {
+          "id": "budget-table-7cedce3e56df8d45b8315dd9",
+          "value": 14956547,
+          "token": "14,956,547",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Revenues; section Revenues; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Ordinary Recoveries": {
+          "id": "budget-table-b2fc2a82ef366c5d9498385d",
+          "value": 1166457,
+          "token": "1,166,457",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Recoveries; section Revenues; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Net Income from Government Business Enterprises": {
+          "id": "budget-table-b4231f7e0474c977da0b5882",
+          "value": 470940,
+          "token": "470,940",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Net Income from Government Business Enterprises; section Revenues; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Total Revenues": {
+          "id": "budget-table-83316e00f1bbd5980fe048d2",
+          "value": 16593944,
+          "token": "16,593,944",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Revenues; section Revenues; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Departmental Expenses": {
+          "id": "budget-table-67d3e751f05c8f43f2ffd9a6",
+          "value": 17105300,
+          "token": "17,105,300",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Departmental Expenses; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Refundable Tax Credits": {
+          "id": "budget-table-c3a5508fa9ec4ac934292f28",
+          "value": 164588,
+          "token": "164,588",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Refundable Tax Credits; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Pension Valuation Adjustment": {
+          "id": "budget-table-61c874686a70286ec1ab48c9",
+          "value": -20042,
+          "token": "(20,042)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Pension Valuation Adjustment; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Debt Servicing Costs": {
+          "id": "budget-table-575ea6c6ef905c1951dd3f0d",
+          "value": 919822,
+          "token": "919,822",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Debt Servicing Costs; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Total Expenses": {
+          "id": "budget-table-ab93429abb20bb070d08ae90",
+          "value": 18169668,
+          "token": "18,169,668",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Expenses; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Consolidation and Accounting Adjustments": {
+          "id": "budget-table-0e7a16fb1e981fd72dd7481d",
+          "value": 326618,
+          "token": "326,618",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Consolidation and Accounting Adjustments; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Provincial Surplus (Deficit) - Before Contingency": {
+          "id": "budget-table-d62011a980b60200d494ed2f",
+          "value": -1249106,
+          "token": "(1,249,106)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - Before Contingency; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Contingency": {
+          "id": "budget-table-447991ecbc57b041f7050356",
+          "value": null,
+          "token": "---",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Contingency; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        "Provincial Surplus (Deficit) - After Contingency": {
+          "id": "budget-table-aa9d27fc72b5c5fa9185583d",
+          "value": -1249106,
+          "token": "(1,249,106)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - After Contingency; section Expenses; 2025-26 forecast_as_presented_in_addendum column"
+        }
+      },
+      "duplicateCells": [
+        {
+          "id": "budget-table-0750a69f8f887e589d1e7ae7",
+          "value": 16593944,
+          "token": "16,593,944",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Revenues; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-d09e234b79d6ef498fa4cf44",
+          "value": 18169668,
+          "token": "18,169,668",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Expenses; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-074daa2b229941870df73fce",
+          "value": 326618,
+          "token": "326,618",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Consolidation and Accounting Adjustments; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-826b426fe1d3d6cffab4a5be",
+          "value": -1249106,
+          "token": "(1,249,106)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - Before Contingency; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-3cf4bab607d250c7c7bd64e0",
+          "value": null,
+          "token": "---",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Contingency; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        },
+        {
+          "id": "budget-table-f1c78dc64be0eb11f2b1a1e9",
+          "value": -1249106,
+          "token": "(1,249,106)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - After Contingency; section summary; 2025-26 forecast_as_presented_in_addendum column"
+        }
+      ],
+      "before": -1249106,
+      "after": -1249106,
+      "reportedContingency": null,
+      "impliedContingencyEffect": 0
+    },
+    {
+      "year": "2026-27",
+      "stage": "amended_estimate",
+      "cells": {
+        "Ordinary Revenues": {
+          "id": "budget-table-69b458b5624866ef3df9457a",
+          "value": 15690511,
+          "token": "15,690,511",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Revenues; section Revenues; 2026-27 amended_estimate column"
+        },
+        "Ordinary Recoveries": {
+          "id": "budget-table-c0444cfba95292b89ee86ba9",
+          "value": 1201240,
+          "token": "1,201,240",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Ordinary Recoveries; section Revenues; 2026-27 amended_estimate column"
+        },
+        "Net Income from Government Business Enterprises": {
+          "id": "budget-table-c6f9262216bfc59be0346c02",
+          "value": 462515,
+          "token": "462,515",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Net Income from Government Business Enterprises; section Revenues; 2026-27 amended_estimate column"
+        },
+        "Total Revenues": {
+          "id": "budget-table-53bb94d511eae5bffeb4ae65",
+          "value": 17354266,
+          "token": "17,354,266",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Revenues; section Revenues; 2026-27 amended_estimate column"
+        },
+        "Departmental Expenses": {
+          "id": "budget-table-0710f84aaf1c5b6c64f1c2f7",
+          "value": 17823982,
+          "token": "17,823,982",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Departmental Expenses; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Refundable Tax Credits": {
+          "id": "budget-table-1c699448b154edb1bf5e3dd2",
+          "value": 160569,
+          "token": "160,569",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Refundable Tax Credits; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Pension Valuation Adjustment": {
+          "id": "budget-table-6885e2c02828c6ded04db3af",
+          "value": -28914,
+          "token": "(28,914)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Pension Valuation Adjustment; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Debt Servicing Costs": {
+          "id": "budget-table-8234743078f13606d4c5c88e",
+          "value": 1030107,
+          "token": "1,030,107",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Debt Servicing Costs; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Total Expenses": {
+          "id": "budget-table-6fc7bf59b4d4783c1b63a4f7",
+          "value": 18985744,
+          "token": "18,985,744",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Total Expenses; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Consolidation and Accounting Adjustments": {
+          "id": "budget-table-fcaa76ce42a186f8199abea1",
+          "value": 386936,
+          "token": "386,936",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Consolidation and Accounting Adjustments; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Provincial Surplus (Deficit) - Before Contingency": {
+          "id": "budget-table-e95ef3d7906e20782193a978",
+          "value": -1244542,
+          "token": "(1,244,542)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - Before Contingency; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Contingency": {
+          "id": "budget-table-8fe262e94bf357dc9d292952",
+          "value": -50000,
+          "token": "(50,000)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Contingency; section Expenses; 2026-27 amended_estimate column"
+        },
+        "Provincial Surplus (Deficit) - After Contingency": {
+          "id": "budget-table-042a4c21b642c0c97e4eb03d",
+          "value": -1294542,
+          "token": "(1,294,542)",
+          "locator": "Table 2.1; printed page 1; PDF page 2; row Provincial Surplus (Deficit) - After Contingency; section Expenses; 2026-27 amended_estimate column"
+        }
+      },
+      "duplicateCells": [
+        {
+          "id": "budget-table-7ee45a9f48a98a87d666a049",
+          "value": 17354266,
+          "token": "17,354,266",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Revenues; section summary; 2026-27 amended_estimate column"
+        },
+        {
+          "id": "budget-table-673f4656ffdc96efb5d4d692",
+          "value": 18985744,
+          "token": "18,985,744",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Total Expenses; section summary; 2026-27 amended_estimate column"
+        },
+        {
+          "id": "budget-table-0437c211b66a84f5d04fdcb2",
+          "value": 386936,
+          "token": "386,936",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Consolidation and Accounting Adjustments; section summary; 2026-27 amended_estimate column"
+        },
+        {
+          "id": "budget-table-5d4dc9d896c4e7006e5534c2",
+          "value": -1244542,
+          "token": "(1,244,542)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - Before Contingency; section summary; 2026-27 amended_estimate column"
+        },
+        {
+          "id": "budget-table-53dd7fc083cc1258f648b3df",
+          "value": -50000,
+          "token": "(50,000)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Contingency; section summary; 2026-27 amended_estimate column"
+        },
+        {
+          "id": "budget-table-b37bf64a617668a452896f28",
+          "value": -1294542,
+          "token": "(1,294,542)",
+          "locator": "Table 2.2; printed page 2; PDF page 3; row Provincial Surplus (Deficit) - After Contingency; section summary; 2026-27 amended_estimate column"
+        }
+      ],
+      "before": -1244542,
+      "after": -1294542,
+      "reportedContingency": -50000,
+      "impliedContingencyEffect": -50000
+    }
+  ],
+  "comparisons": [
+    {
+      "scope": "same_fiscal_year_estimate_to_forecast",
+      "from": 0,
+      "to": 1,
+      "effects": [
+        {
+          "label": "Ordinary Revenues",
+          "effect": -13685
+        },
+        {
+          "label": "Ordinary Recoveries",
+          "effect": 96507
+        },
+        {
+          "label": "Net Income from Government Business Enterprises",
+          "effect": 5493
+        },
+        {
+          "label": "Departmental Expenses",
+          "effect": -610147
+        },
+        {
+          "label": "Refundable Tax Credits",
+          "effect": -16628
+        },
+        {
+          "label": "Pension Valuation Adjustment",
+          "effect": 37121
+        },
+        {
+          "label": "Debt Servicing Costs",
+          "effect": -11313
+        },
+        {
+          "label": "Consolidation and Accounting Adjustments",
+          "effect": -38955
+        }
+      ],
+      "before": -551607,
+      "after": -351607,
+      "contingencyEffectDifference": 200000,
+      "reportedContingencyDifference": null
+    },
+    {
+      "scope": "different_fiscal_year_and_stage_not_overrun",
+      "from": 1,
+      "to": 2,
+      "effects": [
+        {
+          "label": "Ordinary Revenues",
+          "effect": 733964
+        },
+        {
+          "label": "Ordinary Recoveries",
+          "effect": 34783
+        },
+        {
+          "label": "Net Income from Government Business Enterprises",
+          "effect": -8425
+        },
+        {
+          "label": "Departmental Expenses",
+          "effect": -718682
+        },
+        {
+          "label": "Refundable Tax Credits",
+          "effect": 4019
+        },
+        {
+          "label": "Pension Valuation Adjustment",
+          "effect": 8872
+        },
+        {
+          "label": "Debt Servicing Costs",
+          "effect": -110285
+        },
+        {
+          "label": "Consolidation and Accounting Adjustments",
+          "effect": 60318
+        }
+      ],
+      "before": 4564,
+      "after": -45436,
+      "contingencyEffectDifference": -50000,
+      "reportedContingencyDifference": null
+    }
+  ],
+  "actualExpenditure": null,
+  "currentForecast": null,
+  "limitations": [
+    "Source contingency dash stays null; displayed after-minus-before is a derived arithmetic effect, not observed spending or unused cash.",
+    "No causal explanation, current authority or service outcome is inferred."
+  ],
+  "verification": {
+    "productionRun": 49473556926,
+    "sourceCommit": "b5d39a035b8187ab195619439dad64b306c03347",
+    "sourceBundleBlob": "49ee9ae60aa0911da585a7379fa495fbe2ce03c5",
+    "sourceReviewBlob": "31085b13edc2f8dbb48e1968a9e17ce27835b1f8",
+    "sourceBundleSha256": "549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07",
+    "sourceReviewSha256": "96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9",
+    "sourceArchive": 16851220862,
+    "archiveSha256": "4740496affd5fd4c5e20c2a0c158eedff744c26dce76372020c094ef54ba04aa",
+    "independentOracle": [
+      [
+        -551607,
+        -351607,
+        200000
+      ],
+      [
+        4564,
+        -45436,
+        -50000
+      ]
+    ],
+    "isolatedV8RejectedMutations": 12,
+    "fullNativeQualification": false,
+    "newPublisherRequests": 0
+  }
+}
