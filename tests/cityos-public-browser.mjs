@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile as readHealthExport} from 'node:fs/promises';
 export async function publishedCityosJourneys(browser,out,report,root,{expectedCommit}={}){
  const base=root.replace(/\/$/,'')+'/',origin=new URL(base).origin;
  const manifestResponse=await fetch(base+'release.json',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
@@ -603,6 +604,28 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.ok(page.url().includes('/watchdog.html#/'));
    await page.goto(base+'#/money');await page.waitForFunction(()=>document.querySelector('main')?.dataset.route==='#/money');assert.ok(!page.url().includes('/cityos/'));
    report.assertions.push('Published CityOS '+width+': default entry, exact static assets, native evidence, offline boundary and legacy bookmark preserved');
+   // Exercise the actual published legacy Health Spending route, not just its manifest.
+   {
+    await page.goto(base+'#/health-spending?view=nshealth');
+    const annual=page.locator('.nshealth-annual-change');
+    await annual.waitFor();
+    assert.match(await annual.innerText(),/296,407 CAD thousands \(7\.24%\)/);
+    const summary=annual.getByText('Inspect annual change by service and expense type',{exact:true});
+    await summary.click();
+    assert.match(await annual.innerText(),/199,231 CAD thousands/);
+    assert.match(await annual.innerText(),/Do not add them together/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await annual.screenshot({path:out+'/published-nshealth-annual-change-'+width+'.png'});
+    const pending=page.waitForEvent('download');
+    await annual.getByRole('button',{name:'Download annual expense comparison (JSON)',exact:true}).click();
+    const payload=JSON.parse(await readHealthExport(await(await pending).path(),'utf8'));
+    assert.equal(payload.comparison.nonadditiveClassifications,true);
+    assert.deepEqual(payload.comparison.classifications.map(c=>[c.rows.length,c.total.change]),[[8,'296407'],[22,'296407']]);
+    assert.deepEqual(payload.comparison.classifications.map(c=>[c.total.prior,c.total.current]),[['4092381','4388788'],['4092381','4388788']]);
+    await summary.click();
+    report.assertions.push('Published NS Health annual expense comparison and exact non-additive export '+width);
+   }
+
   }finally{await c.close();}
  }
 }
