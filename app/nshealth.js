@@ -26,3 +26,32 @@ export function validateFundingBridge(b,r,parent){reviewGate(b,r,FUNDING_HASH,'n
 }
 export async function getNSHealth(signal,fetcher=fetch){const review=await verifiedJSON('data/nshealth/publication-review.json',NSHEALTH_REVIEW_HASH,null,signal,fetcher);return{bundle:validateNSHealth(await verifiedJSON('data/nshealth/records.json',NSHEALTH_HASH,null,signal,fetcher),review),review};}
 export async function getFundingBridge(parent,signal,fetcher=fetch){const review=await verifiedJSON('data/nshealth/funding-bridge-review.json',FUNDING_REVIEW_HASH,null,signal,fetcher);return{bundle:validateFundingBridge(await verifiedJSON('data/nshealth/funding-bridge.json',FUNDING_HASH,null,signal,fetcher),review,parent),review};}
+
+// Called only after the existing exact reviewed bundle loader succeeds.
+export function annualExpenseChange(b){
+ const require=(ok)=>{if(!ok)throw Error('Annual expense comparison scope or reconciliation mismatch');};
+ require(b.id==='nshealth-2026-expense-budget-context'&&b.source.sha256==='7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d'&&b.accountingContext.reportingEntity==='Nova Scotia Health Authority including the Provincial Drug Distribution Program (PDDP)');
+ const classifications=[];
+ for(const [table,count,page] of [['service-expenses',9,7],['object-expenses',23,34]]){
+  const selected=b.facts.filter(f=>f.table===table&&['2025','2026'].includes(f.sourceColumn));
+  require(selected.length===count*2&&new Set(selected.map(f=>f.id)).size===count*2);
+  const rows=[];
+  for(let row=1;row<=count;row++){
+   const role=row===count?'total':'component';
+   const pair=['2025','2026'].map(year=>{
+    const f=selected.find(x=>x.id===`nshealth-${table}-r${row}-${year}`);
+    require(f&&f.sourceColumn===year&&f.periodEnd===year+'-03-31'&&f.periodStart===null&&f.stage==='audited_consolidated_expense_actual'&&f.currency==='CAD'&&f.currencyBasis==='explicit_source_label'&&f.unit==='thousands_of_Canadian_dollars'&&f.multiplier===1000&&f.measureType==='flow'&&f.role===role&&f.sourceSnapshotSha256===b.source.sha256&&f.sourceLocator.pdfPage===page&&f.sourceLocator.row===row&&typeof f.value==='string'&&/^-?\d+$/.test(f.value)&&typeof f.rawToken==='string'&&/^(?:[\d,]+|\([\d,]+\))$/.test(f.rawToken)&& (f.rawToken.startsWith('(')?'-'+f.rawToken.slice(1,-1).replaceAll(',',''):f.rawToken.replaceAll(',',''))===f.value);
+    return f;
+   });
+   require(pair[0].sourceLabel===pair[1].sourceLabel);
+   rows.push({label:pair[1].sourceLabel,role,prior:pair[0].value,current:pair[1].value,change:String(BigInt(pair[1].value)-BigInt(pair[0].value)),sourceFactIds:pair.map(f=>f.id),pdfPage:page,row});
+  }
+  const total=rows.pop();
+  for(const field of ['prior','current','change'])require(rows.reduce((sum,x)=>sum+BigInt(x[field]),0n)===BigInt(total[field]));
+  classifications.push({table,total,rows:rows.sort((a,z)=>BigInt(a.change)>BigInt(z.change)?-1:BigInt(a.change)<BigInt(z.change)?1:a.row-z.row)});
+ }
+ const [a,z]=classifications.map(c=>c.total);
+ require(['prior','current','change'].every(k=>a[k]===z[k])&&BigInt(a.prior)>0n);
+ const growthBasisPoints=String((BigInt(a.change)*10000n+BigInt(a.prior)/2n)/BigInt(a.prior));
+ return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications};
+}
