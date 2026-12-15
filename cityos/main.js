@@ -1333,7 +1333,7 @@ function provincialDepartmentalBudgetPanel(ctx){
   try{
    const v=provincialFiscalVariance(doc),c=v.comparisons[0],label=['2025–26 estimate','2025–26 forecast','2026–27 amended estimate'];
    variance.append(note('CAD thousands; signed changes in the provincial surplus or deficit. Negative amounts worsen the balance. Historical budget stages only, not audited spending, available cash or the current forecast.'),
-    el('p','The 2025–26 forecast deficit increased by '+fmt(-c.after)+' CAD thousands after contingency (from '+fmt(-v.stages[0].after)+' to '+fmt(-v.stages[1].after)+'). Before contingency the balance worsened by '+fmt(-c.before)+'.'),
+    el('p','The 2025–26 forecast deficit increased by '+fmt(-c.after)+' CAD thousands after contingency (previously '+fmt(-v.stages[0].after)+' to '+fmt(-v.stages[1].after)+'). Before contingency the balance worsened by '+fmt(-c.before)+'.'),
     table(['Historical stage','Before contingency','After contingency'],v.stages.map((x,i)=>[label[i],x.before,x.after])),
     table(['2025–26 same-year balance movement','Effect (CAD thousands)'],[...c.effects.map(x=>[x.label,x.effect]),['Total before contingency',c.before],['Derived contingency effect difference',c.contingencyEffectDifference],['Total after contingency',c.after]]),
     note('The forecast contingency source dash remains unknown as a reported amount. The '+fmt(c.contingencyEffectDifference)+' change is derived from the before/after balance difference; it is not observed savings or remaining funding. The next-year amended estimate is a different year and stage, not a measured overrun.'),
