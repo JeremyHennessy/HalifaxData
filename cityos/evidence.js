@@ -1724,3 +1724,29 @@ export async function loadHerringCoveDecision(opts){
  }
  return r;
 }
+
+/** Historical March 2026 amended-estimate sensitivity, not an actual ledger or forecast. */
+export function provincialFiscalStress(doc,rates){
+ const ok=(v)=>check(v,'Provincial budget source or scenario contract mismatch');
+ const levels=[[0,-100,-300],[0,-100,-300],[0,200,500],[0,500,1000]];
+ ok(Array.isArray(rates)&&rates.length===4&&rates.every((v,i)=>Number.isInteger(v)&&levels[i].includes(v)));
+ ok(doc?.entry?.id==='province-budget'&&doc.artifactSha256==='549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07'&&doc.receiptSha256==='96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9');
+ const b=doc.bundle,rv=doc.receipt;ok(rv?.status==='accepted'&&rv.bundleSha256===doc.artifactSha256&&rv.sourcePdfSha256===b.sourcePdfSha256&&b.records.length===219&&new Set(b.records.map(r=>r.id)).size===219);
+ const pick=(table,section,label)=>{
+  const matches=b.records.filter(r=>r.table===table&&r.section===section&&r.label===label&&r.provenance.columnIndex===2);
+  ok(matches.length===1);const r=matches[0];
+  ok(r.stage==='amended_estimate'&&r.fiscalYearLabel==='2026-27'&&r.currency==='CAD'&&r.multiplier===1000&&r.unit==='CAD_thousands'&&r.presence==='present'&&r.paymentEvidence===false&&r.latestForecastClaim===false&&r.provenance.sourcePdfSha256===b.sourcePdfSha256&&typeof r.rawValue==='string'&&/^-?\d+$/.test(r.rawValue));
+  const v=Number(r.rawValue);ok(Number.isSafeInteger(v));return {id:r.id,label,thousands:v,locator:r.sourceLocator};
+ };
+ const specs=[['Major provincial taxes','Provincial Revenue Sources',['Personal Income Tax','Corporate Income Tax','Harmonized Sales Tax']],['Major federal transfers','Federal Revenue Sources',['Equalization Payments','Canada Health Transfer','Canada Social Transfer']],['Health and long-term care departments','Expenses',['Health and Wellness','Seniors and Long-term Care']],['Debt servicing expenses','Expenses',['Debt Servicing Costs']]];
+ const groups=specs.map(([label,section,labels],i)=>{const rows=labels.map(x=>pick('2.2',section,x)),thousands=rows.reduce((a,r)=>a+r.thousands,0);ok(rows.every(r=>r.thousands>=0)&&thousands===[8581323,5516727,8321303,1030107][i]);return {label,rows,baseCents:thousands*100000,rateBp:rates[i],changeCents:thousands*rates[i]*10};});
+ ok(new Set(groups.flatMap(g=>g.rows.map(r=>r.id))).size===9);
+ const labels=['Total Revenues','Total Expenses','Consolidation and Accounting Adjustments','Provincial Surplus (Deficit) - Before Contingency','Contingency','Provincial Surplus (Deficit) - After Contingency'];
+ const summary=labels.map((l,i)=>pick('2.1',i===0?'Revenues':'Expenses',l));
+ const [rev,exp,adj,before,cont,after]=summary.map(r=>r.thousands);
+ ok(rev-exp+adj===before&&before+cont===after&&after===-1294542&&groups[0].baseCents+groups[1].baseCents<=rev*100000&&groups[2].baseCents+groups[3].baseCents<=exp*100000);
+ const revenueCents=rev*100000+groups[0].changeCents+groups[1].changeCents,expenseCents=exp*100000+groups[2].changeCents+groups[3].changeCents;
+ const balanceCents=revenueCents-expenseCents+(adj+cont)*100000;
+ ok([revenueCents,expenseCents,balanceCents].every(Number.isSafeInteger));
+ return {classification:'conditional_historical_amended_estimate',fiscalYear:'2026-27',baseBalanceCents:after*100000,balanceCents,revenueCents,expenseCents,groups,summary,sourceBundleSha256:doc.artifactSha256,reviewSha256:doc.receiptSha256,actualOutcome:null,forecast:false};
+}
