@@ -1031,6 +1031,19 @@ function treasuryTable(headers,rows){
   cell.setAttribute('role',i===0?'rowheader':'cell');cell.dataset.columnLabel=headers[i];
  }));return wrap;
 }
+function integratedEighthTreasury(periods,matched,linked,paired,progression,eighthExecution,coordinatedRecovery,correctiveRecovery){
+ const keys=['annualEnvelopeCents','reservedCents','allocatedCents','unallocatedReservedCents','unassignedCents'];
+ const total=values=>{if(values.some(v=>!Number.isSafeInteger(v)||v<0))throw Error('Integrated budget value out of bounds');const n=values.reduce((a,b)=>a+b,0);if(!Number.isSafeInteger(n))throw Error('Integrated budget total out of bounds');return n;};
+ const verify=b=>{keys.forEach(k=>total([b[k]]));if(total([b.allocatedCents,b.unallocatedReservedCents])!==b.reservedCents||total([b.reservedCents,b.unassignedCents])!==b.annualEnvelopeCents)throw Error('Integrated budget conservation mismatch');return b;};
+ const rows=[...matched.result.periods.map(p=>({period:p.period,window:p.window,budget:p.integratedSimulatedBudget})),...linked.result.periods.map(p=>({period:p.period,window:p.integrated.window,budget:p.integrated.budget})),...[paired,progression].map(p=>({period:p.result.period,window:p.result.worlds.integrated.window,budget:p.result.worlds.integrated.budget}))];
+ if(rows.length!==7||periods.length!==7||rows.some((p,i)=>p.period!==i+1||periods[i].period!==p.period||p.window.startInclusive!==periods[i].window.startInclusive||p.window.endExclusive!==periods[i].window.endExclusive))throw Error('Integrated budget historical scope mismatch');
+ const all=Object.fromEntries(keys.map(k=>[k,total(rows.map(p=>verify(p.budget)[k]))]));
+ const prior=rows.at(-1).budget,w=coordinatedRecovery.summary.worlds.integrated,c=correctiveRecovery.worlds.integrated,b=verify(eighthExecution.worlds.integrated.budget);
+ const service=w.alternatives.find(x=>x.policy===w.selectedPolicy).adverseAllocationCents,correction=c.cases.find(x=>x.case===c.realizedCase).allocationCents,added=total([service,correction]);
+ if(added>prior.unallocatedReservedCents)throw Error('Integrated corrective allocation exceeds existing reserve');
+ const combined=verify({annualEnvelopeCents:total([all.annualEnvelopeCents,b.annualEnvelopeCents]),reservedCents:total([all.reservedCents,b.reservedCents]),allocatedCents:total([all.allocatedCents,added,b.allocatedCents]),unallocatedReservedCents:total([all.unallocatedReservedCents-added,b.unallocatedReservedCents]),unassignedCents:total([all.unassignedCents,b.unassignedCents])});
+ return {prior:prior.allocatedCents,service,correction,corrected:total([prior.allocatedCents,added]),eighth:b.allocatedCents,combined};
+}
 async function experimentalTreasury(ctx,initialPeriod=null){
  const host=section('Executed experimental budgets','Realistic-authority retained periods · separate from actual municipal accounts');host.id='experimental-treasury';root.append(scopePanel(host,'ai'));
  try{
@@ -1065,7 +1078,7 @@ async function experimentalTreasury(ctx,initialPeriod=null){
   };
   picker.addEventListener('change',()=>{try{render();}catch{detail.replaceChildren(note('Selected simulated budget could not be reconciled. No partial totals inferred.'));}});host.append(field('Budget period',picker),detail);render();
   if(ctx.cutoff>='2026-12-14'){
-   const {eighthExecution,coordinatedRecovery,correctiveRecovery}=await commandHistory(ctx);
+   const {eighthExecution,coordinatedRecovery,correctiveRecovery,matched,linked,paired,progression}=await commandHistory(ctx);
    if(active(ctx)&&eighthExecution&&coordinatedRecovery&&correctiveRecovery){
     const continuation=eighthExecutionNodes(eighthExecution,'realistic');
     const earlier=periods.at(-1),w=coordinatedRecovery.summary.worlds.realistic,c=correctiveRecovery.worlds.realistic;
@@ -1081,6 +1094,13 @@ async function experimentalTreasury(ctx,initialPeriod=null){
      table(['Budget bridge','Modeled CAD'],[['Original period seven allocation',money(earlier.simulatedBudget.allocatedCents)],['Service recovery',money(service)],['Corrective housing recovery',money(correction)],['Corrected period seven allocation',money(corrected)],['Period eight allocation',money(b.allocatedCents)],['Eight-period cumulative allocations',money(combined.allocatedCents)],['Cumulative unallocated reserves',money(combined.unallocatedReservedCents)],['Cumulative unassigned capacity',money(combined.unassignedCents)],['Cumulative assumed envelope',money(combined.annualEnvelopeCents)]]),
      note('Recovery allocations use existing simulated reservations; no extra budget envelope is introduced. This is an exact derived bridge from separate retained records, not a rewritten historical ledger or actual financial account.'));
     continuation.append(bridge);
+    if(matched&&linked&&paired&&progression){
+     const detail=el('details');detail.id='eighth-integrated-treasury-bridge';detail.append(el('summary','Integrated authority · corrected cumulative budget'));
+     try{const i=integratedEighthTreasury(periods,matched,linked,paired,progression,eighthExecution,coordinatedRecovery,correctiveRecovery),a=i.combined;
+      detail.append(treasuryTable(['Budget bridge','Modeled CAD'],[['Original period seven allocation',money(i.prior)],['Service recovery',money(i.service)],['Corrective housing recovery',money(i.correction)],['Corrected period seven allocation',money(i.corrected)],['Period eight allocation',money(i.eighth)],['Eight-period cumulative allocations',money(a.allocatedCents)],['Cumulative unallocated reserves',money(a.unallocatedReservedCents)],['Cumulative unassigned capacity',money(a.unassignedCents)],['Cumulative assumed envelope',money(a.annualEnvelopeCents)]]),note('Separate integrated-authority hypothetical ledger; not additive to the realistic world or actual public accounts.'));
+     }catch{detail.append(note('Integrated-authority cumulative budget unavailable: historical or reserve reconciliation failed.'));}
+     continuation.append(detail);
+    }
     root.append(scopePanel(continuation,'ai'));
    }
   }
