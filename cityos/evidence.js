@@ -1769,3 +1769,31 @@ export function provincialRepeatedPressure(doc,rates,persistence,rateBp){
  });
  return {classification:'conditional_incremental_financing_not_net_debt_forecast',sourceBundleSha256:stress.sourceBundleSha256,reviewSha256:stress.reviewSha256,initialRatesBp:stress.groups.map(g=>g.rateBp),persistence,rateBp,rows,actualOutcome:null,forecast:false,actualDebt:null,limitations:['No later-year official budget baseline is used.','Additional annual pressure is held constant in nominal CAD or ends after year one, by assumption.','All additional pressure and interest are assumed borrowed with no repayment; interest is charged on opening incremental financing only, rounded to cents.','This is not a prediction of debt, actual borrowing, savings or service outcomes.']};
 }
+
+/** Same-year historical budget-balancing arithmetic, not a feasible policy or service outcome. */
+export function provincialBudgetProtection(doc,tier,share){
+ const ok=v=>check(v,'Provincial budget protection contract mismatch');
+ ok([0,1,2,3].includes(tier)&&[0,25,50,75,100].includes(share));
+ const baseline=provincialFiscalStress(doc,[0,0,0,0]),b=doc.bundle;
+ const rows=b.records.filter(x=>x.table==='2.2'&&x.provenance.columnIndex===2);
+ const pick=(section,label)=>{
+  const m=rows.filter(x=>x.section===section&&x.label===label);ok(m.length===1);const x=m[0];
+  ok(x.fiscalYearLabel==='2026-27'&&x.stage==='amended_estimate'&&x.currency==='CAD'&&x.unit==='CAD_thousands'&&x.multiplier===1000&&x.presence==='present'&&x.paymentEvidence===false&&x.latestForecastClaim===false&&x.provenance.sourcePdfSha256===b.sourcePdfSha256&&typeof x.rawValue==='string'&&/^-?\d+$/.test(x.rawValue));
+  const cents=Number(x.rawValue)*100000;ok(Number.isSafeInteger(cents));return {id:x.id,label,cents,locator:x.sourceLocator};
+ };
+ const fixed=['Restructuring Costs','Refundable Tax Credits','Pension Valuation Adjustment','Debt Servicing Costs'];
+ const health=['Health and Wellness','Seniors and Long-term Care'],education=['Education and Early Childhood Development','Advanced Education'],social=['Opportunities and Social Development'];
+ const labels=rows.filter(x=>x.section==='Expenses'&&x.label!=='Total - Expenses').map(x=>x.label);
+ ok(labels.length===25&&new Set(labels).size===25&&[...fixed,...health,...education,...social].every(x=>labels.includes(x)));
+ const lines=labels.map(label=>({...pick('Expenses',label),fixed:fixed.includes(label),protected:!fixed.includes(label)&&((tier>=1&&health.includes(label))||(tier>=2&&education.includes(label))||(tier>=3&&social.includes(label)))}));
+ const sum=xs=>xs.reduce((s,x)=>s+x.cents,0);
+ const departmental=sum(lines.filter(x=>!x.fixed)),eligible=sum(lines.filter(x=>!x.fixed&&!x.protected));
+ ok(lines.filter(x=>!x.fixed).every(x=>x.cents>=0)&&sum(lines)===pick('Expenses','Total - Expenses').cents&&sum(lines)===1898574400000&&departmental===1729626100000&&eligible===[1729626100000,897495800000,608697700000,428740100000][tier]);
+ const gap=-pick('summary','Provincial Surplus (Deficit) - After Contingency').cents;
+ ok(gap===-baseline.baseBalanceCents&&gap===129454200000);
+ const taxBase=baseline.groups[0].baseCents;
+ const revenue=gap*share/100,reduction=gap-revenue;
+ ok(Number.isSafeInteger(revenue)&&reduction<=eligible);
+ const ceilBp=(x,y)=>Number((BigInt(x)*10000n+BigInt(y)-1n)/BigInt(y));
+ return {classification:'conditional_historical_budget_protection_not_service_protection',fiscalYear:'2026-27',tier,revenueSharePct:share,baseDeficitCents:gap,extraRevenueCents:revenue,expenseReductionCents:reduction,remainingDepartmentBaseCents:eligible,protectedDepartmentBaseCents:departmental-eligible,majorTaxReceiptBaseCents:taxBase,expenseBurdenBpCeil:ceilBp(reduction,eligible),revenueBurdenBpCeil:ceilBp(revenue,taxBase),conditionalBalanceCents:-gap+revenue+reduction,lines,taxSourceRows:baseline.groups[0].rows,balanceSource:pick('summary','Provincial Surplus (Deficit) - After Contingency'),sourceBundleSha256:baseline.sourceBundleSha256,reviewSha256:baseline.reviewSha256,actualOutcome:null,forecast:false,limitations:['Historical March 2026 amended estimate only; no current forecast.','Remaining departmental budgets are not discretionary expenditure.','Ratios are arithmetic requirements rounded upward to a basis point, not proposed tax rates or achievable savings.','Fixed departmental budgets do not establish protected service outcomes; implementation costs, access, staffing, statutory constraints and economic response are unknown.','Consolidation adjustments, contingency and four nondepartmental expense lines remain fixed.']};
+}
