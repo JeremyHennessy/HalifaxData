@@ -53,7 +53,7 @@ export function annualExpenseChange(b){
  const [a,z]=classifications.map(c=>c.total);
  require(['prior','current','change'].every(k=>a[k]===z[k])&&BigInt(a.prior)>0n);
  const growthBasisPoints=String((BigInt(a.change)*10000n+BigInt(a.prior)/2n)/BigInt(a.prior));
- return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,serviceBudgetBridge:serviceBudgetBridge(b)};
+ return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,serviceBudgetBridge:serviceBudgetBridge(b),expenseGrowthComposition:expenseGrowthComposition(classifications[1])};
 }
 
 // Source-bound three-column reconciliation; no new transport or clinical attribution.
@@ -86,4 +86,20 @@ export function serviceBudgetBridge(b){
  const largest=adverse.reduce((a,r)=>!a||BigInt(r.actualVsBudget)>BigInt(a.actualVsBudget)?r:a,null);
  const varianceComposition={grossAdverse:String(grossAdverse),favourableOffsets:String(favourableOffsets),net:String(grossAdverse-favourableOffsets),adverseCount:adverse.length,favourableCount:favourable.length,largestAdverse:largest?{label:largest.label,amount:largest.actualVsBudget,sourceFactIds:largest.sourceFactIds,shareBasisPoints:String((BigInt(largest.actualVsBudget)*10000n+grossAdverse/2n)/grossAdverse)}:null};
  return {classification:'derived_historical_same_statement_service_budget_bridge',varianceComposition,unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:b.source.sha256,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',reportingEntity:b.accountingContext.reportingEntity,budgetBasis:b.accountingContext.budgetBasis,comparativeBasis:b.accountingContext.comparativeBasis,total,rows:rows.sort((a,z)=>BigInt(a.actualVsBudget)>BigInt(z.actualVsBudget)?-1:BigInt(a.actualVsBudget)<BigInt(z.actualVsBudget)?1:a.row-z.row),note24BudgetTotalFactId:note[0].id,clinicalOutcome:null,clinicalCapacity:null,limitations:['Budget compared with reclassified prior-year actual is not an original approved year-over-year budget change.','Consolidated budget versus actual is not proof of unauthorized expenditure, waste, cash outflow or future savings.','No matched clinical activity, case mix, staffed capacity, quality or access denominators in this financial bundle.']};
+}
+
+// Disjoint expense type partition from the already validated same-statement rows.
+function expenseGrowthComposition(c){
+ const need=(ok)=>{if(!ok)throw Error('Expense growth partition scope or reconciliation mismatch');};
+ need(c.table==='object-expenses'&&c.rows.length===22&&new Set(c.rows.map(r=>r.row)).size===22&&BigInt(c.total.change)>0n);
+ const definitions=[['compensation','Compensation',[1]],['contracted','Contracted Services',[5]],['amortization','Amortization',[6]],['professional','Professional Fees',[4]],['other','All other expense types',Array.from({length:22},(_,i)=>i+1).filter(i=>![1,4,5,6].includes(i))]];
+ const groups=definitions.map(([id,label,indices])=>{
+  const rows=indices.map(i=>c.rows.find(r=>r.row===i));need(rows.every(Boolean));if(id!=='other')need(rows[0].label===label);
+  const sum=field=>String(rows.reduce((n,r)=>n+BigInt(r[field]),0n));
+  return {id,label,prior:sum('prior'),current:sum('current'),change:sum('change'),sourceFactIds:rows.flatMap(r=>r.sourceFactIds)};
+ });
+ need(new Set(groups.flatMap(g=>g.sourceFactIds)).size===44&&groups.flatMap(g=>g.sourceFactIds).length===44);
+ for(const field of ['prior','current','change'])need(groups.reduce((n,g)=>n+BigInt(g[field]),0n)===BigInt(c.total[field]));
+ const share=n=>String((n*10000n+BigInt(c.total.change)/2n)/BigInt(c.total.change));
+ return {classification:'derived_historical_expense_type_partition',unit:'thousands_of_Canadian_dollars',pdfPage:34,groups,netIncrease:c.total.change,compensationShareBasisPoints:share(BigInt(groups[0].change)),compensationAndContractedShareBasisPoints:share(BigInt(groups[0].change)+BigInt(groups[1].change)),limitations:['Analytical partition of expense types, not additional expenses or an attribution of service budget variance.','No inference of agency staffing, productive hours, avoidable costs, cash savings or patient outcomes.']};
 }
