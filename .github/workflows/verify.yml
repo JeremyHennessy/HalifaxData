@@ -17,13 +17,13 @@ permissions:
   contents: read
 jobs:
   test:
-    # Full npm test was cancelled at the 35-minute aggregate bound in
-    # 49181374200 after the native corrective append/reopen test passed.
-    # Prior exact-main run 48851940522 needed 4m29s after the last completed
-    # transit-margin oracle in that cancelled run. Allow a bounded 45-minute
-    # aggregate test job; no individual test, browser or deploy gate changes.
+    # PR263 run 49667152826 twice exhausted the 45-minute aggregate job
+    # budget without a reported failing assertion. Retry 153016219166 reached
+    # the transit-margin oracle 75s before cancellation; accepted main job
+    # 152892891958 needed another 257s after that oracle. Bound the aggregate
+    # job at 55 minutes; no test command, individual test, or other gate changes.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     outputs:
       tested_sha: ${{ steps.tested.outputs.sha }}
     steps:
