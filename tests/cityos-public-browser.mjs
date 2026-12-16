@@ -384,6 +384,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    report.assertions.push('Provincial one-time versus recurring financing sensitivity, recalculation, export and responsive layout '+width);
    await nsStress.locator(':scope > summary').click();report.assertions.push('Provincial fiscal stress uses reviewed disjoint historical estimates and respects perspective '+width);
    const nsProtection=nsBudget.locator('#ns-budget-protection');await nsProtection.locator(':scope > summary').click();
+   await nsProtection.getByRole('heading',{name:/Historical deficit to close/}).waitFor();
    assert.match(await nsProtection.innerText(),/1,294,542,000\.00/);
    await nsProtection.locator('#ns-protection-tier').selectOption('3');
    assert.match(await nsProtection.innerText(),/15\.10%/);
