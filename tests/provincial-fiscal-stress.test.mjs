@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure} from '../cityos/evidence.js';
+import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection} from '../cityos/evidence.js';
 
 test('provincial stress reuses exact reviewed table, preserves scope and matches independent integer oracle',async()=>{
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
@@ -37,4 +37,16 @@ test('four-year incremental financing preserves native pressure and explicitly d
  }
  for(const [mode,rate] of [['bad',0],['repeat_nominal',-1],['one_year_only',true],['one_year_only',601]])assert.throws(()=>provincialRepeatedPressure(doc,[0,0,0,0],mode,rate));
  assert.throws(()=>provincialRepeatedPressure(doc,[1,0,0,0],'repeat_nominal',0));
+});
+
+test('historical budget protection options reconcile exact reviewed scope and independent integer oracle',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-16',fetcher});
+ for(let t=0;t<4;t++)for(const s of [0,25,50,75,100]){
+  const q=provincialBudgetProtection(doc,t,s),base=[1729626100000n,897495800000n,608697700000n,428740100000n][t],rev=1294542000n*BigInt(s),cut=129454200000n-rev;
+  assert.equal(BigInt(q.remainingDepartmentBaseCents),base);assert.equal(BigInt(q.extraRevenueCents),rev);assert.equal(BigInt(q.expenseReductionCents),cut);assert.equal(q.conditionalBalanceCents,0);
+  assert.equal(BigInt(q.expenseBurdenBpCeil),(cut*10000n+base-1n)/base);assert.equal(BigInt(q.revenueBurdenBpCeil),(rev*10000n+858132300000n-1n)/858132300000n);
+  assert.equal(q.lines.length,25);assert.equal(q.actualOutcome,null);assert.equal(q.forecast,false);
+ }
+ for(const [t,s] of [[4,50],[-1,50],[0,1],[true,50],[0,'50']])assert.throws(()=>provincialBudgetProtection(doc,t,s));
 });

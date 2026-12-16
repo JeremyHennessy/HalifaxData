@@ -383,6 +383,18 @@ const reliability=page.locator('#transit-reliability-benchmark');
    await nsPressure.locator(':scope > summary').click();
    report.assertions.push('Provincial one-time versus recurring financing sensitivity, recalculation, export and responsive layout '+width);
    await nsStress.locator(':scope > summary').click();report.assertions.push('Provincial fiscal stress uses reviewed disjoint historical estimates and respects perspective '+width);
+   const nsProtection=nsBudget.locator('#ns-budget-protection');await nsProtection.locator(':scope > summary').click();
+   assert.match(await nsProtection.innerText(),/1,294,542,000\.00/);
+   await nsProtection.locator('#ns-protection-tier').selectOption('3');
+   assert.match(await nsProtection.innerText(),/15\.10%/);
+   await nsProtection.locator('#ns-protection-share').selectOption('100');
+   assert.match(await nsProtection.locator('#ns-protection-result').innerText(),/Required reduction: 0\.00%/);
+   const nsProtectionDownload=page.waitForEvent('download');await nsProtection.getByRole('button',{name:'Export conditional budget protection'}).click();const nsProtectionExport=JSON.parse(await readHealthExport(await(await nsProtectionDownload).path(),'utf8'));
+   assert.equal(nsProtectionExport.expenseReductionCents,0);assert.equal(nsProtectionExport.actualOutcome,null);assert.equal(nsProtectionExport.forecast,false);
+   await nsProtection.locator('#ns-protection-share').selectOption('50');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await nsProtection.screenshot({path:out+'/published-cityos-ns-budget-protection-'+width+'.png'});await nsProtection.locator(':scope > summary').click();report.assertions.push('Provincial historical budget protection, recalculation and export '+width);
+
    await perspective.selectOption('ai');assert.equal(await nsBudget.isVisible(),false);await perspective.selectOption('compare');assert.ok(await nsBudget.isVisible());report.assertions.push('Nova Scotia departmental budget stage bridge, evidence and separate perspective '+width);
 
    await page.locator('#finance-year').waitFor();assert.equal(await perspective.inputValue(),'compare');
