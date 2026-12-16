@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadEvidence,provincialFiscalStress} from '../cityos/evidence.js';
+import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure} from '../cityos/evidence.js';
 
 test('provincial stress reuses exact reviewed table, preserves scope and matches independent integer oracle',async()=>{
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
@@ -17,4 +17,24 @@ test('provincial stress reuses exact reviewed table, preserves scope and matches
  for(const rates of [[1,0,0,0],[0,100,0,0],[0,0,-1,0],[0,0,0,1001],[false,0,0,0],[0,0,0]])assert.throws(()=>provincialFiscalStress(doc,rates));
  for(const key of ['artifactSha256','receiptSha256'])assert.throws(()=>provincialFiscalStress({...doc,[key]:'0'.repeat(64)},[0,0,0,0]));
  let requests=0;await assert.rejects(loadEvidence('province-budget',{cutoff:'2026-10-28',fetcher:async()=>{requests++;throw Error('must not fetch');}}),/unavailable at selected cutoff/);assert.equal(requests,0);
+});
+
+test('four-year incremental financing preserves native pressure and explicitly distinguishes one-time and repeat assumptions',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-16',fetcher});
+ const base=[858132300000n,551672700000n,832130300000n,103010700000n];
+ for(const a of [0,-100,-300])for(const b of [0,-100,-300])for(const c of [0,200,500])for(const d of [0,500,1000])for(const mode of ['one_year_only','repeat_nominal'])for(const rate of [0,200,400,600]){
+  const rates=[a,b,c,d],pressure=base.reduce((s,x,i)=>s+x*BigInt(rates[i])*BigInt(i<2?-1:1)/10000n,0n);
+  const p=provincialRepeatedPressure(doc,rates,mode,rate);
+  let total=0n;assert.equal(p.actualDebt,null);assert.equal(p.forecast,false);
+  for(const [i,row] of p.rows.entries()){
+   assert.equal(BigInt(row.openingCents),total);
+   const principal=i===0||mode==='repeat_nominal'?pressure:0n;
+   const numerator=total*BigInt(rate),interest=numerator/10000n+(numerator%10000n>=5000n?1n:0n);
+   total+=principal+interest;
+   assert.equal(BigInt(row.primaryPressureCents),principal);assert.equal(BigInt(row.illustrativeInterestCents),interest);assert.equal(BigInt(row.closingCents),total);
+  }
+ }
+ for(const [mode,rate] of [['bad',0],['repeat_nominal',-1],['one_year_only',true],['one_year_only',601]])assert.throws(()=>provincialRepeatedPressure(doc,[0,0,0,0],mode,rate));
+ assert.throws(()=>provincialRepeatedPressure(doc,[1,0,0,0],'repeat_nominal',0));
 });

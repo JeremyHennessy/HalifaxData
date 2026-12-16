@@ -1750,3 +1750,22 @@ export function provincialFiscalStress(doc,rates){
  ok([revenueCents,expenseCents,balanceCents].every(Number.isSafeInteger));
  return {classification:'conditional_historical_amended_estimate',fiscalYear:'2026-27',baseBalanceCents:after*100000,balanceCents,revenueCents,expenseCents,groups,summary,sourceBundleSha256:doc.artifactSha256,reviewSha256:doc.receiptSha256,actualOutcome:null,forecast:false};
 }
+
+// Conditional incremental financing pressure only. No later-year baseline or
+// net-debt forecast is loaded, and existing debt service is not charged twice.
+export function provincialRepeatedPressure(doc,rates,persistence,rateBp){
+ const stress=provincialFiscalStress(doc,rates);
+ check(['one_year_only','repeat_nominal'].includes(persistence)&&[0,200,400,600].includes(rateBp),'Invalid persistence or financing assumption');
+ const pressure=BigInt(stress.baseBalanceCents)-BigInt(stress.balanceCents);
+ check(pressure>=0n,'Nonnegative additional pressure required');
+ let opening=0n;
+ const rows=['2026-27','2027-28','2028-29','2029-30'].map((year,i)=>{
+  const primary=i===0||persistence==='repeat_nominal'?pressure:0n;
+  const interest=(opening*BigInt(rateBp)+5000n)/10000n;
+  const closing=opening+primary+interest;
+  const row={year,openingCents:Number(opening),primaryPressureCents:Number(primary),illustrativeInterestCents:Number(interest),closingCents:Number(closing)};
+  check(Object.values(row).filter(x=>typeof x==='number').every(Number.isSafeInteger),'Unsafe incremental financing amount');
+  opening=closing;return row;
+ });
+ return {classification:'conditional_incremental_financing_not_net_debt_forecast',sourceBundleSha256:stress.sourceBundleSha256,reviewSha256:stress.reviewSha256,initialRatesBp:stress.groups.map(g=>g.rateBp),persistence,rateBp,rows,actualOutcome:null,forecast:false,actualDebt:null,limitations:['No later-year official budget baseline is used.','Additional annual pressure is held constant in nominal CAD or ends after year one, by assumption.','All additional pressure and interest are assumed borrowed with no repayment; interest is charged on opening incremental financing only, rounded to cents.','This is not a prediction of debt, actual borrowing, savings or service outcomes.']};
+}
