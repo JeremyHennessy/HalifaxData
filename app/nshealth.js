@@ -53,7 +53,23 @@ export function annualExpenseChange(b){
  const [a,z]=classifications.map(c=>c.total);
  require(['prior','current','change'].every(k=>a[k]===z[k])&&BigInt(a.prior)>0n);
  const growthBasisPoints=String((BigInt(a.change)*10000n+BigInt(a.prior)/2n)/BigInt(a.prior));
- return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,serviceBudgetBridge:serviceBudgetBridge(b),expenseGrowthComposition:expenseGrowthComposition(classifications[1])};
+ return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,crossClassificationAttribution:crossClassificationAttribution(classifications),serviceBudgetBridge:serviceBudgetBridge(b),expenseGrowthComposition:expenseGrowthComposition(classifications[1])};
+}
+
+// Margins do not identify their intersections. Bounds below are mathematical
+// counterexamples only under an explicitly nonnegative allocation assumption.
+function crossClassificationAttribution(classifications){
+ const [services,objects]=classifications;
+ const support=services.rows.filter(r=>[2,7].includes(r.row));
+ const compensation=objects.rows.find(r=>r.row===1);
+ need(support.length===2&&support.some(r=>r.label==='Corporate support')&&support.some(r=>r.label==='Operational support services')&&compensation?.label==='Compensation','Unexpected support/compensation rows');
+ const nonnegative=classifications.every(c=>c.rows.every(r=>integer(r.prior)>=0n&&integer(r.current)>=0n));
+ const bounds=nonnegative?['prior','current'].map(field=>{
+  const total=integer(services.total[field]),s=support.reduce((n,r)=>n+integer(r[field]),0n),c=integer(compensation[field]);
+  const lower=s+c-total>0n?s+c-total:0n,upper=s<c?s:c;
+  return {periodEnd:field==='prior'?'2025-03-31':'2026-03-31',lower:String(lower),upper:String(upper)};
+ }):null;
+ return {classification:'derived_historical_identification_limit',status:'joint_allocation_not_reported',actualSupportCompensation:null,actualSupportCompensationChange:null,savings:null,unit:'thousands_of_Canadian_dollars',sourceFactIds:[...support.flatMap(r=>r.sourceFactIds),...compensation.sourceFactIds],conditionalNonnegativeAllocationBounds:bounds,conditionalAssumption:'All service-by-expense-type cells are nonnegative; mathematical feasible ranges only, not estimates or evidence that actual cells obey this assumption.',requiredEvidence:['Matched cost-centre by expense-type ledger for both years','Reconciled internal allocations and scope changes','Paid staffing hours, compensation composition and purchased-service contracts','Matched service volumes, complexity, quality and access outcomes']};
 }
 
 // Source-bound three-column reconciliation; no new transport or clinical attribution.
