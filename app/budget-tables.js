@@ -73,3 +73,30 @@ export function provincialFiscalVariance(doc){
  if(doc?.entry?.id!=='province-budget'||doc.artifactSha256!=='549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07'||doc.receiptSha256!=='96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9')throw Error('Exact reviewed provincial budget document required');
  return {...fiscalVariance(doc.bundle,doc.receipt),source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256}};
 }
+// Exact reviewed historical Table 2.2 revenue-source bridge; no cash or current forecast inference.
+export function provincialRevenueBridge(doc){
+ const need=(ok,msg)=>{if(!ok)throw Error(msg);};
+ const b=doc?.bundle,r=doc?.receipt;
+ need(doc?.entry?.id==='province-budget'&&doc.artifactSha256==='549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07'&&doc.receiptSha256==='96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9'&&r?.status==='accepted'&&r.bundleSha256===doc.artifactSha256&&r.sourcePdfSha256===b?.sourcePdfSha256&&b?.sourcePdfSha256==='70062dc21b08f9d30e7c4d474a0c3a21c925be197b7731c6ed8a3ffb43f23747','Exact reviewed provincial budget required');
+ validateBudgetTables(b,r);
+ const specs=[['Provincial Revenue Sources','Total - Provincial Sources',['Personal Income Tax','Corporate Income Tax','Harmonized Sales Tax','Cannabis Tax','Vaping Tax','Non-resident Deed Transfer Tax','Motive Fuel Tax','Tobacco Tax','Other Tax Revenue',"Prior Years' Adjustments - Provincial Taxes",'Registry of Motor Vehicles','Other Provincial Sources','TCA Cost Shared Revenue','Other Fees and Charges','Gain (Loss) on Disposal of Crown Assets','Interest Revenues','Sinking Fund Earnings','Ordinary Recoveries','Net Income from Government Business Enterprises']],['Federal Revenue Sources','Total - Federal Sources',['Equalization Payments','Canada Health Transfer','Canada Social Transfer','Other Federal Sources','TCA Cost Shared Revenue',"Prior Years' Adjustments",'Ordinary Recoveries']]];
+ const ids=new Set();
+ const read=(section,label,i)=>{
+  const cells=b.records.filter(x=>x.table==='2.2'&&x.section===section&&x.label===label&&x.provenance.columnIndex===i);
+  need(cells.length===1,'Missing or repeated revenue cell');const x=cells[0];
+  need(!ids.has(x.id)&&x.financialBasis==='budget_presentation_including_non_cash_adjustments'&&x.reportingPerimeter==='GRF presentation with separate consolidation/accounting adjustment; surplus rows include that adjustment'&&typeof x.sourceLocator==='string'&&typeof x.sourceURL==='string','Revenue scope mismatch');ids.add(x.id);
+  const value=x.rawValue===null?null:Number(x.rawValue);need(value===null||(Number.isSafeInteger(value)&&Math.abs(value)<=100000000),'Revenue value out of range');
+  return {id:x.id,value,token:x.rawToken,locator:x.sourceLocator,url:x.sourceURL};
+ };
+ const sum=a=>a.reduce((s,x)=>s+x,0);
+ const groups=specs.map(([section,totalLabel,labels])=>{
+  const rows=labels.map(label=>({label,cells:[0,1,2].map(i=>read(section,label,i))}));
+  need(b.records.filter(x=>x.table==='2.2'&&x.section===section).length===(labels.length+1)*3,'Revenue group coverage mismatch');
+  const totals=[0,1,2].map(i=>read(section,totalLabel,i));
+  const stages=totals.map((t,i)=>{need(t.value!==null,'Missing revenue subtotal');const numeric=rows.map(x=>x.cells[i].value).filter(x=>x!==null),unavailable=rows.filter(x=>x.cells[i].value===null).map(x=>x.cells[i].id);const residual=t.value-sum(numeric);need(residual===0,'Reported revenue subtotal does not reconcile to numeric components');return {reportedSubtotal:t,knownNumericSum:sum(numeric),unavailableCellIds:unavailable,arithmeticResidual:residual};});
+  const comparisons=[[0,1,'same_fiscal_year_estimate_to_forecast'],[1,2,'different_fiscal_year_and_stage']].map(([from,to,scope])=>{const changes=rows.map(x=>({label:x.label,from:x.cells[from],to:x.cells[to],change:x.cells[from].value===null||x.cells[to].value===null?null:x.cells[to].value-x.cells[from].value}));const reportedChange=totals[to].value-totals[from].value,knownChange=sum(changes.filter(x=>x.change!==null).map(x=>x.change));return {from,to,scope,reportedChange,knownChange,unattributedArithmeticDifference:reportedChange-knownChange,changes};});
+  return {section,rows,stages,comparisons};
+ });
+ const stages=[0,1,2].map(i=>{const total=read('summary','Total Revenues',i);const p=groups[0].stages[i].reportedSubtotal.value,f=groups[1].stages[i].reportedSubtotal.value;need(total.value===p+f&&total.value>0,'Revenue source subtotals do not reconcile');return {year:i===2?'2026-27':'2025-26',stage:['estimate_as_presented_in_addendum','forecast_as_presented_in_addendum','amended_estimate'][i],total,provincial:p,federal:f,federalShareBasisPoints:Math.round(f*10000/total.value)};});
+ return {classification:'historical_reviewed_budget_revenue_mix_not_current_forecast_or_cash',unit:'CAD_thousands',source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,sourcePdfSha256:b.sourcePdfSha256,reviewId:r.evidenceId},uniqueSourceCells:ids.size,stages,groups,actualRevenue:null,currentForecast:null,limitations:['Source dashes remain unknown: a zero arithmetic residual is not evidence of the value of any unavailable cell.','Changes with an unavailable endpoint remain null; the unattributed arithmetic difference is not an imputed change.','Federal source revenue is not equivalent to cash received or discretionary funding; the next-year column is not a same-year variance.']};
+}
