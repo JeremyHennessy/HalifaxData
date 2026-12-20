@@ -13,3 +13,15 @@ test('conditional offload bounds preserve rounding uncertainty and cohort perime
  for(const row of q.rows){const candidates=[];for(let k=0;k<=row.offloadCount;k++)if(Math.abs(200*k-2*row.reportedWithinPercent*row.offloadCount)<=row.offloadCount)candidates.push(k);assert.deepEqual(row.withinBounds,[candidates[0],candidates.at(-1)]);}
  for(const mutate of [x=>x.artifactSha256='x',x=>x.bundle.offloadResults.pop(),x=>x.bundle.offloadResults[2].populationNote=null,x=>x.bundle.offloadResults[0].offloadCount=0,x=>x.bundle.offloadResults[12].withinThresholdPercent=90,x=>x.bundle.offloadResults[0].sourcePeriodLabel='2025',x=>x.bundle.offloadStandard.iwkDirectiveApplicabilityIndependentlyEstablished=true]){const d=structuredClone(doc);mutate(d);assert.throws(()=>historicalOffloadBounds(d));}
 });
+
+test('historical offload planning has fixed denominators and exact conditional share extrema',async()=>{
+ const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
+ const q=historicalOffloadBounds(doc),p=q.planning;
+ assert.equal(p.targetOffloads,72033);assert.equal(p.topOffloads,35708);assert.deepEqual(p.topIds,[10,7,11].map(i=>'ambulance-offload-2022-r'+i));assert.equal(p.adopted,false);assert.equal(p.actualCost,null);assert.equal(p.staffingFeasibility,null);
+ assert.deepEqual(p.scenarios.map(x=>x.additionalTimelyOffloads),[721,3602,7204]);assert.deepEqual(p.topOutsideBounds,[30733,31086]);assert.deepEqual(p.targetOutsideBounds,[55556,56002]);
+ const top=q.rows.filter(x=>p.topIds.includes(x.id)),rest=q.rows.filter(x=>!p.topIds.includes(x.id)),sum=(a,i)=>a.reduce((n,x)=>n+x.outsideBounds[i],0);
+ let min=Infinity,max=-Infinity;
+ for(let a=sum(top,0);a<=sum(top,1);a++)for(let b=sum(rest,0);b<=sum(rest,1);b++){if(a+b<q.all.outsideBounds[0]||a+b>q.all.outsideBounds[1])continue;min=Math.min(min,100*a/(a+b));max=Math.max(max,100*a/(a+b));}
+ assert.ok(Math.abs(min-p.topShareOfAllTwelvePercent[0])<1e-12);assert.ok(Math.abs(max-p.topShareOfAllTwelvePercent[1])<1e-12);
+ for(const x of p.scenarios){assert.ok((x.additionalTimelyOffloads-1)*100<p.targetOffloads*x.targetPoints);assert.ok(x.additionalTimelyOffloads*100>=p.targetOffloads*x.targetPoints);assert.equal(x.concentratedRequiredGainPoints,100*x.additionalTimelyOffloads/p.topOffloads);}
+});

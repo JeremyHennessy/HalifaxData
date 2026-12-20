@@ -837,9 +837,11 @@ function ambulanceServiceNodes(r,pay){
  const volume=el('details');volume.append(el('summary','Historical offload volume and uncertainty'));
  try{
   const q=historicalOffloadBounds(r),range=x=>num(x[0])+'–'+num(x[1]);
+  const p=q.planning,pp=x=>x.toFixed(2)+' pp';
+  const planning=el('details');planning.append(el('summary','Historical service improvement benchmarks'),el('p','The three largest non-IWK delayed-offload volumes were '+p.ranked.slice(0,3).map(x=>x.institutionAsReported).join('; ')+'. They account for '+p.topShareOfAllTwelvePercent.map(x=>x.toFixed(2)).join('–')+'% of conditional delayed offloads across all 12 listed hospitals, including IWK.'),el('p','Illustrative improvement targets use '+num(p.targetOffloads)+' historical offloads at the 11 listed non-IWK hospitals. IWK is excluded from the target denominator because the source reports a pediatric cohort; the other rows are not established as adult-only.'),table(['Target gain','Extra timely offloads','Gain if concentrated at three hospitals'],p.scenarios.map(x=>[x.targetPoints+' pp',num(x.additionalTimelyOffloads),pp(x.concentratedRequiredGainPoints)])),note(p.limitations+' Costs, staffed capacity and clinical effects remain unknown.'));
   volume.append(el('p','Conditional 2022 volume outside 30 minutes: '+range(q.all.outsideBounds)+' of '+num(q.all.offloadCount)+' recorded offloads across 12 listed hospitals.'),
    el('p','Halifax Infirmary, Dartmouth General and Cobequid: '+range(q.selected.outsideBounds)+' of '+num(q.selected.offloadCount)+' recorded offloads outside 30 minutes.'),
-   note(q.limitations.join(' ')),
+   note(q.limitations.join(' ')),planning,
    el('p','Next decision evidence: comparable recent hospital-level counts, exact offload timestamps and exclusions, available staffed transfer capacity, staffing costs, and patient access/safety measures. No funded intervention or savings are established.'),
    button('Export conditional offload volume bounds',()=>downloadDossier(q,'historical-offload-volume-bounds.json')),
    disclose('Source rows and exact conditional bounds',q));
