@@ -6,7 +6,7 @@ test('service context remains distinct, historical and noncausal',()=>{assert.eq
 test('actual-byte loaders bind both independent receipts and artifacts',async()=>{const fetcher=async u=>new Response(fs.readFileSync(u));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.id,b.id);assert.equal((await getAmbulanceService(b,null,fetcher)).bundle.id,s.id);await assert.rejects(()=>getAmbulanceService(b,null,async()=>new Response('{}')));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.facts.length,24);});
 test('optional compensation failure leaves other collections available',async()=>{const c=await getCoverage(read('data/foundation.json').sources.map(s=>s.id),null,async u=>new Response(u==='data/ambulance/compensation-review.json'?'{}':fs.readFileSync(u)));assert.equal(c.collections.length,25);assert.deepEqual(c.unavailableOptionalCollections,['ambulance']);});
 
-import {historicalOffloadBounds,loadEvidence} from '../cityos/evidence.js';
+import {historicalOffloadBounds,ambulanceFeeControl,loadEvidence} from '../cityos/evidence.js';
 test('conditional offload bounds preserve rounding uncertainty and cohort perimeter',async()=>{
  const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
  const q=historicalOffloadBounds(doc);assert.deepEqual(q.all.outsideBounds,[55989,56435]);assert.deepEqual(q.selected.outsideBounds,[25567,25844]);assert.equal(q.selected.offloadCount,28110);assert.equal(q.actualCurrentOutcome,null);assert.equal(q.exactCountsEstablished,false);
@@ -24,4 +24,11 @@ test('historical offload planning has fixed denominators and exact conditional s
  for(let a=sum(top,0);a<=sum(top,1);a++)for(let b=sum(rest,0);b<=sum(rest,1);b++){if(a+b<q.all.outsideBounds[0]||a+b>q.all.outsideBounds[1])continue;min=Math.min(min,100*a/(a+b));max=Math.max(max,100*a/(a+b));}
  assert.ok(Math.abs(min-p.topShareOfAllTwelvePercent[0])<1e-12);assert.ok(Math.abs(max-p.topShareOfAllTwelvePercent[1])<1e-12);
  for(const x of p.scenarios){assert.ok((x.additionalTimelyOffloads-1)*100<p.targetOffloads*x.targetPoints);assert.ok(x.additionalTimelyOffloads*100>=p.targetOffloads*x.targetPoints);assert.equal(x.concentratedRequiredGainPoints,100*x.additionalTimelyOffloads/p.topOffloads);}
+});
+
+test('historical ambulance fee control binds the original fee and incomplete recommendation scope',async()=>{
+ const doc=await loadEvidence('ambulance-pay',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
+ const q=ambulanceFeeControl(doc);assert.deepEqual(q.impliedFeeBaseBounds,[129000000,131000000]);assert.deepEqual(q.scenarios.map(x=>x.requiredLawfullyExcludedCostBase),[500000,1000000,2000000]);assert.equal(q.actualSavings,null);assert.equal(q.currentContractRate,null);assert.equal(q.currentCompliance,null);assert.equal(q.adopted,false);
+ for(const s of q.scenarios)assert.equal(s.requiredLawfullyExcludedCostBase*q.ratePercent/100,s.assumedOneTimeAuditCost);
+ for(const mutate of [x=>x.artifactSha256='x',x=>x.bundle.facts.find(f=>f.measure==='management_fee'&&f.sourceColumnLabel==='2021-22').value='6500001',x=>x.bundle.recommendationLinks[1].currentComplianceVerified=true,x=>x.bundle.recommendationLinks[0].targetCompletionAsReported='2026',x=>x.bundle.recommendationLinks[1].targetCompletionAsReported=null,x=>x.bundle.facts.pop(),x=>x.bundle.facts.find(f=>f.measure==='management_fee_rate'&&f.sourceColumnLabel==='2021-22').value='3']){const d=structuredClone(doc);mutate(d);assert.throws(()=>ambulanceFeeControl(d));}
 });
