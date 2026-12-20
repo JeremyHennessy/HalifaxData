@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection} from '../cityos/evidence.js';
+import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection} from '../cityos/evidence.js';
 
 test('provincial stress reuses exact reviewed table, preserves scope and matches independent integer oracle',async()=>{
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
@@ -49,4 +49,21 @@ test('historical budget protection options reconcile exact reviewed scope and in
   assert.equal(q.lines.length,25);assert.equal(q.actualOutcome,null);assert.equal(q.forecast,false);
  }
  for(const [t,s] of [[4,50],[-1,50],[0,1],[true,50],[0,'50']])assert.throws(()=>provincialBudgetProtection(doc,t,s));
+});
+
+test('stressed protection composes disjoint pressure once and balances on stressed envelopes',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-20',fetcher});
+ const bases=[858132300000n,551672700000n,832130300000n,103010700000n],eligible=[1729626100000n,897495800000n,608697700000n,428740100000n];
+ for(const a of [0,-100,-300])for(const b of [0,-100,-300])for(const c of [0,200,500])for(const d of [0,500,1000])for(let t=0;t<4;t++)for(const s of [0,25,50,75,100]){
+  const rates=[a,b,c,d],q=provincialStressedBudgetProtection(doc,rates,t,s);
+  const gap=129454200000n+(-bases[0]*BigInt(a)-bases[1]*BigInt(b)+bases[2]*BigInt(c)+bases[3]*BigInt(d))/10000n;
+  const revenue=(gap*BigInt(s)+50n)/100n,cut=gap-revenue,remaining=eligible[t]+(t===0?bases[2]*BigInt(c)/10000n:0n),tax=bases[0]*(10000n+BigInt(a))/10000n;
+  assert.equal(BigInt(q.baseDeficitCents),gap);assert.equal(BigInt(q.noActionBalanceCents),-gap);assert.equal(BigInt(q.extraRevenueCents),revenue);assert.equal(BigInt(q.expenseReductionCents),cut);
+  assert.equal(BigInt(q.remainingDepartmentBaseCents),remaining);assert.equal(BigInt(q.majorTaxReceiptBaseCents),tax);
+  assert.equal(BigInt(q.protectedDepartmentBaseCents)+remaining,eligible[0]+bases[2]*BigInt(c)/10000n);
+  assert.equal(BigInt(q.expenseBurdenBpCeil),(cut*10000n+remaining-1n)/remaining);assert.equal(BigInt(q.revenueBurdenBpCeil),(revenue*10000n+tax-1n)/tax);
+  assert.equal(q.conditionalBalanceCents,0);assert.equal(q.actualOutcome,null);assert.equal(q.forecast,false);
+ }
+ for(const [rates,t,s] of [[[1,0,0,0],0,50],[[0,0,0,0],4,50],[[0,0,0,0],0,1]])assert.throws(()=>provincialStressedBudgetProtection(doc,rates,t,s));
 });

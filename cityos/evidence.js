@@ -1797,3 +1797,35 @@ export function provincialBudgetProtection(doc,tier,share){
  const ceilBp=(x,y)=>Number((BigInt(x)*10000n+BigInt(y)-1n)/BigInt(y));
  return {classification:'conditional_historical_budget_protection_not_service_protection',fiscalYear:'2026-27',tier,revenueSharePct:share,baseDeficitCents:gap,extraRevenueCents:revenue,expenseReductionCents:reduction,remainingDepartmentBaseCents:eligible,protectedDepartmentBaseCents:departmental-eligible,majorTaxReceiptBaseCents:taxBase,expenseBurdenBpCeil:ceilBp(reduction,eligible),revenueBurdenBpCeil:ceilBp(revenue,taxBase),conditionalBalanceCents:-gap+revenue+reduction,lines,taxSourceRows:baseline.groups[0].rows,balanceSource:pick('summary','Provincial Surplus (Deficit) - After Contingency'),sourceBundleSha256:baseline.sourceBundleSha256,reviewSha256:baseline.reviewSha256,actualOutcome:null,forecast:false,limitations:['Historical March 2026 amended estimate only; no current forecast.','Remaining departmental budgets are not discretionary expenditure.','Ratios are arithmetic requirements rounded upward to a basis point, not proposed tax rates or achievable savings.','Fixed departmental budgets do not establish protected service outcomes; implementation costs, access, staffing, statutory constraints and economic response are unknown.','Consolidation adjustments, contingency and four nondepartmental expense lines remain fixed.']};
 }
+
+// Apply the existing disjoint historical stress before the existing protection policy arithmetic.
+function composeStressedProtection(stress, protection){
+ const require=(v)=>{if(!v)throw Error('Stressed budget protection does not reconcile');};
+ const {tier,revenueSharePct:share}=protection;
+ const gap=-stress.balanceCents;
+ const healthChange=stress.groups[2].changeCents;
+ const eligible=protection.remainingDepartmentBaseCents+(tier===0?healthChange:0);
+ const protectedBase=protection.protectedDepartmentBaseCents+(tier===0?0:healthChange);
+ const taxBase=stress.groups[0].baseCents+stress.groups[0].changeCents;
+ require([gap,eligible,protectedBase,taxBase].every(Number.isSafeInteger)&&gap>=0&&eligible>0&&taxBase>0);
+ require(eligible+protectedBase===protection.remainingDepartmentBaseCents+protection.protectedDepartmentBaseCents+healthChange);
+ // Round the revenue share to nearest cent, half up, and allocate the residual to expense reduction.
+ const revenue=Number((BigInt(gap)*BigInt(share)+50n)/100n);
+ const reduction=gap-revenue;
+ require(reduction>=0&&reduction<=eligible);
+ const ceilBp=(x,y)=>Number((BigInt(x)*10000n+BigInt(y)-1n)/BigInt(y));
+ const balance=stress.balanceCents+revenue+reduction;
+ require(balance===0);
+ return {...protection,classification:'conditional_stressed_historical_budget_protection_not_service_protection',
+  baseDeficitCents:gap,unstressedDeficitCents:protection.baseDeficitCents,
+  noActionBalanceCents:stress.balanceCents,stressRatesBp:stress.groups.map(g=>g.rateBp),
+  stressGroups:stress.groups,stressSummary:stress.summary,
+  extraRevenueCents:revenue,expenseReductionCents:reduction,
+  remainingDepartmentBaseCents:eligible,protectedDepartmentBaseCents:protectedBase,majorTaxReceiptBaseCents:taxBase,
+  expenseBurdenBpCeil:ceilBp(reduction,eligible),revenueBurdenBpCeil:ceilBp(revenue,taxBase),
+  conditionalBalanceCents:balance,actualOutcome:null,forecast:false,
+  limitations:[...protection.limitations,'Stress is applied first to disjoint reviewed source groups; the balancing response is then measured on the stressed denominators. The original line-level amounts in this export are the historical source inputs, not a proposed allocation of reductions.','Health and long-term care cost pressure increases the eligible envelope only when those departments are not protected; otherwise it increases the protected envelope. Debt servicing remains outside the reduction envelope.','Additional revenue and expense reduction are assumed arithmetic adjustments, not feasible measures or a policy adoption. No service outcome or implementation authority is established.']};
+}
+export function provincialStressedBudgetProtection(doc,rates,tier,share){
+ return composeStressedProtection(provincialFiscalStress(doc,rates),provincialBudgetProtection(doc,tier,share));
+}

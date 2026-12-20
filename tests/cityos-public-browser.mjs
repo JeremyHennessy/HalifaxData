@@ -394,6 +394,11 @@ const reliability=page.locator('#transit-reliability-benchmark');
    const nsProtectionDownload=page.waitForEvent('download');await nsProtection.getByRole('button',{name:'Export conditional budget protection'}).click();const nsProtectionExport=JSON.parse(await readHealthExport(await(await nsProtectionDownload).path(),'utf8'));
    assert.equal(nsProtectionExport.expenseReductionCents,0);assert.equal(nsProtectionExport.actualOutcome,null);assert.equal(nsProtectionExport.forecast,false);
    await nsProtection.locator('#ns-protection-share').selectOption('50');
+   await nsProtection.locator('#ns-protection-stress').selectOption('moderate');
+   assert.match(await nsProtection.locator('#ns-protection-result').innerText(),/Conditional stressed deficit to close:.*1,653,453,910\.00/s);
+   assert.match(await nsProtection.locator('#ns-protection-result').innerText(),/19\.29%/);
+   const stressedDownload=page.waitForEvent('download');await nsProtection.getByRole('button',{name:'Export conditional budget protection'}).click();const stressedExport=JSON.parse(await readHealthExport(await(await stressedDownload).path(),'utf8'));
+   assert.equal(stressedExport.noActionBalanceCents,-165345391000);assert.equal(stressedExport.conditionalBalanceCents,0);assert.equal(stressedExport.actualOutcome,null);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await nsProtection.screenshot({path:out+'/published-cityos-ns-budget-protection-'+width+'.png'});await nsProtection.locator(':scope > summary').click();report.assertions.push('Provincial historical budget protection, recalculation and export '+width);
 
