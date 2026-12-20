@@ -1829,3 +1829,35 @@ function composeStressedProtection(stress, protection){
 export function provincialStressedBudgetProtection(doc,rates,tier,share){
  return composeStressedProtection(provincialFiscalStress(doc,rates),provincialBudgetProtection(doc,tier,share));
 }
+
+// Conditional integer count bounds from the already accepted historical hospital table.
+export function historicalOffloadBounds(doc){
+ const need=(ok)=>{if(!ok)throw Error('Historical offload volume bounds unavailable');};
+ need(doc?.entry?.id==='ambulance-service'&&doc.artifactSha256==='dc4226a5232e68a489c9e094676d012499d8cfa5b89706f2ea0d34ffc23dfe12'&&doc.receiptSha256==='6656b8643cd601b7dbe9cc2ca71c9b0a1e80e3f94a4a9d45a49871710553f8d8'&&doc.receipt?.status==='accepted'&&doc.receipt.bundleSha256===doc.artifactSha256);
+ const b=doc.bundle,rs=b.offloadResults;
+ need(b.schemaVersion==='ambulance-service-evidence-v1'&&Array.isArray(rs)&&rs.length===14&&b.offloadStandard.thresholdMinutes===30&&b.offloadStandard.iwkDirectiveApplicabilityIndependentlyEstablished===false&&b.offloadStandard.targetPercent===null);
+ const integerBounds=(n,p)=>{
+  need(Number.isSafeInteger(n)&&n>0&&n<=1000000000&&Number.isInteger(p)&&p>=0&&p<=100);
+  // Include both half-point endpoints because the source tie convention is unknown.
+  return [Math.max(0,Math.ceil(n*(2*p-1)/200)),Math.min(n,Math.floor(n*(2*p+1)/200))];
+ };
+ const rows=rs.slice(0,12).map((x,i)=>{
+  need(x.id==='ambulance-offload-2022-r'+(i+1)&&x.role==='hospital'&&x.thresholdMinutes===30&&x.periodType==='calendar_year'&&x.sourcePeriodLabel==='2022'&&x.populationNote===(i===2?'Patients aged 16 years and younger only':null));
+  return {id:x.id,institutionAsReported:x.institutionAsReported,offloadCount:x.offloadCount,reportedWithinPercent:x.withinThresholdPercent,populationNote:x.populationNote,withinBounds:integerBounds(x.offloadCount,x.withinThresholdPercent),sourceLocator:x.locator};
+ });
+ const n=rows.reduce((s,x)=>s+x.offloadCount,0),average=rs[12],total=rs[13];
+ need(n===73188&&average.id==='ambulance-offload-2022-r13'&&average.role==='aggregate'&&average.offloadCount===null&&average.withinThresholdPercent===23&&total.id==='ambulance-offload-2022-r14'&&total.role==='aggregate'&&total.offloadCount===n&&total.withinThresholdPercent===null&&[average,total].every(x=>x.thresholdMinutes===30&&x.sourcePeriodLabel==='2022'&&x.periodType==='calendar_year'));
+ const sum=(xs,i)=>xs.reduce((s,x)=>s+x.withinBounds[i],0);
+ const aggregate=integerBounds(n,average.withinThresholdPercent);
+ const within=[Math.max(aggregate[0],sum(rows,0)),Math.min(aggregate[1],sum(rows,1))];
+ need(within[0]<=within[1]);
+ const group=(ids)=>{
+  const included=rows.filter(x=>ids.includes(x.id)),rest=rows.filter(x=>!ids.includes(x.id)),count=included.reduce((s,x)=>s+x.offloadCount,0);
+  need(included.length===ids.length&&ids.length>0);
+  const w=[Math.max(sum(included,0),within[0]-sum(rest,1)),Math.min(sum(included,1),within[1]-sum(rest,0))];
+  need(w[0]<=w[1]);
+  return {ids,offloadCount:count,withinBounds:w,outsideBounds:[count-w[1],count-w[0]]};
+ };
+ const all=group(rows.map(x=>x.id)),selected=group([10,11,12].map(i=>'ambulance-offload-2022-r'+i));
+ return {classification:'derived_conditional_historical_rounding_bounds',period:'2022',thresholdMinutes:30,all,selected,rows:rows.map(x=>({...x,outsideBounds:group([x.id]).outsideBounds})),source: b.source,artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,aggregateSourceLocators:[average.locator,total.locator],actualCurrentOutcome:null,exactCountsEstablished:false,limitations:['Assumes the printed percentages were rounded to nearest whole percentage point; both half-point boundaries included because tie convention is unknown.','Aggregate 23% is treated as the weighted result for these same 12 hospital rows; bounds are conditional, not observed exact counts.','Selected cohort is Halifax Infirmary, Dartmouth General and Cobequid only; IWK remains in the 12-hospital aggregate with its stated pediatric scope.','Source exclusions and recording limitations remain. Counts outside 30 minutes do not quantify excess minutes, staff hours, clinical harm, current service, cost or intervention effectiveness.']};
+}
