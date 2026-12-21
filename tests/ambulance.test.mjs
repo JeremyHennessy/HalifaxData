@@ -6,7 +6,7 @@ test('service context remains distinct, historical and noncausal',()=>{assert.eq
 test('actual-byte loaders bind both independent receipts and artifacts',async()=>{const fetcher=async u=>new Response(fs.readFileSync(u));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.id,b.id);assert.equal((await getAmbulanceService(b,null,fetcher)).bundle.id,s.id);await assert.rejects(()=>getAmbulanceService(b,null,async()=>new Response('{}')));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.facts.length,24);});
 test('optional compensation failure leaves other collections available',async()=>{const c=await getCoverage(read('data/foundation.json').sources.map(s=>s.id),null,async u=>new Response(u==='data/ambulance/compensation-review.json'?'{}':fs.readFileSync(u)));assert.equal(c.collections.length,25);assert.deepEqual(c.unavailableOptionalCollections,['ambulance']);});
 
-import {historicalOffloadBounds,ambulanceFeeControl,offloadResourceFeasibility,loadEvidence} from '../cityos/evidence.js';
+import {historicalOffloadBounds,ambulanceFeeControl,offloadResourceFeasibility,optimizeOffloadResources,loadEvidence} from '../cityos/evidence.js';
 test('conditional offload bounds preserve rounding uncertainty and cohort perimeter',async()=>{
  const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
  const q=historicalOffloadBounds(doc);assert.deepEqual(q.all.outsideBounds,[55989,56435]);assert.deepEqual(q.selected.outsideBounds,[25567,25844]);assert.equal(q.selected.offloadCount,28110);assert.equal(q.actualCurrentOutcome,null);assert.equal(q.exactCountsEstablished,false);
@@ -58,4 +58,20 @@ test('hypothetical offload funding and staffed capacity are exact and fail close
  assert.equal(run({...s,siteCapacity:{...s.siteCapacity,[sites[0].id]:'0'}}).options[4].classification,'conditional_constraint_exceeded');
  assert.equal(run({...s,topCostCAD:'1e2'}).options[4].costCents,null);assert.equal(run({...s,otherCostCAD:''}).options[2].costCents,36020000);
  assert.doesNotThrow(()=>JSON.stringify(r));
+});
+
+
+test('bounded optimizer uses exact retained evidence and explicit hypothetical resources',async()=>{
+ const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
+ const p=historicalOffloadBounds(doc).planning,sites=p.allocationAlternatives.options[0].sites;
+ const s={budgetCAD:'400000',availableStaffMinutes:'40000',topCostCAD:'100',otherCostCAD:'150',topStaffMinutes:'10',otherStaffMinutes:'20',siteCapacity:Object.fromEntries(sites.map(x=>[x.id,'3602']))};
+ const run=x=>offloadResourceFeasibility(p,x).optimizedAlternative,r=run(s);
+ assert.deepEqual([r.status,r.gain,r.opportunities,r.staffMinutes,r.costCents],['conditional_optimum',2827,3537,40000,37685000]);assert.equal(r.adopted,false);assert.equal(r.actualOutcome,null);
+ for(const a of r.allocations){const site=sites.find(x=>x.id===a.id);assert.ok(a.opportunities<=Math.min(3602,site.conditionalDelayedLowerBound));assert.equal(a.modeledGain,Math.floor(a.opportunities*4/5));assert.ok(a.modeledGain>=Math.ceil(site.offloadCount/100));}
+ assert.equal(r.allocations.reduce((n,x)=>n+x.modeledGain,0),r.gain);assert.equal(run({}).status,'unknown');assert.equal(run({...s,availableStaffMinutes:'0'}).reason,'resource_floor');assert.equal(run({...s,siteCapacity:{...s.siteCapacity,[sites[0].id]:'0'}}).reason,'site_floor');assert.deepEqual(run(s),r);
+});
+
+test('bounded exact optimizer agrees with exhaustive small-instance oracle',()=>{
+ function brute(s,p,env,percent){let best=-1;function walk(i,a,g,c,m){if(a>env||c>p.budgetCents||m>p.staffMinutes)return;if(i===s.length){best=Math.max(best,g);return;}const x=s[i];for(let k=0;k<=Math.min(x.capacity,x.delayed);k++){const y=Math.floor(k*percent/100);if(y>=Math.ceil(x.n/100))walk(i+1,a+k,g+y,c+k*(x.top?p.topCost:p.otherCost),m+k*(x.top?p.topMinutes:p.otherMinutes));}}walk(0,0,0,0,0);return best;}
+ for(const percent of [60,75,80,90,100])for(const budgetCents of [4,10,17,30,100])for(const staffMinutes of [4,12,20,100])for(const rates of [[1,2,2,1],[2,1,1,2],[0,0,0,0]]){const s=[{id:'a',n:101,delayed:7,capacity:6,top:true},{id:'b',n:50,delayed:7,capacity:5,top:false},{id:'c',n:100,delayed:6,capacity:4,top:true}];const [topCost,otherCost,topMinutes,otherMinutes]=rates;const p={budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes};const got=optimizeOffloadResources(s,p,12,percent);assert.equal(got.status==='conditional_optimum'?got.gain:-1,brute(s,p,12,percent));}
 });

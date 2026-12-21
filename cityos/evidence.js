@@ -1901,6 +1901,42 @@ function offloadAllocationAlternatives(rows,top,slots){
  return {classification:'conditional_historical_resource_allocation_not_adopted',targetPoints:5,assumedOpportunityEnvelope:slots,denominator:n,minimumAccessAssumptionPoints:1,minimumAccessRequiredOpportunities:floorTotal,adverseMinimumAccessRequiredOpportunities:robustFloorTotal,adverseConversionAssumptionPercent:80,options,actualCost:null,staffedCapacity:null,actualServiceOutcome:null,adopted:false,limitations:'One opportunity is assumed to yield one additional timely transfer in the nominal case; adverse sensitivity assumes 80% realization, rounded down separately at each hospital. A one-point floor is an illustrative access constraint, not a clinical equity standard. Equal opportunity counts do not establish equal staffing, costs, feasibility, clinical safety or patient outcomes. No current data or adopted policy.'};
 }
 
+// Exact bounded hypothetical optimizer; shared group rates, integer cents/minutes, no real effect.
+export function optimizeOffloadResources(sites, inputs, envelope=3602, percent=80) {
+ const valid=x=>Number.isSafeInteger(x)&&x>=0;
+ if(!Array.isArray(sites)||!sites.length||new Set(sites.map(s=>s.id)).size!==sites.length||!valid(envelope)||envelope>3602||!Number.isInteger(percent)||percent<1||percent>100) throw Error('invalid model');
+ const {budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes}=inputs??{};
+ const resources=[budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes];
+ if(resources.some(x=>!valid(x)||x>1e12)||sites.some(s=>!valid(s.capacity)))return {status:'unknown'};
+ if(sites.some(s=>!valid(s.n)||s.n<1||!valid(s.delayed)||typeof s.top!=='boolean'))throw Error('invalid site');
+ const gain=a=>Math.floor(a*percent/100), attempts=g=>Math.ceil(g*100/percent);
+ const prepared=sites.map(s=>({...s,lo:Math.ceil(s.n/100),hi:gain(Math.min(s.capacity,s.delayed,envelope))}));
+ if(prepared.some(s=>s.lo>s.hi))return {status:'infeasible',reason:'site_floor'};
+ const M=gain(envelope), INF=envelope+1;
+ function frontier(group){
+  let dp=new Int32Array(M+1).fill(INF);dp[0]=0;const parents=[];
+  for(const s of group){const next=new Int32Array(M+1).fill(INF),take=new Int32Array(M+1).fill(-1);
+   for(let j=0;j<=M;j++)if(dp[j]<INF){for(let k=s.lo;k<=Math.min(s.hi,M-j);k++){
+    const a=dp[j]+attempts(k);if(a<next[j+k]){next[j+k]=a;take[j+k]=k;}
+   }}dp=next;parents.push(take);}
+  const low=group.reduce((a,s)=>a+s.lo,0);let high=M;while(high>=low&&dp[high]===INF)high--;
+  return {dp,low,high,recover(g){const out=[];for(let i=group.length-1;i>=0;i--){const k=parents[i][g];if(k<0)throw Error('reconstruction');out.push({id:group[i].id,opportunities:attempts(k),modeledGain:k});g-=k;}if(g!==0)throw Error('reconstruction total');return out.reverse();}};
+ }
+ const t=frontier(prepared.filter(s=>s.top)),o=frontier(prepared.filter(s=>!s.top));
+ let best=null;
+ const fits=(ta,oa)=>ta+oa<=envelope&&ta*topCost+oa*otherCost<=budgetCents&&ta*topMinutes+oa*otherMinutes<=staffMinutes;
+ // Minimum attempts are monotone in total gains: reduce one site's gain.
+ for(let j=o.low;j<=o.high;j++){
+  const oa=o.dp[j];if(t.high<t.low||!fits(t.dp[t.low],oa))continue;
+  let lo=t.low,hi=t.high;while(lo<hi){const mid=Math.floor((lo+hi+1)/2);if(fits(t.dp[mid],oa))lo=mid;else hi=mid-1;}
+  const ta=t.dp[lo],g=lo+j,staff=ta*topMinutes+oa*otherMinutes,cost=ta*topCost+oa*otherCost,used=ta+oa;
+  const key=[-g,staff,cost,used,j];if(!best||key.some((v,i)=>v<best.key[i]&&key.slice(0,i).every((x,k)=>x===best.key[k])))best={key,g,staff,cost,used,tg:lo,og:j};
+ }
+ if(!best)return {status:'infeasible',reason:'resource_floor'};
+ const allocations=[...t.recover(best.tg),...o.recover(best.og)];
+ return {status:'conditional_optimum',gain:best.g,staffMinutes:best.staff,costCents:best.cost,opportunities:best.used,allocations,adopted:false,actualCost:null,actualOutcome:null};
+}
+
 export function offloadResourceFeasibility(planning,scenario){
  const need=ok=>{if(!ok)throw Error('Conditional offload resource comparison unavailable');};
  const a=planning?.allocationAlternatives,top=new Set(planning?.topIds??[]);
@@ -1929,7 +1965,9 @@ export function offloadResourceFeasibility(planning,scenario){
   const statuses=[budgetStatus,minutesStatus,...checks.map(x=>x.status)];
   return {id:o.id,label:o.label,usedOpportunities:used,costCents:cost,staffMinutes:staff,budgetStatus,minutesStatus,siteChecks:checks,modeledAdverseTimely:o.adverseTimelyOffloads,classification:used===0?'no_incremental_intervention':statuses.includes('exceeded')?'conditional_constraint_exceeded':statuses.includes('unknown')?'unknown':'conditional_resource_fit'};
  });
- return {classification:'hypothetical_resource_screen_not_adopted',jurisdiction:'Nova Scotia; 11 listed non-IWK hospitals',historicalReferencePeriod:'2022',scenarioInputs:{budgetCAD:scenario?.budgetCAD??null,availableStaffMinutes:scenario?.availableStaffMinutes??null,topCostCAD:scenario?.topCostCAD??null,otherCostCAD:scenario?.otherCostCAD??null,topStaffMinutes:scenario?.topStaffMinutes??null,otherStaffMinutes:scenario?.otherStaffMinutes??null,siteCapacity:capacity},budgetCents:budget,availableStaffMinutes:minutes,options,actualFunding:null,actualStaffedCapacity:null,actualCost:null,adopted:false,limitations:'All resource inputs are user-supplied hypothetical assumptions; blank or invalid required input is unknown. Costs and staff minutes are constant per opportunity within each group, not verified hospital costs. Site capacities are assumed, not historical delayed volumes. A resource fit is not clinical feasibility, effectiveness, safety, funding authorization or adoption.'};
+ const optimized=optimizeOffloadResources(a.options[0].sites.map(s=>({id:s.id,n:s.offloadCount,delayed:s.conditionalDelayedLowerBound,capacity:capacity[s.id],top:top.has(s.id)})),{budgetCents:budget,staffMinutes:minutes,topCost:rates.top.cost,otherCost:rates.other.cost,topMinutes:rates.top.minutes,otherMinutes:rates.other.minutes},a.assumedOpportunityEnvelope,a.adverseConversionAssumptionPercent);
+ const optimizedAlternative={...optimized,adopted:false,actualCost:null,actualOutcome:null,realizationAssumptionPercent:a.adverseConversionAssumptionPercent,minimumAccessAssumptionPoints:a.minimumAccessAssumptionPoints,objective:'Maximize integer modeled timely transfers within the common resource envelope, with illustrative minimum at every included hospital; ties minimize staff minutes, cost, then opportunities. Not a clinical or financial recommendation.'};
+ return {optimizedAlternative,classification:'hypothetical_resource_screen_not_adopted',jurisdiction:'Nova Scotia; 11 listed non-IWK hospitals',historicalReferencePeriod:'2022',scenarioInputs:{budgetCAD:scenario?.budgetCAD??null,availableStaffMinutes:scenario?.availableStaffMinutes??null,topCostCAD:scenario?.topCostCAD??null,otherCostCAD:scenario?.otherCostCAD??null,topStaffMinutes:scenario?.topStaffMinutes??null,otherStaffMinutes:scenario?.otherStaffMinutes??null,siteCapacity:capacity},budgetCents:budget,availableStaffMinutes:minutes,options,actualFunding:null,actualStaffedCapacity:null,actualCost:null,adopted:false,limitations:'All resource inputs are user-supplied hypothetical assumptions; blank or invalid required input is unknown. Costs and staff minutes are constant per opportunity within each group, not verified hospital costs. Site capacities are assumed, not historical delayed volumes. A resource fit is not clinical feasibility, effectiveness, safety, funding authorization or adoption.'};
 }
 
 // Historical service benchmarks; conditional allocation alternatives, no funding or decision adoption.
