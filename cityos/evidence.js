@@ -1863,7 +1863,41 @@ export function historicalOffloadBounds(doc){
  return {classification:'derived_conditional_historical_rounding_bounds',period:'2022',thresholdMinutes:30,all,selected,rows:boundedRows,planning:offloadPlanning(boundedRows,all),source: b.source,artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,aggregateSourceLocators:[average.locator,total.locator],actualCurrentOutcome:null,exactCountsEstablished:false,limitations:['Assumes the printed percentages were rounded to nearest whole percentage point; both half-point boundaries included because tie convention is unknown.','Aggregate 23% is treated as the weighted result for these same 12 hospital rows; bounds are conditional, not observed exact counts.','Selected cohort is Halifax Infirmary, Dartmouth General and Cobequid only; IWK remains in the 12-hospital aggregate with its stated pediatric scope.','Source exclusions and recording limitations remain. Counts outside 30 minutes do not quantify excess minutes, staff hours, clinical harm, current service, cost or intervention effectiveness.']};
 }
 
-// Historical service benchmarks; no allocation, funding or decision adoption.
+function offloadAllocationAlternatives(rows,top,slots){
+ const need=ok=>{if(!ok)throw Error('Historical offload allocation unavailable');};
+ const sum=(xs,key)=>xs.reduce((s,x)=>s+x[key],0);
+ const n=sum(rows,'offloadCount'),ids=new Set(top.map(x=>x.id));
+ need(rows.length===11&&n===72033&&ids.size===3&&top.every(x=>rows.includes(x))&&slots===3602);
+ // Hamilton apportionment, deterministic tie-break by stable source ID.
+ const apportion=(count,eligible)=>{
+  const total=sum(eligible,'offloadCount');
+  need(Number.isSafeInteger(count)&&count>=0&&total>0);
+  const parts=eligible.map(x=>({id:x.id,allocated:Math.floor(count*x.offloadCount/total),remainder:(count*x.offloadCount)%total}));
+  const left=count-sum(parts,'allocated');
+  need(left>=0&&left<parts.length);
+  parts.sort((a,b)=>b.remainder-a.remainder||(a.id<b.id?-1:a.id>b.id?1:0));
+  for(let i=0;i<left;i++)parts[i].allocated++;
+  return new Map(parts.map(x=>[x.id,x.allocated]));
+ };
+ const floor=new Map(rows.map(x=>[x.id,Math.ceil(x.offloadCount/100)]));
+ const floorTotal=[...floor.values()].reduce((a,b)=>a+b,0);
+ need(floorTotal<=slots);
+ const uniform=apportion(slots,rows),concentrated=apportion(slots,top),hybrid=apportion(slots-floorTotal,top);
+ const options=[['no_action','No additional transfer opportunities',new Map()],['distributed','Across 11 listed hospitals',uniform],['concentrated','Three largest delayed-volume hospitals',concentrated],['minimum_access','At least one point at each hospital, remainder at three',new Map(rows.map(x=>[x.id,floor.get(x.id)+(hybrid.get(x.id)??0)]))]].map(([id,label,allocation])=>{
+  const sites=rows.map(x=>{
+   const attempts=allocation.get(x.id)??0;
+   need(Number.isSafeInteger(attempts)&&attempts>=0&&attempts<=x.outsideBounds[0]);
+   return {id:x.id,institutionAsReported:x.institutionAsReported,offloadCount:x.offloadCount,conditionalDelayedLowerBound:x.outsideBounds[0],assumedOpportunities:attempts,nominalGainPoints:100*attempts/x.offloadCount,adverseTimely:Math.floor(attempts*80/100)};
+  });
+  const used=sum(sites,'assumedOpportunities'),adverse=sum(sites,'adverseTimely');
+  need(used===(id==='no_action'?0:slots));
+  if(id==='minimum_access')need(sites.every(x=>x.assumedOpportunities>=floor.get(x.id)));
+  return {id,label,sites,usedOpportunities:used,unusedOpportunities:slots-used,coveredSites:sites.filter(x=>x.assumedOpportunities>0).length,nominalGainPoints:100*used/n,minimumSiteGainPoints:Math.min(...sites.map(x=>x.nominalGainPoints)),maximumSiteGainPoints:Math.max(...sites.map(x=>x.nominalGainPoints)),adverseTimelyOffloads:adverse,adverseGainPoints:100*adverse/n,adverseShortfallToTarget:slots-adverse};
+ });
+ return {classification:'conditional_historical_resource_allocation_not_adopted',targetPoints:5,assumedOpportunityEnvelope:slots,denominator:n,minimumAccessAssumptionPoints:1,minimumAccessRequiredOpportunities:floorTotal,adverseConversionAssumptionPercent:80,options,actualCost:null,staffedCapacity:null,actualServiceOutcome:null,adopted:false,limitations:'One opportunity is assumed to yield one additional timely transfer in the nominal case; adverse sensitivity assumes 80% realization, rounded down separately at each hospital. A one-point floor is an illustrative access constraint, not a clinical equity standard. Equal opportunity counts do not establish equal staffing, costs, feasibility, clinical safety or patient outcomes. No current data or adopted policy.'};
+}
+
+// Historical service benchmarks; conditional allocation alternatives, no funding or decision adoption.
 function offloadPlanning(rows,all){
  const need=ok=>{if(!ok)throw Error('Historical offload planning bounds unavailable');};
  const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),bound=(a,i)=>a.reduce((s,x)=>s+x.outsideBounds[i],0);
@@ -1877,7 +1911,7 @@ function offloadPlanning(rows,all){
  need(a0<=a1&&bMax>=bound(rest,0)&&bMin<=bound(rest,1)&&a0+bMax>=L&&a1+bMin<=U);
  const n=sum(nonIwk,'offloadCount'),t=sum(top,'offloadCount'),targetOutsideBounds=group(nonIwk);
  const scenarios=[1,5,10].map(targetPoints=>{const additionalTimelyOffloads=Math.ceil(n*targetPoints/100);need(additionalTimelyOffloads<=targetOutsideBounds[0]&&additionalTimelyOffloads<=a0);return {targetPoints,additionalTimelyOffloads,allListedNonIwkRequiredGainPoints:100*additionalTimelyOffloads/n,concentratedRequiredGainPoints:100*additionalTimelyOffloads/t};});
- return {classification:'conditional_historical_service_planning_not_adopted',period:'2022',rankingBasis:'outside-30-minute count, not rate or harm; IWK excluded from ranking and targets',ranked:ranked.map(x=>({id:x.id,institutionAsReported:x.institutionAsReported,outsideBounds:x.outsideBounds})),topIds:top.map(x=>x.id),topOffloads:t,topOutsideBounds:[a0,a1],topShareOfAllTwelvePercent:[100*a0/(a0+bMax),100*a1/(a1+bMin)],shareDenominator:'all 12 listed hospitals including pediatric IWK',targetDenominator:'11 listed non-IWK hospitals, not all provincial hospitals or an adult-only patient population',targetOffloads:n,targetOutsideBounds,scenarios,actualCost:null,staffingFeasibility:null,clinicalOutcome:null,adopted:false,limitations:'Fixed historical volume; each extra timely offload replaces one outside threshold. Targets are illustrative aggregate percentage-point gains, not facility-specific allocations, measured savings, achievable gains or policy recommendations.'};
+ return {classification:'conditional_historical_service_planning_not_adopted',period:'2022',rankingBasis:'outside-30-minute count, not rate or harm; IWK excluded from ranking and targets',ranked:ranked.map(x=>({id:x.id,institutionAsReported:x.institutionAsReported,outsideBounds:x.outsideBounds})),topIds:top.map(x=>x.id),topOffloads:t,topOutsideBounds:[a0,a1],topShareOfAllTwelvePercent:[100*a0/(a0+bMax),100*a1/(a1+bMin)],shareDenominator:'all 12 listed hospitals including pediatric IWK',targetDenominator:'11 listed non-IWK hospitals, not all provincial hospitals or an adult-only patient population',targetOffloads:n,targetOutsideBounds,scenarios,allocationAlternatives:offloadAllocationAlternatives(nonIwk,top,scenarios[1].additionalTimelyOffloads),actualCost:null,staffingFeasibility:null,clinicalOutcome:null,adopted:false,limitations:'Fixed historical volume; each extra timely offload replaces one outside threshold. Targets are illustrative aggregate percentage-point gains, not facility-specific allocations, measured savings, achievable gains or policy recommendations.'};
 }
 
 
