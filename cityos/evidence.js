@@ -1882,8 +1882,11 @@ function offloadAllocationAlternatives(rows,top,slots){
  const floor=new Map(rows.map(x=>[x.id,Math.ceil(x.offloadCount/100)]));
  const floorTotal=[...floor.values()].reduce((a,b)=>a+b,0);
  need(floorTotal<=slots);
- const uniform=apportion(slots,rows),concentrated=apportion(slots,top),hybrid=apportion(slots-floorTotal,top);
- const options=[['no_action','No additional transfer opportunities',new Map()],['distributed','Across 11 listed hospitals',uniform],['concentrated','Three largest delayed-volume hospitals',concentrated],['minimum_access','At least one point at each hospital, remainder at three',new Map(rows.map(x=>[x.id,floor.get(x.id)+(hybrid.get(x.id)??0)]))]].map(([id,label,allocation])=>{
+ const robustFloor=new Map(rows.map(x=>[x.id,Math.ceil(5*floor.get(x.id)/4)]));
+ const robustFloorTotal=[...robustFloor.values()].reduce((a,b)=>a+b,0);
+ need(robustFloorTotal<=slots);
+ const uniform=apportion(slots,rows),concentrated=apportion(slots,top),hybrid=apportion(slots-floorTotal,top),robustHybrid=apportion(slots-robustFloorTotal,top);
+ const options=[['no_action','No additional transfer opportunities',new Map()],['distributed','Across 11 listed hospitals',uniform],['concentrated','Three largest delayed-volume hospitals',concentrated],['minimum_access','At least one point at each hospital, remainder at three',new Map(rows.map(x=>[x.id,floor.get(x.id)+(hybrid.get(x.id)??0)]))],['adverse_minimum_access','One-point floor under assumed 80% realization, remainder at three',new Map(rows.map(x=>[x.id,robustFloor.get(x.id)+(robustHybrid.get(x.id)??0)]))]].map(([id,label,allocation])=>{
   const sites=rows.map(x=>{
    const attempts=allocation.get(x.id)??0;
    need(Number.isSafeInteger(attempts)&&attempts>=0&&attempts<=x.outsideBounds[0]);
@@ -1892,9 +1895,10 @@ function offloadAllocationAlternatives(rows,top,slots){
   const used=sum(sites,'assumedOpportunities'),adverse=sum(sites,'adverseTimely');
   need(used===(id==='no_action'?0:slots));
   if(id==='minimum_access')need(sites.every(x=>x.assumedOpportunities>=floor.get(x.id)));
-  return {id,label,sites,usedOpportunities:used,unusedOpportunities:slots-used,coveredSites:sites.filter(x=>x.assumedOpportunities>0).length,nominalGainPoints:100*used/n,minimumSiteGainPoints:Math.min(...sites.map(x=>x.nominalGainPoints)),maximumSiteGainPoints:Math.max(...sites.map(x=>x.nominalGainPoints)),adverseTimelyOffloads:adverse,adverseGainPoints:100*adverse/n,adverseShortfallToTarget:slots-adverse};
+  if(id==='adverse_minimum_access')need(sites.every(x=>x.adverseTimely>=floor.get(x.id)));
+  return {id,label,sites,usedOpportunities:used,unusedOpportunities:slots-used,coveredSites:sites.filter(x=>x.assumedOpportunities>0).length,nominalGainPoints:100*used/n,minimumSiteGainPoints:Math.min(...sites.map(x=>x.nominalGainPoints)),maximumSiteGainPoints:Math.max(...sites.map(x=>x.nominalGainPoints)),adverseTimelyOffloads:adverse,adverseSitesMeetingFloor:sites.filter(x=>x.adverseTimely>=floor.get(x.id)).length,adverseGainPoints:100*adverse/n,adverseShortfallToTarget:slots-adverse};
  });
- return {classification:'conditional_historical_resource_allocation_not_adopted',targetPoints:5,assumedOpportunityEnvelope:slots,denominator:n,minimumAccessAssumptionPoints:1,minimumAccessRequiredOpportunities:floorTotal,adverseConversionAssumptionPercent:80,options,actualCost:null,staffedCapacity:null,actualServiceOutcome:null,adopted:false,limitations:'One opportunity is assumed to yield one additional timely transfer in the nominal case; adverse sensitivity assumes 80% realization, rounded down separately at each hospital. A one-point floor is an illustrative access constraint, not a clinical equity standard. Equal opportunity counts do not establish equal staffing, costs, feasibility, clinical safety or patient outcomes. No current data or adopted policy.'};
+ return {classification:'conditional_historical_resource_allocation_not_adopted',targetPoints:5,assumedOpportunityEnvelope:slots,denominator:n,minimumAccessAssumptionPoints:1,minimumAccessRequiredOpportunities:floorTotal,adverseMinimumAccessRequiredOpportunities:robustFloorTotal,adverseConversionAssumptionPercent:80,options,actualCost:null,staffedCapacity:null,actualServiceOutcome:null,adopted:false,limitations:'One opportunity is assumed to yield one additional timely transfer in the nominal case; adverse sensitivity assumes 80% realization, rounded down separately at each hospital. A one-point floor is an illustrative access constraint, not a clinical equity standard. Equal opportunity counts do not establish equal staffing, costs, feasibility, clinical safety or patient outcomes. No current data or adopted policy.'};
 }
 
 // Historical service benchmarks; conditional allocation alternatives, no funding or decision adoption.

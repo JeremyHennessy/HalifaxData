@@ -37,8 +37,9 @@ test('equal opportunity allocation compares explicit access floor and adverse co
  const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
  const q=historicalOffloadBounds(doc),a=q.planning.allocationAlternatives;
  assert.equal(a.assumedOpportunityEnvelope,3602);assert.equal(a.denominator,72033);assert.equal(a.minimumAccessRequiredOpportunities,727);assert.equal(a.actualCost,null);assert.equal(a.staffedCapacity,null);assert.equal(a.adopted,false);
- assert.deepEqual(a.options.map(o=>o.coveredSites),[0,11,3,11]);assert.deepEqual(a.options.map(o=>o.usedOpportunities),[0,3602,3602,3602]);assert.deepEqual(a.options.map(o=>o.adverseTimelyOffloads),[0,2876,2880,2877]);
+ assert.deepEqual(a.options.map(o=>o.coveredSites),[0,11,3,11,11]);assert.deepEqual(a.options.map(o=>o.usedOpportunities),[0,3602,3602,3602,3602]);assert.deepEqual(a.options.map(o=>o.adverseTimelyOffloads),[0,2876,2880,2877,2877]);assert.deepEqual(a.options.map(o=>o.adverseSitesMeetingFloor),[0,11,3,3,11]);assert.equal(a.adverseMinimumAccessRequiredOpportunities,913);
  for(const o of a.options){assert.equal(o.usedOpportunities+o.unusedOpportunities,3602);assert.equal(o.sites.reduce((n,s)=>n+s.assumedOpportunities,0),o.usedOpportunities);assert.equal(o.sites.reduce((n,s)=>n+Math.floor(s.assumedOpportunities*4/5),0),o.adverseTimelyOffloads);assert.equal(o.sites.length,11);assert.ok(o.sites.every(s=>s.assumedOpportunities<=s.conditionalDelayedLowerBound&&!s.id.endsWith('-r3')));}
  const hybrid=a.options.find(o=>o.id==='minimum_access');assert.ok(hybrid.sites.every(s=>s.assumedOpportunities*100>=s.offloadCount));assert.ok(a.options[2].maximumSiteGainPoints>hybrid.maximumSiteGainPoints);assert.equal(a.options[2].minimumSiteGainPoints,0);
+ const robust=a.options.find(o=>o.id==='adverse_minimum_access');for(const s of robust.sites){const f=Math.ceil(s.offloadCount/100),k=Math.ceil(5*f/4);assert.ok(Math.floor(k*4/5)>=f);assert.ok(Math.floor((k-1)*4/5)<f);assert.ok(s.adverseTimely>=f);}
  assert.deepEqual(historicalOffloadBounds(doc).planning.allocationAlternatives,a);
 });
