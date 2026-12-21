@@ -75,3 +75,20 @@ test('bounded exact optimizer agrees with exhaustive small-instance oracle',()=>
  function brute(s,p,env,percent){let best=-1;function walk(i,a,g,c,m){if(a>env||c>p.budgetCents||m>p.staffMinutes)return;if(i===s.length){best=Math.max(best,g);return;}const x=s[i];for(let k=0;k<=Math.min(x.capacity,x.delayed);k++){const y=Math.floor(k*percent/100);if(y>=Math.ceil(x.n/100))walk(i+1,a+k,g+y,c+k*(x.top?p.topCost:p.otherCost),m+k*(x.top?p.topMinutes:p.otherMinutes));}}walk(0,0,0,0,0);return best;}
  for(const percent of [60,75,80,90,100])for(const budgetCents of [4,10,17,30,100])for(const staffMinutes of [4,12,20,100])for(const rates of [[1,2,2,1],[2,1,1,2],[0,0,0,0]]){const s=[{id:'a',n:101,delayed:7,capacity:6,top:true},{id:'b',n:50,delayed:7,capacity:5,top:false},{id:'c',n:100,delayed:6,capacity:4,top:true}];const [topCost,otherCost,topMinutes,otherMinutes]=rates;const p={budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes};const got=optimizeOffloadResources(s,p,12,percent);assert.equal(got.status==='conditional_optimum'?got.gain:-1,brute(s,p,12,percent));}
 });
+
+test('resilient resource designs preserve common envelope and explicit adverse floors',async()=>{
+ const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
+ const p=historicalOffloadBounds(doc).planning,sites=p.allocationAlternatives.options[0].sites;
+ const s={budgetCAD:'400000',availableStaffMinutes:'40000',topCostCAD:'100',otherCostCAD:'150',topStaffMinutes:'10',otherStaffMinutes:'20',siteCapacity:Object.fromEntries(sites.map(x=>[x.id,'3602']))};
+ const run=x=>offloadResourceFeasibility(p,x),r=run(s);
+ assert.deepEqual(r.resilienceAlternatives.map(x=>x.plan.gain),[2827,2772,2705]);
+ assert.deepEqual(r.resilienceAlternatives.map(x=>x.outcomes[1].sitesMeetingFloor),[1,11,11]);
+ assert.deepEqual(r.resilienceAlternatives.map(x=>x.outcomes[2].sitesMeetingFloor),[1,1,11]);
+ assert.deepEqual(r.resilienceAlternatives.map(x=>x.plan.costCents),[37685000,37350000,36920000]);
+ assert.equal(r.optimizedAlternative.gain,2827);assert.equal(r.options.length,5);assert.equal(r.actualFunding,null);assert.equal(r.adopted,false);
+ for(const a of r.resilienceAlternatives){assert.equal(a.plan.staffMinutes,40000);assert.equal(a.plan.adopted,false);assert.equal(a.plan.actualOutcome,null);}
+ assert.ok(run({}).resilienceAlternatives.every(x=>x.plan.status==='unknown'&&x.outcomes===null));
+ assert.ok(run({...s,availableStaffMinutes:'0'}).resilienceAlternatives.every(x=>x.plan.status==='infeasible'&&x.outcomes===null));
+ assert.ok(run({...s,siteCapacity:{...s.siteCapacity,[sites[0].id]:'0'}}).resilienceAlternatives.every(x=>x.plan.status==='infeasible'&&x.outcomes===null));
+ assert.deepEqual(run(s),r);assert.throws(()=>optimizeOffloadResources([{id:'a',n:1,capacity:1,delayed:1,top:true}],{},3602,70,80));
+});
