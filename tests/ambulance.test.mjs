@@ -6,7 +6,7 @@ test('service context remains distinct, historical and noncausal',()=>{assert.eq
 test('actual-byte loaders bind both independent receipts and artifacts',async()=>{const fetcher=async u=>new Response(fs.readFileSync(u));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.id,b.id);assert.equal((await getAmbulanceService(b,null,fetcher)).bundle.id,s.id);await assert.rejects(()=>getAmbulanceService(b,null,async()=>new Response('{}')));assert.equal((await getAmbulance(a,ar,null,fetcher)).bundle.facts.length,24);});
 test('optional compensation failure leaves other collections available',async()=>{const c=await getCoverage(read('data/foundation.json').sources.map(s=>s.id),null,async u=>new Response(u==='data/ambulance/compensation-review.json'?'{}':fs.readFileSync(u)));assert.equal(c.collections.length,25);assert.deepEqual(c.unavailableOptionalCollections,['ambulance']);});
 
-import {historicalOffloadBounds,ambulanceFeeControl,loadEvidence} from '../cityos/evidence.js';
+import {historicalOffloadBounds,ambulanceFeeControl,offloadResourceFeasibility,loadEvidence} from '../cityos/evidence.js';
 test('conditional offload bounds preserve rounding uncertainty and cohort perimeter',async()=>{
  const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
  const q=historicalOffloadBounds(doc);assert.deepEqual(q.all.outsideBounds,[55989,56435]);assert.deepEqual(q.selected.outsideBounds,[25567,25844]);assert.equal(q.selected.offloadCount,28110);assert.equal(q.actualCurrentOutcome,null);assert.equal(q.exactCountsEstablished,false);
@@ -42,4 +42,20 @@ test('equal opportunity allocation compares explicit access floor and adverse co
  const hybrid=a.options.find(o=>o.id==='minimum_access');assert.ok(hybrid.sites.every(s=>s.assumedOpportunities*100>=s.offloadCount));assert.ok(a.options[2].maximumSiteGainPoints>hybrid.maximumSiteGainPoints);assert.equal(a.options[2].minimumSiteGainPoints,0);
  const robust=a.options.find(o=>o.id==='adverse_minimum_access');for(const s of robust.sites){const f=Math.ceil(s.offloadCount/100),k=Math.ceil(5*f/4);assert.ok(Math.floor(k*4/5)>=f);assert.ok(Math.floor((k-1)*4/5)<f);assert.ok(s.adverseTimely>=f);}
  assert.deepEqual(historicalOffloadBounds(doc).planning.allocationAlternatives,a);
+});
+
+test('hypothetical offload funding and staffed capacity are exact and fail closed',async()=>{
+ const doc=await loadEvidence('ambulance-service',{cutoff:'2026-12-20',fetcher:async u=>new Response(fs.readFileSync(u))});
+ const p=historicalOffloadBounds(doc).planning,sites=p.allocationAlternatives.options[0].sites;
+ const s={budgetCAD:'500000',availableStaffMinutes:'100000',topCostCAD:'100',otherCostCAD:'150',topStaffMinutes:'10',otherStaffMinutes:'20',siteCapacity:Object.fromEntries(sites.map(x=>[x.id,'3602']))};
+ const run=x=>offloadResourceFeasibility(p,x),r=run(s);
+ assert.deepEqual(r.options.map(x=>x.costCents),[0,45100000,36020000,37860000,38335000]);
+ assert.equal(r.options[4].staffMinutes,40650);assert.equal(r.options[4].classification,'conditional_resource_fit');
+ assert.equal(r.options[4].costCents-r.options[3].costCents,475000);assert.equal(r.adopted,false);assert.equal(r.actualFunding,null);
+ assert.equal(run({}).options[0].classification,'no_incremental_intervention');assert.equal(run({}).options[4].classification,'unknown');
+ assert.equal(run({...s,budgetCAD:'383349.99'}).options[4].budgetStatus,'exceeded');assert.equal(run({...s,budgetCAD:'383350.00'}).options[4].budgetStatus,'within');
+ assert.equal(run({...s,availableStaffMinutes:'40649'}).options[4].minutesStatus,'exceeded');assert.equal(run({...s,availableStaffMinutes:'40650'}).options[4].minutesStatus,'within');
+ assert.equal(run({...s,siteCapacity:{...s.siteCapacity,[sites[0].id]:'0'}}).options[4].classification,'conditional_constraint_exceeded');
+ assert.equal(run({...s,topCostCAD:'1e2'}).options[4].costCents,null);assert.equal(run({...s,otherCostCAD:''}).options[2].costCents,36020000);
+ assert.doesNotThrow(()=>JSON.stringify(r));
 });

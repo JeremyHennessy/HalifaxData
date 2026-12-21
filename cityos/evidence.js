@@ -1901,6 +1901,37 @@ function offloadAllocationAlternatives(rows,top,slots){
  return {classification:'conditional_historical_resource_allocation_not_adopted',targetPoints:5,assumedOpportunityEnvelope:slots,denominator:n,minimumAccessAssumptionPoints:1,minimumAccessRequiredOpportunities:floorTotal,adverseMinimumAccessRequiredOpportunities:robustFloorTotal,adverseConversionAssumptionPercent:80,options,actualCost:null,staffedCapacity:null,actualServiceOutcome:null,adopted:false,limitations:'One opportunity is assumed to yield one additional timely transfer in the nominal case; adverse sensitivity assumes 80% realization, rounded down separately at each hospital. A one-point floor is an illustrative access constraint, not a clinical equity standard. Equal opportunity counts do not establish equal staffing, costs, feasibility, clinical safety or patient outcomes. No current data or adopted policy.'};
 }
 
+export function offloadResourceFeasibility(planning,scenario){
+ const need=ok=>{if(!ok)throw Error('Conditional offload resource comparison unavailable');};
+ const a=planning?.allocationAlternatives,top=new Set(planning?.topIds??[]);
+ need(a?.assumedOpportunityEnvelope===3602&&a.denominator===72033&&top.size===3&&a.options?.length===5);
+ const ids=a.options[0].sites.map(s=>s.id),expected=['no_action','distributed','concentrated','minimum_access','adverse_minimum_access'];
+ need(ids.length===11&&new Set(ids).size===11&&[...top].every(id=>ids.includes(id)));
+ // Scenario inputs are explicit decimal CAD strings and integer minutes/opportunities, never observed costs.
+ const amount=v=>typeof v==='string'&&/^\d{1,10}(?:\.\d{1,2})?$/.test(v)?Number(v.split('.')[0])*100+Number((v.split('.')[1]??'').padEnd(2,'0')):null;
+ const integer=v=>typeof v==='string'&&/^\d{1,10}$/.test(v)?Number(v):null;
+ const budget=amount(scenario?.budgetCAD),minutes=integer(scenario?.availableStaffMinutes);
+ const rates={top:{cost:amount(scenario?.topCostCAD),minutes:integer(scenario?.topStaffMinutes)},other:{cost:amount(scenario?.otherCostCAD),minutes:integer(scenario?.otherStaffMinutes)}};
+ const capacity=Object.fromEntries(ids.map(id=>[id,integer(scenario?.siteCapacity?.[id])]));
+ const options=a.options.map((o,i)=>{
+  need(o.id===expected[i]&&o.sites.length===11&&o.sites.every((s,j)=>s.id===ids[j]&&Number.isSafeInteger(s.assumedOpportunities)&&s.assumedOpportunities>=0&&s.assumedOpportunities<=s.conditionalDelayedLowerBound));
+  const used=o.sites.reduce((n,s)=>n+s.assumedOpportunities,0);need(used===(i===0?0:3602)&&used===o.usedOpportunities);
+  let totalCost=0,totalMinutes=0,costUnknown=false,minutesUnknown=false;
+  const checks=o.sites.map(s=>{
+   const n=s.assumedOpportunities,r=rates[top.has(s.id)?'top':'other'],cap=capacity[s.id];
+   if(n>0){if(r.cost===null)costUnknown=true;else totalCost+=n*r.cost;if(r.minutes===null)minutesUnknown=true;else totalMinutes+=n*r.minutes;}
+   return {id:s.id,assumedOpportunities:n,assumedCapacity:cap,status:n===0?'not_required':cap===null?'unknown':n>cap?'exceeded':'within'};
+  });
+  need(Number.isSafeInteger(totalCost)&&Number.isSafeInteger(totalMinutes));
+  const cost=costUnknown?null:totalCost,staff=minutesUnknown?null:totalMinutes;
+  const budgetStatus=used===0?'not_required':cost===null||budget===null?'unknown':cost>budget?'exceeded':'within';
+  const minutesStatus=used===0?'not_required':staff===null||minutes===null?'unknown':staff>minutes?'exceeded':'within';
+  const statuses=[budgetStatus,minutesStatus,...checks.map(x=>x.status)];
+  return {id:o.id,label:o.label,usedOpportunities:used,costCents:cost,staffMinutes:staff,budgetStatus,minutesStatus,siteChecks:checks,modeledAdverseTimely:o.adverseTimelyOffloads,classification:used===0?'no_incremental_intervention':statuses.includes('exceeded')?'conditional_constraint_exceeded':statuses.includes('unknown')?'unknown':'conditional_resource_fit'};
+ });
+ return {classification:'hypothetical_resource_screen_not_adopted',jurisdiction:'Nova Scotia; 11 listed non-IWK hospitals',historicalReferencePeriod:'2022',scenarioInputs:{budgetCAD:scenario?.budgetCAD??null,availableStaffMinutes:scenario?.availableStaffMinutes??null,topCostCAD:scenario?.topCostCAD??null,otherCostCAD:scenario?.otherCostCAD??null,topStaffMinutes:scenario?.topStaffMinutes??null,otherStaffMinutes:scenario?.otherStaffMinutes??null,siteCapacity:capacity},budgetCents:budget,availableStaffMinutes:minutes,options,actualFunding:null,actualStaffedCapacity:null,actualCost:null,adopted:false,limitations:'All resource inputs are user-supplied hypothetical assumptions; blank or invalid required input is unknown. Costs and staff minutes are constant per opportunity within each group, not verified hospital costs. Site capacities are assumed, not historical delayed volumes. A resource fit is not clinical feasibility, effectiveness, safety, funding authorization or adoption.'};
+}
+
 // Historical service benchmarks; conditional allocation alternatives, no funding or decision adoption.
 function offloadPlanning(rows,all){
  const need=ok=>{if(!ok)throw Error('Historical offload planning bounds unavailable');};
