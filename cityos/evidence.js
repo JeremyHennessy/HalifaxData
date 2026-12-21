@@ -1902,25 +1902,25 @@ function offloadAllocationAlternatives(rows,top,slots){
 }
 
 // Exact bounded hypothetical optimizer; shared group rates, integer cents/minutes, no real effect.
-export function optimizeOffloadResources(sites, inputs, envelope=3602, percent=80) {
+export function optimizeOffloadResources(sites, inputs, envelope=3602, percent=80, floorPercent=percent) {
  const valid=x=>Number.isSafeInteger(x)&&x>=0;
- if(!Array.isArray(sites)||!sites.length||new Set(sites.map(s=>s.id)).size!==sites.length||!valid(envelope)||envelope>3602||!Number.isInteger(percent)||percent<1||percent>100) throw Error('invalid model');
+ if(!Array.isArray(sites)||!sites.length||new Set(sites.map(s=>s.id)).size!==sites.length||!valid(envelope)||envelope>3602||!Number.isInteger(percent)||percent<1||percent>100||!Number.isInteger(floorPercent)||floorPercent<1||floorPercent>percent) throw Error('invalid model');
  const {budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes}=inputs??{};
  const resources=[budgetCents,staffMinutes,topCost,otherCost,topMinutes,otherMinutes];
  if(resources.some(x=>!valid(x)||x>1e12)||sites.some(s=>!valid(s.capacity)))return {status:'unknown'};
  if(sites.some(s=>!valid(s.n)||s.n<1||!valid(s.delayed)||typeof s.top!=='boolean'))throw Error('invalid site');
  const gain=a=>Math.floor(a*percent/100), attempts=g=>Math.ceil(g*100/percent);
- const prepared=sites.map(s=>({...s,lo:Math.ceil(s.n/100),hi:gain(Math.min(s.capacity,s.delayed,envelope))}));
- if(prepared.some(s=>s.lo>s.hi))return {status:'infeasible',reason:'site_floor'};
+ const prepared=sites.map(s=>{const minAttempts=Math.ceil(Math.ceil(s.n/100)*100/floorPercent),cap=Math.min(s.capacity,s.delayed,envelope);return {...s,minAttempts,cap,lo:gain(minAttempts),hi:gain(cap)};});
+ if(prepared.some(s=>s.minAttempts>s.cap||s.lo>s.hi))return {status:'infeasible',reason:'site_floor'};
  const M=gain(envelope), INF=envelope+1;
  function frontier(group){
   let dp=new Int32Array(M+1).fill(INF);dp[0]=0;const parents=[];
   for(const s of group){const next=new Int32Array(M+1).fill(INF),take=new Int32Array(M+1).fill(-1);
    for(let j=0;j<=M;j++)if(dp[j]<INF){for(let k=s.lo;k<=Math.min(s.hi,M-j);k++){
-    const a=dp[j]+attempts(k);if(a<next[j+k]){next[j+k]=a;take[j+k]=k;}
+    const a=dp[j]+Math.max(s.minAttempts,attempts(k));if(a<next[j+k]){next[j+k]=a;take[j+k]=k;}
    }}dp=next;parents.push(take);}
   const low=group.reduce((a,s)=>a+s.lo,0);let high=M;while(high>=low&&dp[high]===INF)high--;
-  return {dp,low,high,recover(g){const out=[];for(let i=group.length-1;i>=0;i--){const k=parents[i][g];if(k<0)throw Error('reconstruction');out.push({id:group[i].id,opportunities:attempts(k),modeledGain:k});g-=k;}if(g!==0)throw Error('reconstruction total');return out.reverse();}};
+  return {dp,low,high,recover(g){const out=[];for(let i=group.length-1;i>=0;i--){const k=parents[i][g];if(k<0)throw Error('reconstruction');out.push({id:group[i].id,opportunities:Math.max(group[i].minAttempts,attempts(k)),modeledGain:k});g-=k;}if(g!==0)throw Error('reconstruction total');return out.reverse();}};
  }
  const t=frontier(prepared.filter(s=>s.top)),o=frontier(prepared.filter(s=>!s.top));
  let best=null;
@@ -1965,9 +1965,16 @@ export function offloadResourceFeasibility(planning,scenario){
   const statuses=[budgetStatus,minutesStatus,...checks.map(x=>x.status)];
   return {id:o.id,label:o.label,usedOpportunities:used,costCents:cost,staffMinutes:staff,budgetStatus,minutesStatus,siteChecks:checks,modeledAdverseTimely:o.adverseTimelyOffloads,classification:used===0?'no_incremental_intervention':statuses.includes('exceeded')?'conditional_constraint_exceeded':statuses.includes('unknown')?'unknown':'conditional_resource_fit'};
  });
- const optimized=optimizeOffloadResources(a.options[0].sites.map(s=>({id:s.id,n:s.offloadCount,delayed:s.conditionalDelayedLowerBound,capacity:capacity[s.id],top:top.has(s.id)})),{budgetCents:budget,staffMinutes:minutes,topCost:rates.top.cost,otherCost:rates.other.cost,topMinutes:rates.top.minutes,otherMinutes:rates.other.minutes},a.assumedOpportunityEnvelope,a.adverseConversionAssumptionPercent);
+ const optimizerSites=a.options[0].sites.map(s=>({id:s.id,n:s.offloadCount,delayed:s.conditionalDelayedLowerBound,capacity:capacity[s.id],top:top.has(s.id)}));
+ const optimizerInputs={budgetCents:budget,staffMinutes:minutes,topCost:rates.top.cost,otherCost:rates.other.cost,topMinutes:rates.top.minutes,otherMinutes:rates.other.minutes};
+ const optimized=optimizeOffloadResources(optimizerSites,optimizerInputs,a.assumedOpportunityEnvelope,a.adverseConversionAssumptionPercent);
+ const resilienceAlternatives=[80,70,60].map(floorPercent=>{
+  const plan=floorPercent===80?optimized:optimizeOffloadResources(optimizerSites,optimizerInputs,a.assumedOpportunityEnvelope,a.adverseConversionAssumptionPercent,floorPercent);
+  const outcomes=plan.status==='conditional_optimum'?[80,70,60].map(realizationPercent=>{const gains=plan.allocations.map(x=>({id:x.id,gain:Math.floor(x.opportunities*realizationPercent/100)}));return {realizationPercent,modeledGain:gains.reduce((n,x)=>n+x.gain,0),sitesMeetingFloor:gains.filter(x=>x.gain>=Math.ceil(optimizerSites.find(s=>s.id===x.id).n/100)).length};}):null;
+  return {floorPercent,objectiveRealizationPercent:a.adverseConversionAssumptionPercent,plan,outcomes};
+ });
  const optimizedAlternative={...optimized,adopted:false,actualCost:null,actualOutcome:null,realizationAssumptionPercent:a.adverseConversionAssumptionPercent,minimumAccessAssumptionPoints:a.minimumAccessAssumptionPoints,objective:'Maximize integer modeled timely transfers within the common resource envelope, with illustrative minimum at every included hospital; ties minimize staff minutes, cost, then opportunities. Not a clinical or financial recommendation.'};
- return {optimizedAlternative,classification:'hypothetical_resource_screen_not_adopted',jurisdiction:'Nova Scotia; 11 listed non-IWK hospitals',historicalReferencePeriod:'2022',scenarioInputs:{budgetCAD:scenario?.budgetCAD??null,availableStaffMinutes:scenario?.availableStaffMinutes??null,topCostCAD:scenario?.topCostCAD??null,otherCostCAD:scenario?.otherCostCAD??null,topStaffMinutes:scenario?.topStaffMinutes??null,otherStaffMinutes:scenario?.otherStaffMinutes??null,siteCapacity:capacity},budgetCents:budget,availableStaffMinutes:minutes,options,actualFunding:null,actualStaffedCapacity:null,actualCost:null,adopted:false,limitations:'All resource inputs are user-supplied hypothetical assumptions; blank or invalid required input is unknown. Costs and staff minutes are constant per opportunity within each group, not verified hospital costs. Site capacities are assumed, not historical delayed volumes. A resource fit is not clinical feasibility, effectiveness, safety, funding authorization or adoption.'};
+ return {optimizedAlternative,resilienceAlternatives,classification:'hypothetical_resource_screen_not_adopted',jurisdiction:'Nova Scotia; 11 listed non-IWK hospitals',historicalReferencePeriod:'2022',scenarioInputs:{budgetCAD:scenario?.budgetCAD??null,availableStaffMinutes:scenario?.availableStaffMinutes??null,topCostCAD:scenario?.topCostCAD??null,otherCostCAD:scenario?.otherCostCAD??null,topStaffMinutes:scenario?.topStaffMinutes??null,otherStaffMinutes:scenario?.otherStaffMinutes??null,siteCapacity:capacity},budgetCents:budget,availableStaffMinutes:minutes,options,actualFunding:null,actualStaffedCapacity:null,actualCost:null,adopted:false,limitations:'All resource inputs are user-supplied hypothetical assumptions; blank or invalid required input is unknown. Costs and staff minutes are constant per opportunity within each group, not verified hospital costs. Site capacities are assumed, not historical delayed volumes. A resource fit is not clinical feasibility, effectiveness, safety, funding authorization or adoption.'};
 }
 
 // Historical service benchmarks; conditional allocation alternatives, no funding or decision adoption.
