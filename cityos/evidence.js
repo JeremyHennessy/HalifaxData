@@ -1830,6 +1830,19 @@ export function provincialStressedBudgetProtection(doc,rates,tier,share){
  return composeStressedProtection(provincialFiscalStress(doc,rates),provincialBudgetProtection(doc,tier,share));
 }
 
+/** Conditional balancing range under explicitly assumed contribution ceilings, not implementation feasibility. */
+export function provincialBudgetResponseLimits(doc,rates,tier,share,revenueCapBp,reductionCapBp){
+ const q=provincialStressedBudgetProtection(doc,rates,tier,share);
+ const valid=v=>v===null||(Number.isSafeInteger(v)&&v>=0&&v<=10000);
+ check(valid(revenueCapBp)&&valid(reductionCapBp),'Invalid assumed response ceiling');
+ const result={classification:'conditional_historical_response_limits_not_policy_feasibility',fiscalYear:q.fiscalYear,tier,stressRatesBp:q.stressRatesBp,revenueSharePct:share,revenueCapBp,reductionCapBp,deficitCents:q.baseDeficitCents,majorTaxReceiptBaseCents:q.majorTaxReceiptBaseCents,eligibleDepartmentBaseCents:q.remainingDepartmentBaseCents,sourceBundleSha256:q.sourceBundleSha256,reviewSha256:q.reviewSha256,actualSavings:null,actualOutcome:null,forecast:false,limitations:['Illustrative arithmetic ceilings only, not verified legal, economic or operational capacity.','Revenue ceiling is a share of stressed major tax receipts, not a proposed tax rate. Eligible budget is not discretionary spending.','Holding budgets fixed does not establish protected service outcomes. No implementation costs, timing or actual funding established.']};
+ if(revenueCapBp===null||reductionCapBp===null)return {...result,status:'unknown',maxRevenueCents:null,maxReductionCents:null,unclosedGapCents:null,balancingRevenueRangeCents:null,selectedMixWithinLimits:null};
+ const gap=BigInt(q.baseDeficitCents),rev=BigInt(q.majorTaxReceiptBaseCents)*BigInt(revenueCapBp)/10000n,cut=BigInt(q.remainingDepartmentBaseCents)*BigInt(reductionCapBp)/10000n;
+ const lo=gap>cut?gap-cut:0n,hi=gap<rev?gap:rev,unclosed=lo>hi?gap-rev-cut:0n;
+ const ints=[rev,cut,unclosed,lo,hi].map(Number);check(ints.every(Number.isSafeInteger),'Unsafe assumed response amount');
+ return {...result,status:lo<=hi?'within_arithmetic_limits':'insufficient_arithmetic_limits',maxRevenueCents:ints[0],maxReductionCents:ints[1],unclosedGapCents:ints[2],balancingRevenueRangeCents:lo<=hi?[ints[3],ints[4]]:null,selectedMixWithinLimits:BigInt(q.extraRevenueCents)<=rev&&BigInt(q.expenseReductionCents)<=cut};
+}
+
 // Conditional integer count bounds from the already accepted historical hospital table.
 export function historicalOffloadBounds(doc){
  const need=(ok)=>{if(!ok)throw Error('Historical offload volume bounds unavailable');};

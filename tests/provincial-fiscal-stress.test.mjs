@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection} from '../cityos/evidence.js';
+import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection,provincialBudgetResponseLimits} from '../cityos/evidence.js';
 
 test('provincial stress reuses exact reviewed table, preserves scope and matches independent integer oracle',async()=>{
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
@@ -66,4 +66,19 @@ test('stressed protection composes disjoint pressure once and balances on stress
   assert.equal(q.conditionalBalanceCents,0);assert.equal(q.actualOutcome,null);assert.equal(q.forecast,false);
  }
  for(const [rates,t,s] of [[[1,0,0,0],0,50],[[0,0,0,0],4,50],[[0,0,0,0],0,1]])assert.throws(()=>provincialStressedBudgetProtection(doc,rates,t,s));
+});
+
+
+test('explicit response ceilings distinguish unknown, insufficient and possible arithmetic mixes',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-20',fetcher});
+ for(const rates of [[0,0,0,0],[-100,-100,200,500],[-300,-300,500,1000]])for(let tier=0;tier<4;tier++)for(const share of [0,25,50,75,100])for(const rc of [0,100,300,500,1000,2000,3000])for(const cc of [0,100,300,500,1000,2000,3000]){
+  const q=provincialStressedBudgetProtection(doc,rates,tier,share),r=provincialBudgetResponseLimits(doc,rates,tier,share,rc,cc);
+  const gap=BigInt(q.baseDeficitCents),rev=BigInt(q.majorTaxReceiptBaseCents)*BigInt(rc)/10000n,cut=BigInt(q.remainingDepartmentBaseCents)*BigInt(cc)/10000n;
+  assert.equal(r.maxRevenueCents,Number(rev));assert.equal(r.maxReductionCents,Number(cut));assert.equal(r.actualOutcome,null);assert.equal(r.actualSavings,null);
+  if(rev+cut<gap){assert.equal(r.status,'insufficient_arithmetic_limits');assert.equal(r.unclosedGapCents,Number(gap-rev-cut));assert.equal(r.balancingRevenueRangeCents,null);assert.equal(r.selectedMixWithinLimits,false);}
+  else {assert.equal(r.status,'within_arithmetic_limits');assert.equal(r.unclosedGapCents,0);const [l,h]=r.balancingRevenueRangeCents.map(BigInt);assert.ok(l<=h&&l>=0n&&h<=gap&&h<=rev&&gap-l<=cut);assert.ok(l===0n||gap-(l-1n)>cut);assert.ok(h===gap||h+1n>rev);assert.equal(r.selectedMixWithinLimits,BigInt(q.extraRevenueCents)>=l&&BigInt(q.extraRevenueCents)<=h);}
+ }
+ for(const [a,b] of [[null,0],[0,null],[null,null]]){const q=provincialBudgetResponseLimits(doc,[0,0,0,0],0,50,a,b);assert.equal(q.status,'unknown');assert.equal(q.unclosedGapCents,null);assert.equal(q.selectedMixWithinLimits,null);}
+ for(const [a,b] of [[true,0],[0,-1],[10001,0],[0,1.5],['0',0],[undefined,0]])assert.throws(()=>provincialBudgetResponseLimits(doc,[0,0,0,0],0,50,a,b));
 });

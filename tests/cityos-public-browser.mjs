@@ -402,6 +402,15 @@ const reliability=page.locator('#transit-reliability-benchmark');
    const stressedDownload=page.waitForEvent('download');await nsProtection.getByRole('button',{name:'Export conditional budget protection'}).click();const stressedExport=JSON.parse(await readHealthExport(await(await stressedDownload).path(),'utf8'));
    assert.equal(stressedExport.noActionBalanceCents,-165345391000);assert.equal(stressedExport.conditionalBalanceCents,0);assert.equal(stressedExport.actualOutcome,null);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const nsLimits=nsProtection.locator('#ns-protection-limits');await nsLimits.locator(':scope > summary').click();
+   assert.match(await nsLimits.innerText(),/Unknown limits are not zero/);
+   await nsLimits.locator('#ns-protection-revenue-limit').selectOption('300');await nsLimits.locator('#ns-protection-reduction-limit').selectOption('500');
+   assert.match(await nsLimits.innerText(),/Unclosed conditional deficit:.*1,184,218,566\.90/s);
+   const limitDownload=page.waitForEvent('download');await nsLimits.getByRole('button',{name:'Export conditional response limits'}).click();const limitExport=JSON.parse(await readHealthExport(await(await limitDownload).path(),'utf8'));
+   assert.equal(limitExport.unclosedGapCents,118421856690);assert.equal(limitExport.actualSavings,null);assert.equal(limitExport.balancingRevenueRangeCents,null);
+   await nsLimits.locator('#ns-protection-revenue-limit').selectOption('3000');assert.match(await nsLimits.innerText(),/Balancing mix exists within assumed arithmetic ceilings/);assert.match(await nsLimits.innerText(),/Selected revenue \/ expense mix exceeds at least one ceiling/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await nsLimits.screenshot({path:out+'/published-cityos-ns-budget-response-limits-'+width+'.png'});await nsLimits.locator(':scope > summary').click();report.assertions.push('Provincial explicit response ceilings, unknown and insufficient branches, export and recalculation '+width);
    await nsProtection.screenshot({path:out+'/published-cityos-ns-budget-protection-'+width+'.png'});await nsProtection.locator(':scope > summary').click();report.assertions.push('Provincial historical budget protection, recalculation and export '+width);
 
    await perspective.selectOption('ai');assert.equal(await nsBudget.isVisible(),false);await perspective.selectOption('compare');assert.ok(await nsBudget.isVisible());report.assertions.push('Nova Scotia departmental budget stage bridge, evidence and separate perspective '+width);
