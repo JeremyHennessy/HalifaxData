@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection,provincialBudgetResponseLimits} from '../cityos/evidence.js';
+import {loadEvidence,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection,provincialBudgetResponseLimits,provincialBudgetFirstYearResponse} from '../cityos/evidence.js';
 
 test('provincial stress reuses exact reviewed table, preserves scope and matches independent integer oracle',async()=>{
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
@@ -87,4 +87,21 @@ test('response example exists even when no discrete revenue-share preset is with
  const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
  const doc=await loadEvidence('province-budget',{cutoff:'2026-12-21',fetcher});
  for(const share of [0,25,50,75,100]){const q=provincialBudgetResponseLimits(doc,[0,0,0,0],3,share,100,3000);assert.equal(q.status,'within_arithmetic_limits');assert.equal(q.selectedMixWithinLimits,false);assert.equal(q.nearestBalancingMix.extraRevenueCents+q.nearestBalancingMix.expenseReductionCents,129454200000);assert.ok(q.nearestBalancingMix.extraRevenueCents>=832170000&&q.nearestBalancingMix.extraRevenueCents<=8581323000);}
+});
+
+test('first-year response requires explicit realized contribution and expense assumptions',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-21',fetcher});
+ for(const rates of [[0,0,0,0],[-100,-100,200,500],[-300,-300,500,1000]])for(let t=0;t<4;t++)for(const rc of [0,300,3000])for(const cc of [0,500,3000])for(const pct of [0,5000,10000])for(const cost of [0,5000000000]){
+  const q=provincialBudgetResponseLimits(doc,rates,t,50,rc,cc),r=provincialBudgetFirstYearResponse(doc,rates,t,50,rc,cc,pct,cost);
+  const a=BigInt(q.maxRevenueCents),b=BigInt(q.maxReductionCents),need=BigInt(q.deficitCents)+BigInt(cost);
+  const at=p=>a*BigInt(p)/10000n+b*BigInt(p)/10000n;
+  assert.equal(BigInt(r.requiredResponseCents),need);assert.equal(BigInt(r.maximumNetResponseCents),at(pct)-BigInt(cost));assert.equal(BigInt(r.minimumRemainingDeficitCents),need>at(pct)?need-at(pct):0n);
+  assert.equal(r.status,need>at(pct)?'insufficient_arithmetic_limits':'within_arithmetic_limits');
+  if(at(10000)<need)assert.equal(r.minimumCommonRealizationBp,null);
+  else {assert.ok(at(r.minimumCommonRealizationBp)>=need);assert.ok(r.minimumCommonRealizationBp===0||at(r.minimumCommonRealizationBp-1)<need);}
+  assert.equal(r.actualOutcome,null);assert.equal(r.actualSavings,null);assert.equal(r.forecast,false);
+ }
+ for(const [a,b,p,c] of [[null,500,5000,0],[300,null,5000,0],[300,500,null,0],[300,500,5000,null]]){const r=provincialBudgetFirstYearResponse(doc,[0,0,0,0],3,50,a,b,p,c);assert.equal(r.status,'unknown');assert.equal(r.minimumRemainingDeficitCents,null);}
+ for(const [p,c] of [[-1,0],[10001,0],[true,0],[0,-1],[0,1.1],[0,100000000001]])assert.throws(()=>provincialBudgetFirstYearResponse(doc,[0,0,0,0],3,50,300,500,p,c));
 });
