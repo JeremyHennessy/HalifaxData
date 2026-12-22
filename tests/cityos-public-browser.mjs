@@ -410,6 +410,9 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.equal(limitExport.unclosedGapCents,118421856690);assert.equal(limitExport.actualSavings,null);assert.equal(limitExport.balancingRevenueRangeCents,null);
    await nsLimits.locator('#ns-protection-revenue-limit').selectOption('3000');assert.match(await nsLimits.innerText(),/Balancing mix exists within assumed arithmetic ceilings/);assert.match(await nsLimits.innerText(),/Selected revenue \/ expense mix exceeds at least one ceiling/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   assert.match(await nsLimits.innerText(),/Closest balancing mix to your selected revenue share/);assert.match(await nsLimits.innerText(),/1,439,083,860\.00/);
+   const witnessDownload=page.waitForEvent('download');await nsLimits.getByRole('button',{name:'Export conditional response limits'}).click();const witnessExport=JSON.parse(await readHealthExport(await(await witnessDownload).path(),'utf8'));assert.equal(witnessExport.nearestBalancingMix.extraRevenueCents,143908386000);assert.equal(witnessExport.nearestBalancingMix.expenseReductionCents,21437005000);assert.equal(witnessExport.selectedMixWithinLimits,false);assert.equal(witnessExport.actualOutcome,null);
+   assert.equal(await nsProtection.locator('#ns-protection-share').inputValue(),'50');
    await nsLimits.screenshot({path:out+'/published-cityos-ns-budget-response-limits-'+width+'.png'});await nsLimits.locator(':scope > summary').click();report.assertions.push('Provincial explicit response ceilings, unknown and insufficient branches, export and recalculation '+width);
    await nsProtection.screenshot({path:out+'/published-cityos-ns-budget-protection-'+width+'.png'});await nsProtection.locator(':scope > summary').click();report.assertions.push('Provincial historical budget protection, recalculation and export '+width);
 
