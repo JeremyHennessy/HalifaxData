@@ -716,6 +716,30 @@ const reliability=page.locator('#transit-reliability-benchmark');
     assert.deepEqual(payload.comparison.classifications.map(c=>[c.total.prior,c.total.current]),[['4092381','4388788'],['4092381','4388788']]);
     await summary.click();
     report.assertions.push('Published NS Health annual expense comparison and exact non-additive export '+width);
+    const scopePanel=page.locator('.nshealth-scope-sensitivity');
+    await scopePanel.locator('summary').click();
+    const scopeStatus=scopePanel.getByRole('status');
+    assert.match(await scopeStatus.innerText(),/Conditional unit-expense change unknown/);
+    await scopePanel.locator('#health-scope-volume').fill('2.12');
+    await scopePanel.locator('#health-scope-share').fill('0');
+    assert.match(await scopeStatus.innerText(),/Conditional unit-expense change: 0\.38%/);
+    await scopePanel.locator('#health-scope-service').selectOption('4');
+    await scopePanel.locator('#health-scope-volume').fill('1.46');
+    assert.match(await scopeStatus.innerText(),/Conditional unit-expense change: 4\.55%/);
+    const scopeDownload=page.waitForEvent('download');
+    await scopePanel.getByRole('button',{name:'Download conditional calculation (JSON)'}).click();
+    const scopePayload=JSON.parse(await readHealthExport(await(await scopeDownload).path(),'utf8'));
+    assert.equal(scopePayload.actualUnitExpenseChangePercent,null);
+    assert.equal(scopePayload.conditionalUnitExpenseChangePercent,'4.55');
+    assert.equal(scopePayload.sourceFactIds.length,2);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await scopePanel.screenshot({path:out+'/published-nshealth-scope-sensitivity-'+width+'.png'});
+    await scopePanel.locator('#health-scope-volume').fill('-100');
+    assert.match(await scopeStatus.innerText(),/No calculation available/);
+    assert.equal(await scopePanel.getByRole('button').isDisabled(),true);
+    await scopePanel.locator('summary').click();
+    report.assertions.push('Published conditional NS Health workload and allocation sensitivity, missingness, export and input rejection '+width);
+
    }
 
   }finally{await c.close();}
