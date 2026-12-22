@@ -76,9 +76,15 @@ test('explicit response ceilings distinguish unknown, insufficient and possible 
   const q=provincialStressedBudgetProtection(doc,rates,tier,share),r=provincialBudgetResponseLimits(doc,rates,tier,share,rc,cc);
   const gap=BigInt(q.baseDeficitCents),rev=BigInt(q.majorTaxReceiptBaseCents)*BigInt(rc)/10000n,cut=BigInt(q.remainingDepartmentBaseCents)*BigInt(cc)/10000n;
   assert.equal(r.maxRevenueCents,Number(rev));assert.equal(r.maxReductionCents,Number(cut));assert.equal(r.actualOutcome,null);assert.equal(r.actualSavings,null);
-  if(rev+cut<gap){assert.equal(r.status,'insufficient_arithmetic_limits');assert.equal(r.unclosedGapCents,Number(gap-rev-cut));assert.equal(r.balancingRevenueRangeCents,null);assert.equal(r.selectedMixWithinLimits,false);}
-  else {assert.equal(r.status,'within_arithmetic_limits');assert.equal(r.unclosedGapCents,0);const [l,h]=r.balancingRevenueRangeCents.map(BigInt);assert.ok(l<=h&&l>=0n&&h<=gap&&h<=rev&&gap-l<=cut);assert.ok(l===0n||gap-(l-1n)>cut);assert.ok(h===gap||h+1n>rev);assert.equal(r.selectedMixWithinLimits,BigInt(q.extraRevenueCents)>=l&&BigInt(q.extraRevenueCents)<=h);}
+  if(rev+cut<gap){assert.equal(r.status,'insufficient_arithmetic_limits');assert.equal(r.unclosedGapCents,Number(gap-rev-cut));assert.equal(r.balancingRevenueRangeCents,null);assert.equal(r.selectedMixWithinLimits,false);assert.equal(r.nearestBalancingMix,null);}
+  else {assert.equal(r.status,'within_arithmetic_limits');assert.equal(r.unclosedGapCents,0);const [l,h]=r.balancingRevenueRangeCents.map(BigInt);assert.ok(l<=h&&l>=0n&&h<=gap&&h<=rev&&gap-l<=cut);assert.ok(l===0n||gap-(l-1n)>cut);assert.ok(h===gap||h+1n>rev);assert.equal(r.selectedMixWithinLimits,BigInt(q.extraRevenueCents)>=l&&BigInt(q.extraRevenueCents)<=h);const m=r.nearestBalancingMix;assert.equal(m.extraRevenueCents,Math.min(Number(h),Math.max(Number(l),q.extraRevenueCents)));assert.equal(m.extraRevenueCents+m.expenseReductionCents,r.deficitCents);assert.ok(m.extraRevenueCents<=r.maxRevenueCents&&m.expenseReductionCents<=r.maxReductionCents);assert.equal(m.conditionalBalanceCents,0);}
  }
- for(const [a,b] of [[null,0],[0,null],[null,null]]){const q=provincialBudgetResponseLimits(doc,[0,0,0,0],0,50,a,b);assert.equal(q.status,'unknown');assert.equal(q.unclosedGapCents,null);assert.equal(q.selectedMixWithinLimits,null);}
+ for(const [a,b] of [[null,0],[0,null],[null,null]]){const q=provincialBudgetResponseLimits(doc,[0,0,0,0],0,50,a,b);assert.equal(q.status,'unknown');assert.equal(q.unclosedGapCents,null);assert.equal(q.selectedMixWithinLimits,null);assert.equal(q.nearestBalancingMix,null);}
  for(const [a,b] of [[true,0],[0,-1],[10001,0],[0,1.5],['0',0],[undefined,0]])assert.throws(()=>provincialBudgetResponseLimits(doc,[0,0,0,0],0,50,a,b));
+});
+
+test('response example exists even when no discrete revenue-share preset is within both ceilings',async()=>{
+ const fetcher=async path=>new Response(await readFile(new URL('../'+path,import.meta.url)));
+ const doc=await loadEvidence('province-budget',{cutoff:'2026-12-21',fetcher});
+ for(const share of [0,25,50,75,100]){const q=provincialBudgetResponseLimits(doc,[0,0,0,0],3,share,100,3000);assert.equal(q.status,'within_arithmetic_limits');assert.equal(q.selectedMixWithinLimits,false);assert.equal(q.nearestBalancingMix.extraRevenueCents+q.nearestBalancingMix.expenseReductionCents,129454200000);assert.ok(q.nearestBalancingMix.extraRevenueCents>=832170000&&q.nearestBalancingMix.extraRevenueCents<=8581323000);}
 });
