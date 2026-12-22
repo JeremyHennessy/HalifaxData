@@ -1845,6 +1845,24 @@ export function provincialBudgetResponseLimits(doc,rates,tier,share,revenueCapBp
  return {...result,status:lo<=hi?'within_arithmetic_limits':'insufficient_arithmetic_limits',maxRevenueCents:ints[0],maxReductionCents:ints[1],unclosedGapCents:ints[2],balancingRevenueRangeCents:lo<=hi?[ints[3],ints[4]]:null,selectedMixWithinLimits:BigInt(q.extraRevenueCents)<=rev&&BigInt(q.expenseReductionCents)<=cut,nearestBalancingMix};
 }
 
+/** First-year conditional arithmetic with explicit realization and implementation expense. */
+export function provincialBudgetFirstYearResponse(doc,rates,tier,share,revenueCapBp,reductionCapBp,realizationBp,implementationExpenseCents){
+ const q=provincialBudgetResponseLimits(doc,rates,tier,share,revenueCapBp,reductionCapBp);
+ check(realizationBp===null||(Number.isSafeInteger(realizationBp)&&realizationBp>=0&&realizationBp<=10000),'Invalid first-year realization assumption');
+ check(implementationExpenseCents===null||(Number.isSafeInteger(implementationExpenseCents)&&implementationExpenseCents>=0&&implementationExpenseCents<=100000000000),'Invalid first-year implementation expense assumption');
+ const result={classification:'conditional_first_year_response_not_policy_feasibility',fiscalYear:q.fiscalYear,tier,stressRatesBp:q.stressRatesBp,revenueCapBp,reductionCapBp,realizationBp,implementationExpenseCents,baselineDeficitCents:q.deficitCents,sourceBundleSha256:q.sourceBundleSha256,reviewSha256:q.reviewSha256,actualOutcome:null,actualSavings:null,forecast:false,limitations:['Common first-year realization fraction applies to each assumed gross contribution ceiling, rounded down separately to cents.','Assumed implementation expense is additional to the historical stressed budget deficit and charged once in full in the first year on the same hypothetical budget basis; no actual accounting classification is established.','Maximum response assumes both ceilings can be attained concurrently. No implementation plan, service effect, actual funding or verified savings is established.']};
+ const unknown={status:'unknown',requiredResponseCents:null,maximumRealizedRevenueCents:null,maximumRealizedReductionCents:null,maximumNetResponseCents:null,minimumRemainingDeficitCents:null,minimumCommonRealizationBp:null};
+ if(q.status==='unknown'||implementationExpenseCents===null||realizationBp===null)return {...result,...unknown};
+ const rev=BigInt(q.maxRevenueCents),cut=BigInt(q.maxReductionCents),cost=BigInt(implementationExpenseCents),gap=BigInt(q.deficitCents)+cost;
+ const realized=(amount,bp)=>amount*BigInt(bp)/10000n;
+ const at=bp=>realized(rev,bp)+realized(cut,bp);
+ let threshold=null;
+ if(at(10000)>=gap){let lo=0,hi=10000;while(lo<hi){const mid=Math.floor((lo+hi)/2);if(at(mid)>=gap)hi=mid;else lo=mid+1;}threshold=lo;}
+ const r=realized(rev,realizationBp),c=realized(cut,realizationBp),remaining=gap>r+c?gap-r-c:0n;
+ const amounts=[gap,r,c,r+c-cost,remaining].map(Number);check(amounts.every(Number.isSafeInteger),'Unsafe first-year response amount');
+ return {...result,status:remaining===0n?'within_arithmetic_limits':'insufficient_arithmetic_limits',requiredResponseCents:amounts[0],maximumRealizedRevenueCents:amounts[1],maximumRealizedReductionCents:amounts[2],maximumNetResponseCents:amounts[3],minimumRemainingDeficitCents:amounts[4],minimumCommonRealizationBp:threshold};
+}
+
 // Conditional integer count bounds from the already accepted historical hospital table.
 export function historicalOffloadBounds(doc){
  const need=(ok)=>{if(!ok)throw Error('Historical offload volume bounds unavailable');};
