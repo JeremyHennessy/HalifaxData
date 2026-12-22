@@ -19,3 +19,20 @@ test('conditional workload and allocation model preserves actual unknowns',()=>{
  }
  assert.throws(()=>conditionalHealthUnitExpense(b,9,'0','0'));
 });
+
+test('minimum workload threshold rounds upward and stays conditional',()=>{
+ for(const row of [1,4]){
+  const p=BigInt(b.facts.find(f=>f.id==='nshealth-service-expenses-r'+row+'-2025').value),c=BigInt(b.facts.find(f=>f.id==='nshealth-service-expenses-r'+row+'-2026').value);
+  for(const share of [-99.99,-10,0,1.25,50,1000]){
+   const a=conditionalHealthUnitExpense(b,row,'',String(share));
+   const bp=BigInt(Math.round(Number(a.minimumWorkloadGrowthPercent)*100)),target=c*BigInt(10000+Math.round(share*100));
+   assert.ok(p*(10000n+bp)>=target);
+   assert.ok(p*(9999n+bp)<target);
+   assert.equal(a.workloadThresholdWithinInputRange,bp>-10000n&&bp<=100000n);
+   assert.equal(a.conditionalUnitExpenseChangePercent,null);
+   assert.equal(a.actualUnitExpenseChangePercent,null);
+  }
+  assert.equal(conditionalHealthUnitExpense(b,row,'0','').minimumWorkloadGrowthPercent,null);
+  assert.equal(conditionalHealthUnitExpense(b,row,'','0').minimumWorkloadGrowthPercent,row===1?'2.52':'6.08');
+ }
+});
