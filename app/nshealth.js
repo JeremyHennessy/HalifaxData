@@ -125,3 +125,16 @@ function expenseGrowthComposition(c){
  const share=n=>String((n*10000n+BigInt(c.total.change)/2n)/BigInt(c.total.change));
  return {classification:'derived_historical_expense_type_partition',unit:'thousands_of_Canadian_dollars',pdfPage:34,groups,netIncrease:c.total.change,compensationShareBasisPoints:share(BigInt(groups[0].change)),compensationAndContractedShareBasisPoints:share(BigInt(groups[0].change)+BigInt(groups[1].change)),limitations:['Analytical partition of expense types, not additional expenses or an attribution of service budget variance.','No inference of agency staffing, productive hours, avoidable costs, cash savings or patient outcomes.']};
 }
+
+
+// Conditional workload and allocation sensitivity, using only reviewed financial rows.
+export function conditionalHealthUnitExpense(b,row,volumeGrowth,shareGrowth){
+ const service=annualExpenseChange(b).classifications[0].rows.find(x=>x.row===row);
+ need(service&&[1,4].includes(row)&&BigInt(service.prior)>0n&&BigInt(service.current)>0n,'Unsupported service expense scope');
+ const parse=v=>{if(v==='')return null;need(typeof v==='string'&&/^-?\d{1,4}(?:\.\d{1,2})?$/.test(v),'Enter a percentage with at most two decimal places');const n=Math.round(Number(v)*100);need(n>-10000&&n<=100000,'Percentage must be above -100 and at most 1000');return BigInt(n);};
+ const volume=parse(volumeGrowth),share=parse(shareGrowth),p=BigInt(service.prior),c=BigInt(service.current),base=10000n;
+ const percent=(n,d)=>{const sign=n<0n?'-':'';const v=n<0n?-n:n;const bp=(v*10000n+d/2n)/d;return sign+String(bp/100n)+'.'+String(bp%100n).padStart(2,'0');};
+ const result={classification:'conditional_unverified_workload_and_allocation',sourceFactIds:service.sourceFactIds,sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',label:service.label,expenseGrowthPercent:percent(c-p,p),assumedVolumeGrowthPercent:volumeGrowth||null,assumedRelativeAllocationShareGrowthPercent:shareGrowth||null,requiredRelativeShareChangePercent:null,conditionalUnitExpenseChangePercent:null,actualUnitExpenseChangePercent:null};
+ if(volume!==null){result.requiredRelativeShareChangePercent=percent(p*(base+volume)-c*base,c*base);if(share!==null){const denominator=p*(base+volume);result.conditionalUnitExpenseChangePercent=percent(c*(base+share)-denominator,denominator);}}
+ return result;
+}
