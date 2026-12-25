@@ -140,3 +140,22 @@ export function conditionalHealthUnitExpense(b,row,volumeGrowth,shareGrowth){
  if(volume!==null){result.requiredRelativeShareChangePercent=percent(p*(base+volume)-c*base,c*base);if(share!==null){const denominator=p*(base+volume);result.conditionalUnitExpenseChangePercent=percent(c*(base+share)-denominator,denominator);}}
  return result;
 }
+
+// Conditional rectangular uncertainty envelope. No measured workload or allocation is inferred.
+export function conditionalHealthExpenseRange(b,row,volumeLow,volumeHigh,shareLow,shareHigh){
+ const service=annualExpenseChange(b).classifications[0].rows.find(x=>x.row===row);
+ need(service&&[1,4].includes(row)&&BigInt(service.prior)>0n&&BigInt(service.current)>0n,'Unsupported service expense scope');
+ const parse=v=>{if(v==='')return null;need(typeof v==='string'&&/^-?\d{1,4}(?:\.\d{1,2})?$/.test(v),'Enter a percentage with at most two decimal places');const n=Math.round(Number(v)*100);need(n>-10000&&n<=100000,'Percentage must be above -100 and at most 1000');return BigInt(n);};
+ const [vl,vh,sl,sh]=[volumeLow,volumeHigh,shareLow,shareHigh].map(parse);
+ need(vl===null||vh===null||vl<=vh,'Workload minimum must not exceed maximum');
+ need(sl===null||sh===null||sl<=sh,'Allocation-share minimum must not exceed maximum');
+ const result={classification:'conditional_unverified_rectangular_envelope',label:service.label,sourceFactIds:service.sourceFactIds,sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',assumptions:{volumeLow:volumeLow||null,volumeHigh:volumeHigh||null,shareLow:shareLow||null,shareHigh:shareHigh||null},lower:null,upper:null,conclusion:'unknown',actualUnitExpenseChangePercent:null,clinicalEffect:null,savings:null};
+ if([vl,vh,sl,sh].includes(null))return result;
+ const p=BigInt(service.prior),c=BigInt(service.current),base=10000n;
+ const floor=(n,d)=>n>=0n?n/d:-((-n+d-1n)/d),ceil=(n,d)=>-floor(-n,d);
+ const fmt=n=>(n<0n?'-':'')+String((n<0n?-n:n)/100n)+'.'+String((n<0n?-n:n)%100n).padStart(2,'0');
+ const bound=(v,s,round)=>{const denominator=p*(base+v),numerator=c*(base+s)-denominator;return {numerator:String(numerator),denominator:String(denominator),outwardRoundedPercent:fmt(round(numerator*10000n,denominator))};};
+ result.lower=bound(vh,sl,floor);result.upper=bound(vl,sh,ceil);
+ result.conclusion=BigInt(result.upper.numerator)<=0n?'non_increase_throughout':BigInt(result.lower.numerator)>0n?'increase_throughout':'depends_on_assumptions';
+ return result;
+}
