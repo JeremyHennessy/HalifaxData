@@ -747,6 +747,28 @@ const reliability=page.locator('#transit-reliability-benchmark');
 
    }
 
+   // Existing Treasury lifecycle panel: complete regular-program summary and exact export.
+   await nav('money');
+   const regularFunding=page.getByRole('heading',{name:'Matched April–October funding windows',exact:true}).locator('..');
+   await regularFunding.getByRole('button',{name:'Verify matched funding windows',exact:true}).click();
+   await regularFunding.getByRole('heading',{name:'Combined regular federal transfer disclosures',exact:true}).waitFor();
+   assert.match(await regularFunding.innerText(),/3,223,344,750 source dollars/);
+   assert.match(await regularFunding.innerText(),/105,915,926 change \(\+3\.40%\)/);
+   assert.match(await regularFunding.innerText(),/No full-year extrapolation/);
+   await regularFunding.getByText('Combined amounts and annual changes',{exact:true}).click();
+   assert.equal(await regularFunding.locator('table').first().locator('tbody tr').count(),4);
+   assert.equal(await regularFunding.locator('table').nth(1).locator('tbody tr').count(),12);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const fundingDownload=page.waitForEvent('download');
+   await regularFunding.getByRole('button',{name:'Export exact dossier',exact:true}).click();
+   const fundingPayload=JSON.parse(await readHealthExport(await(await fundingDownload).path(),'utf8'));
+   assert.equal(fundingPayload.regularProgramSummary.rows.at(-1).amounts.total,'3223344750');
+   assert.equal(fundingPayload.regularProgramSummary.comparisons.at(-1).changes.total.percentHundredths,'340');
+   assert.equal(fundingPayload.actualLedgerPostings.length,0);
+   assert.equal(fundingPayload.currentHrmAllocation,null);
+   await regularFunding.screenshot({path:out+'/published-regular-transfer-windows-'+width+'.png'});
+   report.assertions.push('Existing Treasury combined regular transfer matched windows and exact export '+width);
+
   }finally{await c.close();}
  }
 }
