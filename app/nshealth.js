@@ -183,3 +183,24 @@ export function conditionalHealthExpenseRange(b,row,volumeLow,volumeHigh,shareLo
  result.conclusion=BigInt(result.upper.numerator)<=0n?'non_increase_throughout':BigInt(result.lower.numerator)>0n?'increase_throughout':'depends_on_assumptions';
  return result;
 }
+
+// Already reviewed same-statement source cells; no new evidence admission.
+export function recognizedStatementBalance(expenses,funding){
+ const require=ok=>{if(!ok)throw Error('Recognized balance source or accounting scope mismatch');};
+ require(expenses.id==='nshealth-2026-expense-budget-context'&&expenses.accountingContext.reportingEntity==='Nova Scotia Health Authority including the Provincial Drug Distribution Program (PDDP)'&&expenses.source.sha256===funding.source.sha256&&funding.target.expenseBundleSha256==='9ec619b70614e8696fa920b7c040e269c749f4c0e2029d9b1e8993ae0b7da8ac'&&funding.target.expenseBundleId===expenses.id&&funding.target.sourceSnapshotSha256===expenses.source.sha256&&funding.target.sameInstitutionAndStatementOnly===true);
+ const get=(bundle,id,year,label,page,stage)=>{
+  const hits=bundle.facts.filter(x=>x.id===id);require(hits.length===1);const x=hits[0];
+  require(x.sourceLabel===label&&x.sourceColumn===year&&x.periodEnd===year+'-03-31'&&x.periodStart===null&&x.currency==='CAD'&&x.currencyBasis==='explicit_source_label'&&x.unit==='thousands_of_Canadian_dollars'&&x.multiplier===1000&&x.measureType==='flow'&&x.stage===stage&&x.sourceSnapshotSha256===expenses.source.sha256&&x.sourceLocator.pdfPage===page&&x.sourceLocator.column===year&&typeof x.value==='string'&&/^\d+$/.test(x.value)&&typeof x.rawToken==='string'&&/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(x.rawToken)&&x.rawToken.replaceAll(',','')===x.value);
+  return x;
+ };
+ const rows=['2025','2026'].map(year=>{
+  const e=get(expenses,'nshealth-service-expenses-r9-'+year,year,'Total expenses',7,'audited_consolidated_expense_actual');
+  const s=get(funding,'nshealth-statement-annual-surplus-'+year,year,'Annual surplus',7,'source_reported_audited_note_or_statement');
+  const n=get(funding,'nshealth-note21-r1-'+year,year,'Annual surplus, reported on the consolidated statement of operations',31,'source_reported_audited_note_or_statement');
+  require(e.table==='service-expenses'&&e.role==='total'&&e.sourceLocator.row===9&&s.sourceLocator.table==='Consolidated Statement of Operations'&&s.sourceLocator.rowLabel==='Annual surplus'&&s.availability==='reported_number'&&n.sourceLocator.note==='21'&&n.sourceLocator.row===1&&n.availability==='reported_number'&&n.value===s.value);
+  return {periodEnd:year+'-03-31',recognizedExpenses:e.value,reportedSurplus:s.value,impliedAccountingBalance:String(BigInt(e.value)+BigInt(s.value)),sourceFactIds:[e.id,s.id,n.id],reportedRevenue:null,governmentTransfers:null,cashReceived:null};
+ });
+ const change=Object.fromEntries(['recognizedExpenses','reportedSurplus','impliedAccountingBalance'].map(k=>[k,String(BigInt(rows[1][k])-BigInt(rows[0][k]))]));
+ require(BigInt(change.recognizedExpenses)+BigInt(change.reportedSurplus)===BigInt(change.impliedAccountingBalance));
+ return {classification:'derived_same_statement_accounting_balance_not_reported_revenue',unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:expenses.source.sha256,rows,change,reportedRevenue:null,governmentTransfers:null,cashReceived:null,serviceOutcome:null,limitations:['Expenses plus annual surplus is a derived balancing amount, not an authenticated reported revenue line; other gains or adjustments may be included.','The Note 21 annual surplus duplicates the statement caption and is not added again.','No transfer, available funds, cash payment, savings or clinical outcome is inferred.']};
+}

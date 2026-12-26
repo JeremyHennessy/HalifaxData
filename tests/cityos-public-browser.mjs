@@ -790,6 +790,21 @@ const reliability=page.locator('#transit-reliability-benchmark');
     report.assertions.push('Published NS Health uncertainty range, exact export, shared service selection and fail-closed inputs '+width);
     await scopePanel.locator(':scope > summary').click();
     report.assertions.push('Published conditional NS Health workload and allocation sensitivity, missingness, export and input rejection '+width);
+    await page.goto(base+'#/health-spending?view=nshealth&depth=detail');
+    const recognized=page.locator('.nshealth-recognized-balance');
+    await recognized.locator(':scope > summary').click();
+    assert.match(await recognized.innerText(),/315,205/);
+    assert.match(await recognized.innerText(),/not an authenticated reported revenue line/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const balanceDownload=page.waitForEvent('download');
+    await recognized.getByRole('button',{name:'Download accounting balance comparison (JSON)',exact:true}).click();
+    const balance=JSON.parse(await readHealthExport(await(await balanceDownload).path(),'utf8'));
+    assert.equal(balance.change.impliedAccountingBalance,'315205');
+    assert.equal(balance.reportedRevenue,null);
+    assert.equal(balance.governmentTransfers,null);
+    assert.equal(balance.cashReceived,null);
+    await recognized.screenshot({path:out+'/published-nshealth-recognized-balance-'+width+'.png'});
+    report.assertions.push('Published same-statement NS Health balance and explicit unknown funding '+width);
 
    }
 
