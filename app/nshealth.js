@@ -53,7 +53,31 @@ export function annualExpenseChange(b){
  const [a,z]=classifications.map(c=>c.total);
  require(['prior','current','change'].every(k=>a[k]===z[k])&&BigInt(a.prior)>0n);
  const growthBasisPoints=String((BigInt(a.change)*10000n+BigInt(a.prior)/2n)/BigInt(a.prior));
- return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,crossClassificationAttribution:crossClassificationAttribution(classifications),serviceBudgetBridge:serviceBudgetBridge(b),expenseGrowthComposition:expenseGrowthComposition(classifications[1])};
+ return {classification:'derived_historical_same_statement_comparison',sourceSnapshotSha256:b.source.sha256,reportingEntity:b.accountingContext.reportingEntity,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',unit:'thousands_of_Canadian_dollars',growthBasisPoints,nonadditiveClassifications:true,classifications,crossClassificationAttribution:crossClassificationAttribution(classifications),serviceBudgetBridge:serviceBudgetBridge(b),expenseGrowthComposition:expenseGrowthComposition(classifications[1]),amortizationExpenseBridge:amortizationExpenseBridge(b)};
+}
+
+// Separate the reported amortization component from all other recognized expenses.
+// This is not a cash-flow or operating-funding reconciliation.
+export function amortizationExpenseBridge(b){
+ const check=ok=>need(ok,'Amortization bridge source or accounting scope mismatch');
+ check(b.id==='nshealth-2026-expense-budget-context'&&b.source.sha256==='7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d'&&b.accountingContext.reportingEntity==='Nova Scotia Health Authority including the Provincial Drug Distribution Program (PDDP)');
+ const get=(id,table,column,row,page,label,role)=>{
+  const rows=b.facts.filter(f=>f.id===id);check(rows.length===1);const f=rows[0];factDimensions(f,b.source);
+  check(f.table===table&&f.sourceColumn===column&&f.periodEnd===(column==='2025'?'2025-03-31':'2026-03-31')&&f.stage===(column==='Budget'?'source_reported_consolidated_budget':'audited_consolidated_expense_actual')&&f.sourceLocator.pdfPage===page&&f.sourceLocator.row===row&&f.sourceLocator.column===column&&f.sourceLabel===label&&f.role===role&&tokenValue(f.rawToken)===f.value);
+  return f;
+ };
+ const columns=['2025','Budget','2026'].map(column=>{
+  const key=column.toLowerCase(),budget=column==='Budget';
+  const total=get('nshealth-service-expenses-r9-'+key,'service-expenses',column,9,7,'Total expenses','total');
+  const cross=budget?get('nshealth-budget-expense-bridge-r5-budget','budget-expense-bridge',column,5,33,'Total budgeted expenses per consolidated statement of operations','total'):get('nshealth-object-expenses-r23-'+key,'object-expenses',column,23,34,'Total expenses','total');
+  const amort=budget?get('nshealth-budget-expense-bridge-r4-budget','budget-expense-bridge',column,4,33,'Amortization','component'):get('nshealth-object-expenses-r6-'+key,'object-expenses',column,6,34,'Amortization','component');
+  check(total.value===cross.value&&integer(amort.value)>=0n&&integer(total.value)>=integer(amort.value));
+  return {column,total:total.value,amortization:amort.value,otherRecognizedExpenses:String(integer(total.value)-integer(amort.value)),sourceFactIds:[total.id,cross.id,amort.id]};
+ });
+ const difference=(from,to)=>Object.fromEntries(['total','amortization','otherRecognizedExpenses'].map(k=>[k,String(integer(columns[to][k])-integer(columns[from][k]))]));
+ const annualChange=difference(0,2),budgetVariance=difference(1,2);
+ for(const r of [annualChange,budgetVariance])check(integer(r.amortization)+integer(r.otherRecognizedExpenses)===integer(r.total));
+ return {classification:'derived_same_statement_amortization_partition',unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:b.source.sha256,columns,annualChange,budgetVariance,cashFlow:null,actualSavings:null,serviceOutcome:null,limitations:['Other recognized expenses may contain noncash items; excluding amortization does not turn accrual expenses into cash spending.','The budget amortization component is from Note 24, not a separate appropriation. Prior year is the reclassified comparative in the same statement.','No actual payment, operating-funding result, savings, efficiency or clinical outcome is inferred.']};
 }
 
 // Margins do not identify their intersections. Bounds below are mathematical
