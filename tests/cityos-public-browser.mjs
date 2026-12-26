@@ -375,6 +375,13 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.match(await careAuthority.innerText(),/1,606,407,000.*1,606,407,000.*62,026,000/s);
    assert.match(await careAuthority.innerText(),/Equality does not prove a ledger or account join/);
    assert.equal(await careAuthority.locator('li').count(),6);
+   assert.equal(await careAuthority.getByRole('rowheader').count(),3);
+   const careLinks=careAuthority.locator(':scope > p > a');
+   assert.equal(await careLinks.count(),2);
+   assert.equal(await careLinks.nth(0).getAttribute('href'),'#/evidence/province-budget?section=records');
+   assert.equal(await careLinks.nth(1).getAttribute('href'),'#/evidence/authorizations?section=orders%5B%5D.records');
+   if(width===360){assert.ok(await careAuthority.locator('.treasury-responsive').evaluate(w=>w.scrollWidth<=w.clientWidth+1&&Array.from(w.querySelectorAll('tbody td')).every(td=>{const range=document.createRange();range.selectNodeContents(td);const r=range.getBoundingClientRect(),box=w.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1&&td.dataset.columnLabel;})));}
+
    assert.ok(await careAuthority.getByRole('button',{name:'Export continuing-care authority context',exact:true}).isEnabled());
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await careAuthority.screenshot({path:out+'/published-cityos-continuing-care-authority-'+width+'.png'});
