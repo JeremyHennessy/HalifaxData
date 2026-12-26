@@ -385,6 +385,16 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.ok(await careAuthority.getByRole('button',{name:'Export continuing-care authority context',exact:true}).isEnabled());
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await careAuthority.screenshot({path:out+'/published-cityos-continuing-care-authority-'+width+'.png'});
+   const queue=careAuthority.locator('#ns-care-queue-scenario');await queue.locator(':scope > summary').click();
+   const qExport=queue.getByRole('button',{name:'Export hypothetical queue comparison'});assert.equal(await qExport.isEnabled(),false);
+   await queue.getByRole('button',{name:'Evaluate hypothetical queue'}).click();assert.equal(await qExport.isEnabled(),false);
+   for(const [key,val] of Object.entries({opening:100,arrivals:20,baselineAdmissions:15,otherExits:5,budgetCAD:10000,costCAD:1000,staffHours:100,hoursPerAdmission:8,opportunities:12}))await queue.locator('#ns-care-queue-'+key).fill(String(val));
+   await queue.getByRole('button',{name:'Evaluate hypothetical queue'}).click();
+   assert.match(await queue.innerText(),/Maximum conditional admissions.*10.*90.*10000.*80/s);assert.match(await queue.innerText(),/25% higher unit cost.*8.*92.*10000.*64/s);
+   assert.ok(await qExport.isEnabled());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await queue.locator('#ns-care-queue-opening').fill('');assert.equal(await qExport.isEnabled(),false);
+   await queue.locator(':scope > summary').click();
+
    await careAuthority.locator(':scope > summary').click();
    report.assertions.push('Continuing-care historical numeric correspondence, missing authority and care outcomes '+width);
    const fiscalVariance=nsBudget.locator('#ns-fiscal-balance-variance');await fiscalVariance.locator(':scope > summary').click();assert.match(await fiscalVariance.innerText(),/351,607 CAD thousands.*897,499.*1,249,106.*551,607/s);assert.match(await fiscalVariance.innerText(),/source dash remains unknown.*200,000.*not observed savings/s);assert.ok(await fiscalVariance.getByRole('button',{name:'Export provincial fiscal balance variance'}).isEnabled());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await fiscalVariance.screenshot({path:out+'/published-cityos-ns-fiscal-variance-'+width+'.png'});await fiscalVariance.locator(':scope > summary').click();report.assertions.push('Nova Scotia historical fiscal balance variance exact source, contingency and stage distinction '+width);
