@@ -393,7 +393,16 @@ const reliability=page.locator('#transit-reliability-benchmark');
    const qRows=queue.locator('tbody tr');assert.equal(await qRows.count(),3);assert.deepEqual(await qRows.nth(1).locator('td').allTextContents(),['Maximum conditional admissions','10','90','10,000','80']);assert.deepEqual(await qRows.nth(2).locator('td').allTextContents(),['Stress: 25% higher unit cost and 25% fewer staff hours','8','92','10,000','64']);
    await queue.screenshot({path:out+'/published-cityos-care-queue-'+width+'.png'});
    assert.ok(await qExport.isEnabled());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   await queue.locator('#ns-care-queue-opening').fill('');assert.equal(await qExport.isEnabled(),false);
+   const target=queue.locator('#ns-care-target');await target.locator(':scope > summary').click();
+   const tExport=target.getByRole('button',{name:'Export hypothetical target requirements'});assert.equal(await tExport.isEnabled(),false);
+   await target.getByRole('button',{name:'Evaluate target requirements'}).click();assert.equal(await tExport.isEnabled(),false);
+   await target.locator('#ns-care-target-closing').fill('90');await target.getByRole('button',{name:'Evaluate target requirements'}).click();
+   assert.match(await target.innerText(),/Total incremental budget required \(CAD\): 10,000/);assert.match(await target.innerText(),/Total incremental budget required \(CAD\): 12,500/);assert.match(await target.innerText(),/Pre-stress staff hours required: 107/);
+   assert.ok(await tExport.isEnabled());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await target.screenshot({path:out+'/published-cityos-care-target-'+width+'.png'});
+   await queue.locator('#ns-care-queue-opening').fill('');assert.equal(await qExport.isEnabled(),false);assert.equal(await tExport.isEnabled(),false);
+   await target.locator(':scope > summary').click();
+   report.assertions.push('Hypothetical care target minimum resources and stale export rejection '+width);
    await queue.locator(':scope > summary').click();
 
    await careAuthority.locator(':scope > summary').click();
