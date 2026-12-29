@@ -68,12 +68,25 @@ export function municipalTransferStress(row){
  const keys=revenue.schema==='2013-16'?['conditional_transfers_from_federal_or_provincial_governments_or_agencies','conditional_transfers_from_other_local_governments','unconditional_transfers_from_other_governments']:['conditional_transfers_from_other_governments','unconditional_transfers_from_other_governments'];
  const fields=keys.map(k=>m[k].rawValue);
  const base=m.annual_surplus_deficit_.rawValue;
- const unavailable={status:'not_testable',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,scenarios:[],actualAvailableFinancing:null,actualServiceOutcome:null,simulatedDecisionAdopted:false};
+ const unavailable={status:'not_testable',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,scenarios:[],financingAlternative:null,actualAvailableFinancing:null,actualServiceOutcome:null,simulatedDecisionAdopted:false};
  if(revenue.status!=='matches'||annual!=='0'||before!=='0'||fields.some(v=>v===null||!/^\d{1,24}$/.test(v))||base===null||!/^-?\d{1,24}$/.test(base))return unavailable;
  const transfer=fields.reduce((s,v)=>s+BigInt(v),0n);
  const balance=BigInt(base);
  function format(n){const sign=n<0n?'-':'';const digits=(n<0n?-n:n).toString().padStart(5,'0');return sign+digits.slice(0,-4)+(digits.slice(-4).replace(/0+$/,'')?'.'+digits.slice(-4).replace(/0+$/,''):'');}
- return {...unavailable,status:'hypothetical_not_adopted',transferSourceUnits:transfer.toString(),baselineSourceUnits:base,scenarios:[0,500,1000,2000].map(bps=>{const loss=transfer*BigInt(bps),remaining=balance*10000n-loss;return {bps,loss:format(loss),balance:format(remaining),gap:format(remaining<0n?-remaining:0n)};})};
+ const rates=[0,500,1000,2000];
+ const scenarios=rates.map(bps=>{const loss=transfer*BigInt(bps),remaining=balance*10000n-loss;return {bps,loss:format(loss),balance:format(remaining),gap:format(remaining<0n?-remaining:0n)};});
+ // The magnitude of negative net financing is a counterfactual cap only, not flexible funding.
+ const financing=m.total_financing_and_transfers.rawValue;
+ let financingAlternative=null;
+ if(typeof financing==='string'&&/^-?\d{1,24}$/.test(financing)){
+  const net=BigInt(financing),cap=net<0n?-net*10000n:0n;
+  const baselineGap=balance<0n?-balance*10000n:0n;
+  financingAlternative={classification:'mathematical_cap_not_verified_funding',netFinancingSourceUnits:financing,assumedCap:format(cap),baselineGap:format(baselineGap),actualFlexibleFinancing:null,actualServiceEffect:null,simulatedDecisionAdopted:false,scenarios:rates.map(bps=>{
+   const fixed=balance*10000n-transfer*BigInt(bps),gap=fixed<0n?-fixed:0n,adjustment=gap<cap?gap:cap;
+   return {bps,adjustment:format(adjustment),alternativeBalance:format(fixed+adjustment),remainingGap:format(gap-adjustment)};
+  })};
+ }
+ return {...unavailable,status:'hypothetical_not_adopted',transferSourceUnits:transfer.toString(),baselineSourceUnits:base,scenarios,financingAlternative};
 }
 
 export function operatingHistory(rows){
