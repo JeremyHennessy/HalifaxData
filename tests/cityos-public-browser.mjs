@@ -474,6 +474,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.deepEqual(await stressRows.nth(2).locator('td').allTextContents(),['10%','3608200','-3608200','3608200']);
    assert.match(await transferStress.innerText(),/No available reserve/);
    assert.match(await transferStress.innerText(),/not verified CAD/);
+   {const layout=await transferStress.locator('.treasury-responsive').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,display:getComputedStyle(el.querySelector('table')).display,labels:[...el.querySelectorAll('tbody tr:first-child td')].map(c=>c.dataset.columnLabel),role:el.querySelector('table').getAttribute('role')}));assert.ok(layout.scroll<=layout.client+1,'Municipal funding table must fit viewport');assert.equal(layout.display,width<=700?'block':'table');assert.deepEqual(layout.labels,["Transfer reduction","Revenue loss","Resulting annual balance","Balancing requirement"]);assert.equal(layout.role,'table');}
    await transferStress.screenshot({path:out+'/published-municipal-transfer-stress-'+width+'.png'});
    const financingResponse=page.locator('details').filter({has:page.getByText('Conditional financing response',{exact:true})});
    assert.equal(await financingResponse.count(),1);
@@ -481,6 +482,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.deepEqual(await financingResponse.locator('tbody tr').nth(2).locator('td').allTextContents(),['10%','3608200','0','0']);
    assert.match(await financingResponse.innerText(),/125467000/);
    assert.match(await financingResponse.innerText(),/not evidence of discretionary funding/);
+   {const layout=await financingResponse.locator('.treasury-responsive').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,display:getComputedStyle(el.querySelector('table')).display,labels:[...el.querySelectorAll('tbody tr:first-child td')].map(c=>c.dataset.columnLabel),role:el.querySelector('table').getAttribute('role')}));assert.ok(layout.scroll<=layout.client+1,'Municipal funding table must fit viewport');assert.equal(layout.display,width<=700?'block':'table');assert.deepEqual(layout.labels,["Transfer reduction","Hypothetical adjustment","Alternative annual balance","Remaining balancing requirement"]);assert.equal(layout.role,'table');}
    await financingResponse.screenshot({path:out+'/published-municipal-financing-response-'+width+'.png'});
    await fiscalYear.selectOption('2019-20');
    if(!await transferStress.evaluate(el=>el.open))await stressSummary.click();
