@@ -58,6 +58,24 @@ export function operatingRevenueBridge(row){
  const sum=exactResidual(terms),residual=exactResidual([...terms,[m.total_revenues,-1]]);
  return {classification:'historical_within_row_arithmetic_only',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,schema:legacy?'2013-16':'2016-24',components,total,sum,residual,status:residual===null?'not_testable':residual==='0'?'matches':'does_not_match',currency:null,multiplier:null,currentBalance:null,availableFunds:null,actualLedgerPostings:[],predictionAllowed:false};
 }
+
+ // Conditional stress on the existing source-local operating fund, not a funded decision.
+export function municipalTransferStress(row){
+ const revenue=operatingRevenueBridge(row);
+ const m=row.measures;
+ const annual=exactResidual([[m.operating_surplus_deficit_before_financing_and_transfers,1],[m.total_financing_and_transfers,1],[m.annual_surplus_deficit_,-1]]);
+ const before=exactResidual([[m.total_revenues,1],[m.total_expenditures,-1],[m.operating_surplus_deficit_before_financing_and_transfers,-1]]);
+ const keys=revenue.schema==='2013-16'?['conditional_transfers_from_federal_or_provincial_governments_or_agencies','conditional_transfers_from_other_local_governments','unconditional_transfers_from_other_governments']:['conditional_transfers_from_other_governments','unconditional_transfers_from_other_governments'];
+ const fields=keys.map(k=>m[k].rawValue);
+ const base=m.annual_surplus_deficit_.rawValue;
+ const unavailable={status:'not_testable',year:row.fiscalYearLabel,sourceRowId:row.sourceRowId,scenarios:[],actualAvailableFinancing:null,actualServiceOutcome:null,simulatedDecisionAdopted:false};
+ if(revenue.status!=='matches'||annual!=='0'||before!=='0'||fields.some(v=>v===null||!/^\d{1,24}$/.test(v))||base===null||!/^-?\d{1,24}$/.test(base))return unavailable;
+ const transfer=fields.reduce((s,v)=>s+BigInt(v),0n);
+ const balance=BigInt(base);
+ function format(n){const sign=n<0n?'-':'';const digits=(n<0n?-n:n).toString().padStart(5,'0');return sign+digits.slice(0,-4)+(digits.slice(-4).replace(/0+$/,'')?'.'+digits.slice(-4).replace(/0+$/,''):'');}
+ return {...unavailable,status:'hypothetical_not_adopted',transferSourceUnits:transfer.toString(),baselineSourceUnits:base,scenarios:[0,500,1000,2000].map(bps=>{const loss=transfer*BigInt(bps),remaining=balance*10000n-loss;return {bps,loss:format(loss),balance:format(remaining),gap:format(remaining<0n?-remaining:0n)};})};
+}
+
 export function operatingHistory(rows){
  const audit=operatingChecks(rows);
  const expected=Array.from({length:11},(_,i)=>String(2013+i)+'-'+String(14+i).padStart(2,'0'));
