@@ -464,6 +464,25 @@ const reliability=page.locator('#transit-reliability-benchmark');
 
    await page.locator('#finance-year').waitFor();assert.equal(await perspective.inputValue(),'compare');
    const fiscalYear=page.locator('#finance-year');await fiscalYear.selectOption('2023-24');await page.getByText('All eight selected expenditure fields reconcile exactly to the reported total (877603000 source monetary units).',{exact:true}).waitFor();await fiscalYear.selectOption('2022-23');await page.getByText('All eight selected expenditure fields reconcile exactly to the reported total (826634340 source monetary units).',{exact:true}).waitFor();await fiscalYear.selectOption('2023-24');report.assertions.push('Historical HRM expenditure reconciliation follows selected fiscal row '+width);await page.getByText('All 7 selected revenue fields reconcile exactly to the reported total (1003070000 source monetary units).',{exact:true}).waitFor();await fiscalYear.selectOption('2013-14');await page.getByText('All 8 selected revenue fields reconcile exactly to the reported total (698070660 source monetary units).',{exact:true}).waitFor();await fiscalYear.selectOption('2023-24');report.assertions.push('Historical HRM revenue reconciliation switches fiscal schema '+width);
+   // Verify the newly deployed municipal transfer stress journey against the published artifact.
+   const transferStress=page.locator('details').filter({has:page.getByText('Conditional transfer funding stress',{exact:true})});
+   assert.equal(await transferStress.count(),1);
+   const stressSummary=transferStress.locator('summary').first();
+   if(!await transferStress.evaluate(el=>el.open))await stressSummary.click();
+   const stressRows=transferStress.locator('table tbody tr');
+   assert.equal(await stressRows.count(),4);
+   assert.deepEqual(await stressRows.nth(2).locator('td').allTextContents(),['10%','3608200','-3608200','3608200']);
+   assert.match(await transferStress.innerText(),/No available reserve/);
+   assert.match(await transferStress.innerText(),/not verified CAD/);
+   await transferStress.screenshot({path:out+'/published-municipal-transfer-stress-'+width+'.png'});
+   await fiscalYear.selectOption('2019-20');
+   if(!await transferStress.evaluate(el=>el.open))await stressSummary.click();
+   assert.equal(await transferStress.locator('table').count(),0);
+   assert.match(await transferStress.innerText(),/Unavailable: selected historical row lacks exact reconciled integral inputs/);
+   await fiscalYear.selectOption('2023-24');
+   if(await transferStress.evaluate(el=>el.open))await stressSummary.click();
+   report.assertions.push('Published municipal transfer stress exact scenarios and missing-input guard '+width);
+
    const revenueGate=page.locator('#transit-revenue-decision-slice');await revenueGate.getByRole('heading',{name:'Transit revenue decision gate',exact:true}).waitFor();assert.match(await revenueGate.innerText(),/\$554,193 above plan/);assert.match(await revenueGate.innerText(),/\$554,194/);assert.match(await revenueGate.innerText(),/1\.53%/);assert.match(await revenueGate.innerText(),/14 percentage-point shortfall/);assert.match(await revenueGate.innerText(),/Current budget reduction eligible for credit: unknown/);assert.equal(await revenueGate.getByRole('link',{name:'Inspect service performance',exact:true}).getAttribute('href'),'#/services?department=mobility');await perspective.selectOption('ai');assert.equal(await revenueGate.isVisible(),false);await perspective.selectOption('compare');assert.ok(await revenueGate.isVisible());report.assertions.push('Transit revenue decision slice retains actual scope and current-budget gate '+width);
    const approval=page.locator('#hrm-budget-approval');assert.ok(await approval.isVisible());assert.match(await approval.innerText(),/1\.45 billion/);assert.match(await approval.innerText(),/316\.7 million/);assert.match(await approval.innerText(),/9\.5%/);assert.match(await approval.innerText(),/14 votes/);assert.match(await approval.innerText(),/3 votes/);assert.match(await approval.innerText(),/not the current amended budget, actual expenditure/);
    const direction=page.locator('#budget-direction-options');await direction.getByRole('heading',{name:'Test an incremental savings package',exact:true}).waitFor();assert.match(await direction.innerText(),/6\.8%/);assert.match(await direction.innerText(),/5\.4%/);await page.locator('#fiscal-gross').fill('7000000');await page.locator('#fiscal-cost').fill('1000000');await page.locator('#fiscal-once').fill('5000000');await page.locator('#fiscal-implementation').fill('2000000');await direction.getByRole('button',{name:'Calculate conditional package',exact:true}).click();assert.match(await page.locator('#budget-options-result').innerText(),/6,000,000\.00/);assert.match(await page.locator('#budget-options-result').innerText(),/3,000,000\.00/);report.assertions.push('Preliminary budget direction and distinct recurring and first-year conditional funding gaps '+width);
