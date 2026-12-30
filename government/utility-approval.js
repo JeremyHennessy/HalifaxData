@@ -5,6 +5,10 @@ export function initUtilityApprovalTrace(){
  const fmt=v=>Number(v).toLocaleString('en-CA',{maximumFractionDigits:2});
  function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
  function row(parent,values){const tr=el('tr');for(const v of values)tr.append(el('td',String(v??'Not established')));parent.append(tr);}
+ function sourceLink(parent,s,kind){
+  const p=el('p'),a=el('a',s.title);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.dataset.utilitySourceId=s.id??kind;
+  p.append(a,el('span',' — '+s.publisher+(s.decisionDate?' · '+s.decisionDate:'')+(s.locator?' · '+s.locator:'')+(s.pdfPages?' · PDF pages '+s.pdfPages.join(', '):'')));parent.append(p);
+ }
  function clear(){$('utility-approval-rows').replaceChildren();$('utility-approval-details').replaceChildren();}
  button.addEventListener('click',async()=>{
   clear();button.disabled=true;status.textContent='Checking retained staff and regulatory evidence…';
@@ -13,6 +17,8 @@ export function initUtilityApprovalTrace(){
    for(const p of r.rows){
     row($('utility-approval-rows'),[p.projectNumber,p.label,p.reportedMatterIds.join(', '),p.reportedDateText,fmt(p.staffBudget),fmt(p.cumulativeSpent),LABEL[p.approval.status]]);
     const d=el('details');d.append(el('summary',p.projectNumber+' — '+LABEL[p.approval.status]),el('p',p.approval.note));
+    sourceLink(d,p.staffSource,'staff-closeout');
+    d.append(el('p','Staff-reported delivery context: '+p.reportedDeliveryContext),el('p','Not established for this individual project: available funding, authenticated contract ID, verified payments, acceptance and measured service outcome. Obtain the dated project ledger, amendments, contract/payment references, acceptance record and service measurements before treating this as a funded or evaluated decision.'));
     if(p.approval.facts){
      d.append(el('p','Review '+p.approval.reviewId+' · '+p.approval.reviewedOn+'. Source dollars; currency code not explicit. Amounts overlap; do not add.'));
      const wrapper=el('div');wrapper.className='scroll';const table=el('table'),thead=el('thead'),head=el('tr');
@@ -20,6 +26,8 @@ export function initUtilityApprovalTrace(){
      thead.append(head);table.append(thead);const body=el('tbody');
      for(const f of p.approval.facts)row(body,[f.id,f.stage,fmt(f.displayedAmount),f.sourceId,f.pdfPages.join(', ')]);
      table.append(body);wrapper.append(table);d.append(wrapper);
+     d.append(el('p','Original source references (the regulator link opens the matter database; use the listed locator):'));
+     for(const s of p.approval.sources)sourceLink(d,s,'regulatory-context');
     }
     $('utility-approval-details').append(d);
    }
