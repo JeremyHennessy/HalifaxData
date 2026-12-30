@@ -879,6 +879,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
 
    // Existing Treasury lifecycle panel: complete regular-program summary and exact export.
    await nav('money');
+   {
    const approval=page.getByRole('heading',{name:'Approvals and budget relationships',exact:true}).locator('..');
    await approval.getByRole('button',{name:'Verify approval and budget context',exact:true}).click();
    const yearEnd=approval.locator('#year-end-authorization-context');
@@ -899,6 +900,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.ok(approvalExport.yearEndContext.rows.every(x=>x.actualExpense===null&&x.verifiedPayment===null&&x.measuredOutcome===null));
    assert.equal(approvalExport.legalAuthorizationToActualPaymentLink,null);
    report.assertions.push('Historical year-end authorization reference comparison, missing stages and exact export '+width);
+   }
    const regularFunding=page.getByRole('heading',{name:'Matched April–October funding windows',exact:true}).locator('..');
    await regularFunding.getByRole('button',{name:'Verify matched funding windows',exact:true}).click();
    await regularFunding.getByRole('heading',{name:'Combined regular federal transfer disclosures',exact:true}).waitFor();
