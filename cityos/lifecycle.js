@@ -57,8 +57,17 @@ export function supplierPanel(ctx,opts,inspect){
  loadEvidence('suppliers',opts).then(d=>{if(ctx.signal.aborted)return;const names=[...new Set(d.bundle.records.map(r=>r.supplierLabel))].sort();if(names.length!==d.bundle.reviewedLabelCount)throw Error('Label count mismatch');for(const name of names)label.append(new Option(name,name));label.disabled=false;run.run.disabled=false;run.status.textContent=names.length+' exact reviewed labels available.';}).catch(()=>{if(!ctx.signal.aborted)run.status.textContent='Supplier label evidence unavailable.';});
  return p;
 }
+export function renderYearEndContext(out,r){
+ const fmt=x=>x===null?'Not established':BigInt(x).toLocaleString('en-CA');
+ const match={forecast_only:'Forecast only',estimate_only:'Estimate only',both:'Both',neither:'Neither',no_exact_comparator:'No exact comparator'};
+ const panel=el('div');panel.id='year-end-authorization-context';
+ panel.append(el('h3','Year-end provincial authorization · '+r.orderNumber),el('p','Reported additional authorization: '+fmt(r.reportedOrderTotalSourceDollars)+' source dollars; fiscal '+r.fiscalYear+'.'),notice('Historical authorization, not expenditure or available funding. Column I basis is unestablished. Exact numerical matches are investigation leads only.'));
+ for(const row of r.rows){const d=el('details');d.append(el('summary',row.label+' · '+fmt(row.additionalAuthorizationSourceDollars)+' authorized'),el('p','Reference: '+fmt(row.referenceSourceDollars)+' source dollars · '+match[row.numericalMatch]),el('p','Earlier estimate: '+fmt(row.estimate?.amountCAD??null)+' CAD; earlier forecast: '+fmt(row.forecast?.amountCAD??null)+' CAD.'),details('Exact source locators and unknown stages',row));panel.append(d);}
+ panel.append(link('Inspect order evidence','authorizations','orders[].records'),link('Inspect historical budget cells','province-budget','records'));out.append(panel);
+}
 export function appropriationPanel(ctx,opts){
  return runPanel('Approvals and budget relationships','Inspect existing explicit provincial order, appropriation-purpose and budget-version comparisons. These are separate evidence contexts, not a complete municipal transaction chain.','Verify approval and budget context',()=>appropriationDossier(opts),(out,r)=>{
+  if(r.yearEndContext)renderYearEndContext(out,r.yearEndContext);else out.append(notice('Year-end budget comparison unavailable at this evidence cutoff or failed exact verification. Original approval context retained.'));
   out.append(el('h3','Supplemental appropriation · '+r.order.orderNumber+' / clause '+r.clause.clause),details('Original source clause and purpose',{clause:r.clause,purpose:r.purpose}),link('Inspect original appropriation records','authorizations','orders[].records'),el('h3','Responsibility order and budget footnote · '+r.governance.sharedSourceIdentifier),el('p',r.governance.connectionMethod),table(['Fiscal label','Budget stage','Displayed value','Unit'],r.governance.budget.observations.map(x=>[x.fiscalYear,x.stage,x.rawValue,x.unit])),link('Inspect original order and budget context','governance','@'),el('h3','Existing comparable fiscal observations'),...r.comparisons.map(x=>details('Exact paired facts · '+x.relationship.id,x)),notice('No provincial appropriation is treated as HRM budget authority or payment. No common vendor/project transaction identifier is established.'));
  },ctx).s;
 }

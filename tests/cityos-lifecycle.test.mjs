@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -36,4 +36,22 @@ test('utility trace uses exact contexts and retains all unknown financial stages
  await assert.rejects(utilityDossier({...opts,cutoff:'2026-10-28',fetcher:async()=>{throw Error('cutoff should prevent fetch');}}),/Evidence unavailable at selected cutoff/);
  const first=await utilityDossier({...opts,cutoff:'2026-10-29'});assert.equal(first.report.verifiedContextProjectCount,3);assert.equal(first.report.actualUtilityBalance,null);
  const partial=await utilityDossier({...opts,fetcher:async p=>p.endsWith('cowie-review.json')?new Response('',{status:404}):read(p)});assert.equal(partial.report.verifiedContextProjectCount,2);assert.equal(partial.report.rows.length,6);
+});
+
+test('historical year-end authorization preserves exact comparator and missing stages',async()=>{
+ const o={...opts,cutoff:'2026-12-30'};
+ const r=await yearEndAuthorizationContext(o);
+ assert.equal(r.reportedOrderTotalSourceDollars,'523086000');assert.equal(r.rows.length,12);
+ const group={};for(const x of r.rows){group[x.numericalMatch]=(group[x.numericalMatch]||0)+1;for(const k of ['actualExpense','verifiedPayment','availableFunding','acceptedDelivery','measuredOutcome'])assert.equal(x[k],null);}
+ assert.deepEqual(group,{forecast_only:4,estimate_only:2,neither:5,no_exact_comparator:1});
+ assert.deepEqual(r,await yearEndAuthorizationContext(o));
+ const p=await appropriationDossier(o);assert.deepEqual(p.yearEndContext,r);assert.equal(p.legalAuthorizationToActualPaymentLink,null);
+ for(const path of ['data/authorizations/records.json','data/authorizations/publication-review.json','data/budget-tables/records.json','data/budget-tables/publication-review.json']){
+  const mutate=async p=>{let v=await fs.readFile(p);if(p===path){v=Buffer.from(v);v[10]^=1;}return new Response(v);};
+  await assert.rejects(yearEndAuthorizationContext({...o,fetcher:mutate}));
+ }
+ await assert.rejects(yearEndAuthorizationContext({...o,cutoff:'2026-10-28'}));
+ const missing={...o,fetcher:async p=>p.includes('budget-tables')?new Response('not found',{status:404}):read(p)};
+ await assert.rejects(yearEndAuthorizationContext(missing));
+ const partial=await appropriationDossier(missing);assert.equal(partial.yearEndContext,null);assert.equal(partial.yearEndContextStatus,'unavailable_or_withheld');assert.equal(partial.clause.id,p.clause.id);assert.deepEqual(partial.comparisons,p.comparisons);
 });

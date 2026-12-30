@@ -38,8 +38,40 @@ export async function supplierDossier(label,opts){
  const publishers=[...new Set(links.map(x=>x.tender.publisherEntityLabel))].sort().map(label=>({label,observations:links.filter(x=>x.tender.publisherEntityLabel===label).length}));
  return {...baseReport('exact_supplier_label_dossier',opts.cutoff),label,evidence:[ref(d),ref(doc)],associationCount:links.length,distinctTenderStrings:new Set(links.map(x=>x.tender.tenderId)).size,publishers,links,verifiedContractCount:null,totalPayments:null,amountAggregationAllowed:false,limitations:['Exact supplier label only; no alias merger, ownership or legal entity resolution.','Each association matches both observation ID and source row ID in the verified tender archive.','Tender observations include RFIs and do not establish execution, payment or final cost.']};
 }
+// Compare source column I with dated same-year budget observations. Exact equality is
+// numerical context only: the basis of column I remains unestablished.
+export async function yearEndAuthorizationContext(opts){
+ const [a,b]=await Promise.all(['authorizations','province-budget'].map(id=>loadEvidence(id,opts)));
+ return compareYearEnd(a,b);
+}
+function compareYearEnd(a,b){
+ need(a.artifactSha256==='bca870a30c64807ef881d67d7c8680df748160bcd208b2f05bcdf4fc19f5c6c5'&&a.receiptSha256==='75bf1bcae5809787b104be211ab424343571b1b5add202723aeabefb484ea1ef'&&b.artifactSha256==='549807f3e2d26e9398d91abb663e6973c8c531a0d1ec7e2e69e702e0bbe21b07'&&b.receiptSha256==='96570b9b759e238b538445527c8bfe383b8fe23e5b9038461ee6318b282202b9','Exact reviewed authority and budget projections required');
+ const order=unique(a.bundle.orders,'oic-2026-335');
+ need(order.fiscalYear==='2025-26'&&order.fiscalYearEnd==='2026-03-31'&&order.orderDate==='2026-09-23'&&order.records.length===12&&order.totalReconciles===true,'Retrospective order scope mismatch');
+ const integer=x=>{need(typeof x==='string'&&/^\d+$/.test(x),'Expected unsigned source integer');return BigInt(x);};
+ const budget=(label,stage)=>{
+  const cells=b.bundle.records.filter(x=>x.table==='2.2'&&x.section==='Expenses'&&x.label===label&&x.fiscalYearLabel==='2025-26'&&x.stage===stage);
+  need(cells.length<=1,'Ambiguous budget cell');if(!cells.length)return null;
+  const x=cells[0];need(x.currency==='CAD'&&x.unit==='CAD_thousands'&&x.multiplier===1000&&x.paymentEvidence===false&&x.latestForecastClaim===false&&x.presence==='present'&&x.financialBasis==='budget_presentation_including_non_cash_adjustments','Budget basis mismatch');
+  return {id:x.id,stage,amountCAD:String(integer(x.rawValue)*1000n),sourceURL:x.sourceURL,sourceLocator:x.sourceLocator};
+ };
+ const ids=new Set(),labels=new Set();let total=0n;
+ const rows=order.records.map(r=>{
+  const label=r.appropriatedEntityAsReported;
+  need(!ids.has(r.id)&&!labels.has(label)&&r.id===order.id+'-clause-'+r.clause&&r.fiscalYear===order.fiscalYear&&r.sourceColumn==='II'&&r.stage==='supplemental_appropriation_authorized'&&r.paymentEvidence===false&&r.unit==='source_dollars'&&r.multiplier===1&&r.currencyExplicitlySpecified===false&&r.columnIAsReported.meaning==='Source column I; its precise basis is not independently established here.','Authorization identity or basis mismatch');ids.add(r.id);labels.add(label);
+  const reference=integer(r.columnIAsReported.rawValue),amount=integer(r.rawValue);total+=amount;
+  const estimate=budget(label,'estimate_as_presented_in_addendum'),forecast=budget(label,'forecast_as_presented_in_addendum');need((estimate===null)===(forecast===null),'Incomplete comparison pair');
+  const e=estimate!==null&&reference===BigInt(estimate.amountCAD),f=forecast!==null&&reference===BigInt(forecast.amountCAD);
+  return {id:r.id,label,clause:r.clause,sourceLocator:r.sourceLocator,referenceSourceDollars:String(reference),additionalAuthorizationSourceDollars:String(amount),estimate,forecast,numericalMatch:estimate===null?'no_exact_comparator':e&&f?'both':e?'estimate_only':f?'forecast_only':'neither',actualExpense:null,verifiedPayment:null,availableFunding:null,acceptedDelivery:null,measuredOutcome:null};
+ });
+ need(String(total)===order.reportedSupplementalTotal,'Order does not reconcile');
+ return {classification:'historical_reference_amount_comparison_not_accounting_reconciliation',fiscalYear:order.fiscalYear,orderNumber:order.orderNumber,orderDate:order.orderDate,sourceURL:order.pdfURL,evidence:[ref(a),ref(b)],rows,reportedOrderTotalSourceDollars:String(total),currencyBasis:'CAD contextually inferred for order; explicit CAD for budget',actualLedgerPostings:[],verifiedPayment:null,actualExpense:null,availableFunding:null,limitations:['Exact label and numerical comparison only; not an authenticated account link or identification of column I basis.','March addendum prior-year estimate and forecast, not current forecasts. Order is historical supplemental authorization, not expense, payment or delivery.']};
+}
+
 export async function appropriationDossier(opts){
  const [a,p,g,f]=await Promise.all(['authorizations','authorization-purpose','governance','fiscal-facts'].map(id=>loadEvidence(id,opts)));
+ let yearEndContext=null;
+ try{yearEndContext=compareYearEnd(a,await loadEvidence('province-budget',opts));}catch(e){if(opts.signal?.aborted)throw e;}
  const target=p.bundle.target;
  need(target.bundleSha256===a.artifactSha256,'Purpose target artifact mismatch');
  const order=a.bundle.orders.filter(o=>o.orderNumber===target.orderNumber);
@@ -55,7 +87,7 @@ export async function appropriationDossier(opts){
  });
  return {...baseReport('appropriation_and_budget_context',opts.cutoff),evidence:[a,p,g,f].map(ref),
   order:{...order[0],records:undefined},clause,purpose:p.bundle.purpose,governance:{sharedSourceIdentifier:g.bundle.sharedSourceIdentifier,decision:g.bundle.decision,budget:g.bundle.budget,connectionMethod:g.bundle.connectionMethod,limits:g.bundle.limits},
-  comparisons,legalAuthorizationToActualPaymentLink:null,limitations:['Provincial orders and appropriations are not HRM Council approvals.','The responsibility order and appropriation-purpose annotation are separate explicitly identified evidence contexts, not stages of one transaction.','Only the existing reviewed compatible budget comparison is reproduced. No cross-fiscal sum, payment or project link.']};
+  comparisons,yearEndContext,yearEndContextStatus:yearEndContext?'exact_retained_context':'unavailable_or_withheld',legalAuthorizationToActualPaymentLink:null,limitations:['Provincial orders and appropriations are not HRM Council approvals.','The responsibility order and appropriation-purpose annotation are separate explicitly identified evidence contexts, not stages of one transaction.','Only the existing reviewed compatible budget comparison is reproduced. No cross-fiscal sum, payment or project link.']};
 }
 export async function utilityDossier(opts){
  const ids=['water-projects','cowie','churchill','churchill-prior','akerley'];
