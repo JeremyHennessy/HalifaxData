@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -54,4 +54,17 @@ test('historical year-end authorization preserves exact comparator and missing s
  const missing={...o,fetcher:async p=>p.includes('budget-tables')?new Response('not found',{status:404}):read(p)};
  await assert.rejects(yearEndAuthorizationContext(missing));
  const partial=await appropriationDossier(missing);assert.equal(partial.yearEndContext,null);assert.equal(partial.yearEndContextStatus,'unavailable_or_withheld');assert.equal(partial.clause.id,p.clause.id);assert.deepEqual(partial.comparisons,p.comparisons);
+});
+
+test('2026-27 authorization retains separate fiscal year, source spelling and missing payment evidence',async()=>{
+ const o={...opts,cutoff:'2026-12-30'},r=await currentAuthorizationContext(o);
+ assert.equal(r.reportedOrderTotalSourceDollars,'249635000');assert.equal(r.fiscalYear,'2026-27');assert.equal(r.rows.length,11);assert.equal(r.matchedReferenceCount,10);
+ assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');assert.deepEqual(r.missingComparatorIds,['oic-2026-336-clause-i']);
+ assert.equal(r.rows.find(x=>x.label==='Seniors and Long Term Care').estimate.labelRelationship,'explicit_spelling_variant_not_entity_identity');
+ assert.ok(r.rows.every(x=>x.verifiedPayment===null&&x.actualExpense===null&&x.availableFunding===null&&x.acceptedDelivery===null&&x.measuredOutcome===null));
+ assert.deepEqual(r,await currentAuthorizationContext(o));
+ const p=await appropriationDossier(o);assert.deepEqual(p.currentContext,r);assert.equal(p.yearEndContext.fiscalYear,'2025-26');
+ await assert.rejects(currentAuthorizationContext({...o,cutoff:'2026-10-28'}));
+ const missing={...o,fetcher:async p=>p.includes('budget-tables')?new Response('not found',{status:404}):read(p)};
+ await assert.rejects(currentAuthorizationContext(missing));const partial=await appropriationDossier(missing);assert.equal(partial.currentContext,null);assert.equal(partial.yearEndContext,null);assert.equal(partial.clause.id,p.clause.id);
 });
