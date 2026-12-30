@@ -117,6 +117,11 @@ export async function governmentJourneys(browser,out,report){
     assert.equal(await page.locator('#utility-approval-details details').count(),6);
     await page.locator('#utility-approval-details details').first().locator('summary').click();
     assert.match(await page.locator('#utility-approval-details details').first().innerText(),/8,710,000/);
+    const utilityDetail=page.locator('#utility-approval-details details').first();
+    assert.equal(await utilityDetail.locator('a[data-utility-source-id]').count(),4);
+    assert.match(await utilityDetail.locator('a[data-utility-source-id="cowie-m09997"]').getAttribute('href'),/^https:\/\//);
+    assert.match(await utilityDetail.innerText(),/Public Board Decision Letter 83194/);
+    assert.match(await utilityDetail.innerText(),/Not established for this individual project/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'utility approvals viewport overflow '+width);
     report.assertions.push('Government utility approval '+width+': stage-separated exact parent and retained contexts');
    }
@@ -181,6 +186,7 @@ export async function governmentJourneys(browser,out,report){
   assert.equal(await missingApproval.locator('#utility-approval-rows tr').count(),6);
   assert.match(await missingApproval.locator('#utility-approval-rows tr').first().innerText(),/Retained context unavailable/);
   assert.equal(await missingApproval.locator('#utility-approval-details details').first().locator('table').count(),0);
+  assert.equal(await missingApproval.locator('#utility-approval-details details').first().locator('a[data-utility-source-id]').count(),1);
   report.assertions.push('Government utility approvals: missing context retains exact staff observations');
   report.assertions.push('Government preview: missing evidence does not become zero; altered source status rejected before display; independent historical Treasury panels and alternatives');
  }finally{

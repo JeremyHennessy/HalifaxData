@@ -32,3 +32,28 @@ test('parent tamper rejects all results before context requests',async()=>{
   assert.ok(calls.every(p=>!p.includes('water-approvals')&&!p.includes('m10687')));
  }
 });
+
+test('every retained approval fact resolves to a source and closeout locator without inferring delivery',async()=>{
+ const r=await loadUtilityApprovalTrace({fetcher:read});
+ assert.deepEqual(r.rows.slice(0,3).map(p=>p.approval.sources.length),[3,4,2]);
+ for(const p of r.rows){
+  assert.match(p.staffSource.url,/^https:\/\//);
+  assert.deepEqual(p.staffSource.pdfPages,[39]);
+  assert.ok(p.staffSource.locator.includes(p.projectNumber));
+  assert.match(p.reportedDeliveryContext,/staff reporting/);
+  assert.ok(Object.values(p.decisionEvidence).every(x=>x===null));
+  if(p.approval.facts){
+   for(const f of p.approval.facts){
+    const s=p.approval.sources.find(s=>s.id===f.sourceId);
+    assert.ok(s);assert.match(s.url,/^https:\/\//);assert.match(s.sourceSha256,/^[a-f0-9]{64}$/);
+    assert.ok(s.locator||s.pdfPages);
+   }
+  }else assert.equal(p.approval.sources,null);
+ }
+});
+test('missing context exposes only the exact staff source and unknown stages',async()=>{
+ const r=await loadUtilityApprovalTrace({fetcher:async url=>url.endsWith('cowie-review.json')?new Response('',{status:404}):read(url)});
+ assert.equal(r.rows[0].approval.sources,null);assert.equal(r.rows[0].approval.facts,null);
+ assert.match(r.rows[0].staffSource.locator,/300002718/);
+ assert.ok(Object.values(r.rows[0].decisionEvidence).every(x=>x===null));
+});
