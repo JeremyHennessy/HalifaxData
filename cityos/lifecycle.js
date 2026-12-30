@@ -1,4 +1,4 @@
-import {supplierDossier,appropriationDossier,utilityDossier} from './lifecycle-model.js';
+import {supplierDossier,appropriationDossier,utilityDossier,healthcareProcurementContext} from './lifecycle-model.js';
 import {loadEvidence,isStatic,loadPublishedTransfer} from './evidence.js';
 import {validateBudgetTables} from '../app/budget-tables.js';
 import {validateTransfers,validateTransferLinks} from '../app/transfers.js';
@@ -21,10 +21,10 @@ export function downloadDossier(obj,filename='halifax-retained-evidence.json'){
  const raw=JSON.stringify(obj,null,2);if(new TextEncoder().encode(raw).length>2_000_000)throw Error('Dossier exceeds the explicit 2 MB export bound');
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=el('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function runPanel(title,intro,label,load,render,ctx){
+function runPanel(title,intro,label,load,render,ctx,exportLabel='Export exact dossier'){
  const s=section(title),status=el('p','Not loaded.','muted'),out=el('div');status.setAttribute('role','status');
  let report=null;
- const exportButton=button('Export exact dossier',()=>{try{downloadDossier(report);}catch(e){status.textContent=e.message;}});exportButton.disabled=true;
+ const exportButton=button(exportLabel,()=>{try{downloadDossier(report);}catch(e){status.textContent=e.message;}});exportButton.disabled=true;
  const run=button(label,async()=>{run.disabled=true;exportButton.disabled=true;report=null;out.replaceChildren();status.textContent='Checking retained evidence…';try{const r=await load(status);if(ctx.signal.aborted)return;render(out,r);report=r;exportButton.disabled=false;status.textContent='Historical evidence dossier checked. No actual payment or action established.';}catch{if(!ctx.signal.aborted){out.replaceChildren();status.textContent='Unavailable or withheld at the selected evidence cutoff. No zero or partial chain substituted.';}}finally{if(!ctx.signal.aborted)run.disabled=false;}});
  const toolbar=el('div','','toolbar');toolbar.append(run,exportButton);s.append(el('p',intro),toolbar,status,out);return {s,status,out,run};
 }
@@ -74,7 +74,13 @@ export function renderCurrentAuthorization(out,r){
 }
 export function appropriationPanel(ctx,opts){
  return runPanel('Approvals and budget relationships','Inspect existing explicit provincial order, appropriation-purpose and budget-version comparisons. These are separate evidence contexts, not a complete municipal transaction chain.','Verify approval and budget context',()=>appropriationDossier(opts),(out,r)=>{
-  if(r.currentContext)renderCurrentAuthorization(out,r.currentContext);else out.append(notice('2026–27 authorization comparison unavailable at this evidence cutoff or failed exact verification.'));
+  if(r.currentContext){
+   renderCurrentAuthorization(out,r.currentContext);
+   const procurement=runPanel('Healthcare procurement coverage','Check existing reviewed tender observations against the current-year authorization context. The entire retained archive is verified on request.','Verify healthcare procurement coverage',status=>healthcareProcurementContext({...opts,onProgress:(n,m)=>{if(!ctx.signal.aborted)status.textContent='Checking tender shard '+n+' / '+m;}}),(target,p)=>{
+    target.append(el('h3','Retained healthcare award observations'),el('p',p.scopedObservationCount+' observations across six exact labels, from '+p.scanned.toLocaleString('en-CA')+' retained observations checked.'),el('p',BigInt(p.healthAndCareAuthorizationSourceDollars).toLocaleString('en-CA')+' source dollars in health and care authorization; no matched contract, payment or delivery established.'),table(['Exact reported label','Observations','Distinct tender strings','Last reported award','2025–26 award dates','2026–27 award dates'],p.coverage.map(x=>[x.label,x.observations,x.distinctTenderStrings,x.lastAwardDate,x.fy2025_26,x.fy2026_27])),notice(p.limitations.join(' ')),link('Investigate retained tender evidence','tenders','records'));
+   },ctx,'Export procurement coverage dossier');
+   procurement.s.id='healthcare-procurement-coverage';out.append(procurement.s);
+  }else out.append(notice('2026–27 authorization comparison unavailable at this evidence cutoff or failed exact verification.'));
   if(r.yearEndContext)renderYearEndContext(out,r.yearEndContext);else out.append(notice('Year-end budget comparison unavailable at this evidence cutoff or failed exact verification. Original approval context retained.'));
   out.append(el('h3','Supplemental appropriation · '+r.order.orderNumber+' / clause '+r.clause.clause),details('Original source clause and purpose',{clause:r.clause,purpose:r.purpose}),link('Inspect original appropriation records','authorizations','orders[].records'),el('h3','Responsibility order and budget footnote · '+r.governance.sharedSourceIdentifier),el('p',r.governance.connectionMethod),table(['Fiscal label','Budget stage','Displayed value','Unit'],r.governance.budget.observations.map(x=>[x.fiscalYear,x.stage,x.rawValue,x.unit])),link('Inspect original order and budget context','governance','@'),el('h3','Existing comparable fiscal observations'),...r.comparisons.map(x=>details('Exact paired facts · '+x.relationship.id,x)),notice('No provincial appropriation is treated as HRM budget authority or payment. No common vendor/project transaction identifier is established.'));
  },ctx).s;
