@@ -33,6 +33,12 @@ export function renderUtilityTrace(out,d){
   out.append(table(['Project','Staff budget (source dollars)','Cumulative cost (source dollars)','Original decision context'],r.rows.map(x=>[x.label,x.staffBudget,x.cumulativeSpent,x.approval.status.replaceAll('_',' ')])));
   for(const row of r.rows){const d=el('details');d.append(el('summary',row.label+' · '+row.projectNumber),el('p',row.approval.note));
    if(row.approval.facts)d.append(table(['Fact ID','Financial stage','Displayed amount','Source','PDF pages'],row.approval.facts.map(f=>[f.id,f.stage,f.displayedAmount,f.sourceId,f.pdfPages.join(', ')])));
+   const f=row.approval.fundingSensitivity;
+   if(f){
+    const box=el('div');box.id='churchill-funding-sensitivity';
+    box.append(el('h3','Churchill Drive: conditional historical funding allocation'),el('p','Original approved estimate: '+money(f.approvedEstimatedCost)+' source dollars. Included prior-spend component: '+money(f.priorSpendIncludedAsReported)+' (not an additional funding source).'),notice(f.assumption),table(['Assumed historical allocation','Conditional additional requirement','Increase from reported request'],f.cases.map(c=>[c.label,c.conditionalAdditionalRequirement,c.increaseFromReportedRequest])),el('p','Actual available funding, current funding gap and cost to complete: not established.'),el('p',f.nextAction),link('Inspect original approved funding components and request','churchill','facts'));
+    d.append(box);
+   }
    d.append(link('Inspect staff project records','water-projects','records'));out.append(d);}
   out.append(notice('Do not sum overlapping approvals or infer an overrun, savings, verified funding, procurement link, payment or final delivery. Missing context is not absence of approval.'));
 }

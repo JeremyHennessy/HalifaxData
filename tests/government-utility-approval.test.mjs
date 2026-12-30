@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {loadUtilityApprovalTrace} from '../government/utility-approval-model.js';
+import {loadUtilityApprovalTrace,churchillFundingSensitivity} from '../government/utility-approval-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 test('exact decision chains keep selected projects, matter references and stages separate',async()=>{
  const r=await loadUtilityApprovalTrace({fetcher:read});
@@ -56,4 +56,19 @@ test('missing context exposes only the exact staff source and unknown stages',as
  assert.equal(r.rows[0].approval.sources,null);assert.equal(r.rows[0].approval.facts,null);
  assert.match(r.rows[0].staffSource.locator,/300002718/);
  assert.ok(Object.values(r.rows[0].decisionEvidence).every(x=>x===null));
+});
+
+test('Churchill conditional historical allocation conserves the approved estimate and never credits unverified actual funding',async()=>{
+ const r=await loadUtilityApprovalTrace({fetcher:read}),f=r.rows[1].approval.fundingSensitivity;
+ assert.equal(f.classification,'conditional_historical_funding_allocation_not_current_funding');
+ assert.deepEqual(f.cases.map(c=>c.conditionalAdditionalRequirement),[8218000,8364000,8258000,8254000,8440000]);
+ assert.deepEqual(f.cases.map(c=>c.increaseFromReportedRequest),[0,146000,40000,36000,222000]);
+ for(const c of f.cases)assert.equal(c.conditionalAdditionalRequirement+c.assumedSeparateAllocation+f.priorSpendIncludedAsReported,f.approvedEstimatedCost);
+ assert.equal(f.actualAvailableFunding,null);assert.equal(f.actualPayment,null);assert.equal(f.currentFundingGap,null);assert.equal(f.currentCostToComplete,null);assert.equal(f.adoptionAllowed,false);
+ assert.equal(r.rows[0].approval.fundingSensitivity,null);assert.equal(r.rows[2].approval.fundingSensitivity,null);
+ const b=JSON.parse(await fs.readFile('data/water-projects/m10687.json','utf8'));
+ assert.deepEqual(churchillFundingSensitivity(b),f);
+ for(const mutate of [x=>x.facts.find(f=>f.id==='m10687-funding-1').value++,x=>x.fundingPlan.previousSpendIsAdditional=true,x=>x.facts.find(f=>f.id==='m10687-additional-funding').value++,x=>x.facts.push(x.facts.find(f=>f.id==='m10687-funding-2')),x=>x.facts.find(f=>f.id==='m10687-funding-3').currency='CAD',x=>x.integration.parentRecordId='wrong',x=>x.fundingPlan.sourceFactIds.reverse()]){
+  const copy=structuredClone(b);mutate(copy);assert.throws(()=>churchillFundingSensitivity(copy),/identity or arithmetic mismatch/);
+ }
 });
