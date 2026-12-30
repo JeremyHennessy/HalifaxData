@@ -74,3 +74,6 @@
  :is(#experimental-treasury,#ns-provincial-revenue-bridge,#ns-continuing-care-authority,#municipal-operating-history) .treasury-responsive td:first-child{grid-column:1/-1;background:var(--soft);font-weight:650}
  :is(#experimental-treasury,#ns-provincial-revenue-bridge,#ns-continuing-care-authority,#municipal-operating-history) .treasury-responsive td::before{content:attr(data-column-label);display:block;color:var(--quiet);font-size:.72rem;font-weight:600;white-space:normal;overflow-wrap:normal}
 }
+
+/* Keep every Churchill funding alternative and its increase visible at phone widths. */
+@media(max-width:700px){#churchill-funding-sensitivity .table-wrap table{min-width:0;width:100%;table-layout:fixed;font-size:.8rem}#churchill-funding-sensitivity .table-wrap th,#churchill-funding-sensitivity .table-wrap td{padding:.45rem .3rem;white-space:normal;overflow-wrap:anywhere}#churchill-funding-sensitivity .table-wrap th:first-child{width:38%}#churchill-funding-sensitivity .table-wrap td:not(:first-child){white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}}
