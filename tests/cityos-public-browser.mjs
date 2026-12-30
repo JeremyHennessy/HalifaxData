@@ -879,6 +879,26 @@ const reliability=page.locator('#transit-reliability-benchmark');
 
    // Existing Treasury lifecycle panel: complete regular-program summary and exact export.
    await nav('money');
+   const approval=page.getByRole('heading',{name:'Approvals and budget relationships',exact:true}).locator('..');
+   await approval.getByRole('button',{name:'Verify approval and budget context',exact:true}).click();
+   const yearEnd=approval.locator('#year-end-authorization-context');
+   await yearEnd.getByRole('heading',{name:'Year-end provincial authorization · 2026-335',exact:true}).waitFor();
+   assert.match(await yearEnd.innerText(),/523,086,000 source dollars/);
+   assert.match(await yearEnd.innerText(),/Column I basis is unestablished/);
+   assert.equal(await yearEnd.locator(':scope > details').count(),12);
+   await yearEnd.locator(':scope > details > summary').first().click();
+   assert.match(await yearEnd.locator(':scope > details').first().innerText(),/Earlier estimate:/);
+   assert.equal(await yearEnd.getByRole('link',{name:'Inspect historical budget cells',exact:true}).count(),1);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await yearEnd.screenshot({path:out+'/year-end-authorization-'+width+'.png'});
+   const approvalDownload=page.waitForEvent('download');
+   await approval.getByRole('button',{name:'Export exact dossier',exact:true}).click();
+   const approvalExport=JSON.parse(await (await import('node:fs/promises')).readFile(await(await approvalDownload).path(),'utf8'));
+   assert.equal(approvalExport.yearEndContext.reportedOrderTotalSourceDollars,'523086000');
+   assert.equal(approvalExport.yearEndContext.rows.length,12);
+   assert.ok(approvalExport.yearEndContext.rows.every(x=>x.actualExpense===null&&x.verifiedPayment===null&&x.measuredOutcome===null));
+   assert.equal(approvalExport.legalAuthorizationToActualPaymentLink,null);
+   report.assertions.push('Historical year-end authorization reference comparison, missing stages and exact export '+width);
    const regularFunding=page.getByRole('heading',{name:'Matched April–October funding windows',exact:true}).locator('..');
    await regularFunding.getByRole('button',{name:'Verify matched funding windows',exact:true}).click();
    await regularFunding.getByRole('heading',{name:'Combined regular federal transfer disclosures',exact:true}).waitFor();
