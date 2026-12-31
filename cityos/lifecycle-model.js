@@ -129,3 +129,30 @@ export async function utilityDossier(opts){
  const report=await loadUtilityApprovalTrace(opts);
  return {...baseReport('utility_capital_approval_trace',opts.cutoff),report,expectedProjectionIds:ids,limitations:['Selected utility projects only; all amounts remain source-reported, not a current balance.','Original approvals, revisions, inclusive estimates, staff budget and expenditure are distinct stages.','Payment, procurement-to-project and final-delivery identity are not established.']};
 }
+
+// Award-date coverage in already accepted public projections; never a contract or expense ledger.
+export function summarizeHealthcareProcurement(rows){
+ const labels=['Nova Scotia Health Authority','Health and Wellness','Seniors and Long Term Care','HealthPro Procurement Services Inc.','HealthPRO Procurement Services','I.W.K. Health Centre'];
+ const seen=new Set();
+ for(const r of rows){
+  const key=JSON.stringify([r.observationId,r.sourceRowId]);
+  if(!labels.includes(r.publisherEntityLabel)||typeof r.observationId!=='string'||!r.observationId||typeof r.sourceRowId!=='string'||!r.sourceRowId||seen.has(key))throw Error('Invalid or duplicate scoped observation');
+  seen.add(key);
+  const d=r.reportedAwardDate;
+  if(d!==null&&(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d))throw Error('Invalid award date');
+ }
+ return labels.map(label=>{
+  const subset=rows.filter(r=>r.publisherEntityLabel===label),dates=subset.map(r=>r.reportedAwardDate).filter(d=>d!==null).sort();
+  const year=d=>Number(d.slice(0,4))-(Number(d.slice(5,7))<4?1:0);
+  return {label,observations:subset.length,distinctTenderStrings:new Set(subset.map(r=>r.tenderId).filter(v=>v!==null&&v!==undefined&&v!=='')).size,firstAwardDate:dates[0]??null,lastAwardDate:dates.at(-1)??null,missingAwardDates:subset.length-dates.length,fy2025_26:dates.filter(d=>year(d)===2025).length,fy2026_27:dates.filter(d=>year(d)===2026).length,verifiedContracts:null,verifiedPayments:null,legalEntityMatch:null};
+ });
+}
+export async function healthcareProcurementContext(opts){
+ const [auth,doc]=await Promise.all([currentAuthorizationContext(opts),loadEvidence('tenders',opts)]);
+ const labels=new Set(summarizeHealthcareProcurement([]).map(r=>r.label)),rows=[];
+ const scanned=await tenderScan(doc,{...opts,visit:(r,i,location)=>{
+  if(labels.has(r.publisherEntityLabel))rows.push({observationId:r.id,sourceRowId:r.sourceRowId,tenderId:r.tenderId,publisherEntityLabel:r.publisherEntityLabel,reportedAwardDate:r.dateFields.awarded_date??null,shard:location,qualifiedContractId:null,qualifiedAuthorizationId:null,verifiedPayment:null,measuredOutcome:null});
+ }});
+ const coverage=summarizeHealthcareProcurement(rows);
+ return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc)],orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
+}

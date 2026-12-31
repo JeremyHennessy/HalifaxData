@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -67,4 +67,24 @@ test('2026-27 authorization retains separate fiscal year, source spelling and mi
  await assert.rejects(currentAuthorizationContext({...o,cutoff:'2026-10-28'}));
  const missing={...o,fetcher:async p=>p.includes('budget-tables')?new Response('not found',{status:404}):read(p)};
  await assert.rejects(currentAuthorizationContext(missing));const partial=await appropriationDossier(missing);assert.equal(partial.currentContext,null);assert.equal(partial.yearEndContext,null);assert.equal(partial.clause.id,p.clause.id);
+});
+
+test('healthcare procurement coverage is exact-label retained observations, not contracts or payments',async()=>{
+ const o={...opts,cutoff:'2026-12-30'},r=await healthcareProcurementContext(o);
+ assert.equal(r.scanned,33670);assert.equal(r.scopedObservationCount,640);
+ assert.deepEqual(r.coverage.map(x=>[x.observations,x.fy2025_26,x.fy2026_27]),[[140,0,0],[62,0,0],[0,0,0],[238,100,45],[60,0,0],[140,11,4]]);
+ assert.equal(r.coverage[3].distinctTenderStrings,50);assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');
+ assert.ok(r.rows.every(x=>x.qualifiedContractId===null&&x.qualifiedAuthorizationId===null&&x.verifiedPayment===null));
+ assert.equal(r.verifiedPayment,null);assert.equal(r.matchedContractId,null);assert.equal(r.actualExpense,null);assert.equal(r.availableFunding,null);
+ await assert.rejects(healthcareProcurementContext({...o,fetcher:async p=>p.endsWith('tenders-033.json')?new Response('',{status:404}):read(p)}));
+ await assert.rejects(healthcareProcurementContext({...o,cutoff:'2026-10-28'}));
+});
+test('procurement summary keeps calendar boundaries, unknowns, separate labels and rejects malformed rows',()=>{
+ const row=(id,date,label='Nova Scotia Health Authority')=>({observationId:id,sourceRowId:'s'+id,publisherEntityLabel:label,reportedAwardDate:date,tenderId:'t'});
+ const r=summarizeHealthcareProcurement([row('1','2026-03-31'),row('2','2026-04-01'),row('3',null),row('4','2026-04-01','HealthPRO Procurement Services')]);
+ assert.deepEqual([r[0].observations,r[0].distinctTenderStrings,r[0].fy2025_26,r[0].fy2026_27,r[0].missingAwardDates],[3,1,1,1,1]);
+ assert.equal(r[2].observations,0);assert.equal(r[2].lastAwardDate,null);assert.equal(r[4].observations,1);
+ assert.throws(()=>summarizeHealthcareProcurement([row('1','2026-02-30')]));
+ assert.throws(()=>summarizeHealthcareProcurement([row('1',null),row('1',null)]));
+ assert.throws(()=>summarizeHealthcareProcurement([row('1',null,'unknown')]));
 });
