@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups,summarizeHealthcareSupplierCoverage} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -76,6 +76,7 @@ test('healthcare procurement coverage is exact-label retained observations, not 
  assert.deepEqual([r.tenderGroups.currentAwardObservations,r.tenderGroups.distinctGroups,r.tenderGroups.allMatchingScopedObservations,r.tenderGroups.otherDatedAwardObservations,r.tenderGroups.unknownAwardObservations,r.tenderGroups.missingCurrentTenderIdentity,r.tenderGroups.priorFiscalStartAndClose],[49,13,57,8,0,0,46]);
  assert.ok(r.tenderGroups.groups.every(g=>g.matchedContractId===null&&g.verifiedPayment===null&&g.measuredOutcome===null));
  assert.deepEqual(r.coverage.map(x=>[x.observations,x.fy2025_26,x.fy2026_27]),[[140,0,0],[62,0,0],[0,0,0],[238,100,45],[60,0,0],[140,11,4]]);
+ assert.equal(r.supplierCoverageStatus,'exact_retained_associations');assert.deepEqual(r.supplierCoverage.scoped,{observations:640,withAssociation:25,withoutRetainedAssociation:615});assert.deepEqual(r.supplierCoverage.current,{observations:49,withAssociation:1,withoutRetainedAssociation:48});assert.deepEqual(r.supplierCoverage.matchingGroups,{observations:57,withAssociation:1,withoutRetainedAssociation:56});assert.equal(r.supplierCoverage.distinctSupplierLabels,9);assert.equal(r.supplierCoverage.archiveAssociationsVerified,4658);assert.equal(r.supplierCoverage.verifiedContractCount,null);assert.equal(r.supplierCoverage.verifiedPayment,null);
  assert.equal(r.coverage[3].distinctTenderStrings,50);assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');
  assert.ok(r.rows.every(x=>x.qualifiedContractId===null&&x.qualifiedAuthorizationId===null&&x.verifiedPayment===null));
  assert.equal(r.verifiedPayment,null);assert.equal(r.matchedContractId,null);assert.equal(r.actualExpense,null);assert.equal(r.availableFunding,null);
@@ -111,4 +112,11 @@ test('tender groups preserve exact labels, missing identity, fiscal boundaries a
  assert.throws(()=>summarizeHealthcareTenderGroups([rows[0],rows[0]]));
  assert.throws(()=>summarizeHealthcareTenderGroups([row(1,'2026-04-01','A',42)]));
  assert.throws(()=>summarizeHealthcareTenderGroups([row(1,'2026-04-01','A','T','2025-02-30')]));
+});
+
+
+test('supplier coverage rejects ambiguous associations without inventing contract identity',()=>{
+ const scoped=[{"observationId":"a","sourceRowId":"sa","publisherEntityLabel":"X","tenderId":"T","reportedAwardDate":"2026-04-01"},{"observationId":"b","sourceRowId":"sb","publisherEntityLabel":"X","tenderId":"T","reportedAwardDate":"2025-04-01"}],keys=new Set(["[\"a\",\"sa\"]","[\"b\",\"sb\"]"]),associations=[{"observationId":"a","sourceRowId":"sa","supplierLabel":"S"}];
+ const r=summarizeHealthcareSupplierCoverage(scoped,associations,keys);assert.equal(r.current.withAssociation,1);assert.equal(r.matchingGroups.withoutRetainedAssociation,1);assert.equal(r.verifiedContractCount,null);
+ assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[...associations,...associations],keys));assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[{...associations[0],sourceRowId:'sb'}],keys));assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[{...associations[0],supplierLabel:''}],keys));
 });

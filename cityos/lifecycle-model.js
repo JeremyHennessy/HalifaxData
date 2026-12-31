@@ -184,12 +184,34 @@ export function summarizeHealthcareTenderGroups(rows){
  return {currentAwardObservations,missingCurrentTenderIdentity,distinctGroups:results.length,allMatchingScopedObservations:results.reduce((n,g)=>n+g.currentAwardObservations+g.otherDatedAwardObservations+g.unknownAwardObservations,0),otherDatedAwardObservations:results.reduce((n,g)=>n+g.otherDatedAwardObservations,0),unknownAwardObservations:results.reduce((n,g)=>n+g.unknownAwardObservations,0),priorFiscalStartAndClose:results.reduce((n,g)=>n+g.priorFiscalStartAndClose,0),groups:results,matchedContractId:null,verifiedPayment:null};
 }
 
+export function summarizeHealthcareSupplierCoverage(scoped,records,archiveKeys){
+ const require=(ok)=>{if(!ok)throw Error('Invalid retained supplier association coverage');};
+ const key=(a,b)=>JSON.stringify([a,b]);
+ const scopedMap=new Map(),seen=new Set(),links=[];
+ for(const row of scoped){const k=key(row.observationId,row.sourceRowId);require(archiveKeys.has(k)&&!scopedMap.has(k));scopedMap.set(k,row);}
+ for(const a of records){
+  require(typeof a.observationId==='string'&&a.observationId.length>0&&typeof a.sourceRowId==='string'&&a.sourceRowId.length>0&&typeof a.supplierLabel==='string'&&a.supplierLabel.trim().length>0);
+  const k=key(a.observationId,a.sourceRowId),triple=JSON.stringify([a.observationId,a.sourceRowId,a.supplierLabel]);require(archiveKeys.has(k)&&!seen.has(triple));seen.add(triple);
+  if(scopedMap.has(k))links.push({observationId:a.observationId,sourceRowId:a.sourceRowId,supplierLabel:a.supplierLabel});
+ }
+ const current=d=>typeof d==='string'&&d>='2026-04-01'&&d<'2027-04-01';
+ const groupKey=r=>key(r.publisherEntityLabel,r.tenderId);
+ const groups=new Set(scoped.filter(r=>current(r.reportedAwardDate)&&typeof r.tenderId==='string'&&r.tenderId.trim()).map(groupKey));
+ const matched=new Set(links.map(a=>key(a.observationId,a.sourceRowId)));
+ const summarize=rows=>({observations:rows.length,withAssociation:rows.filter(r=>matched.has(key(r.observationId,r.sourceRowId))).length,withoutRetainedAssociation:rows.filter(r=>!matched.has(key(r.observationId,r.sourceRowId))).length});
+ links.sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0;});
+ return {classification:'exact_retained_supplier_label_associations_only',archiveAssociationsVerified:seen.size,scoped:summarize(scoped),current:summarize(scoped.filter(r=>current(r.reportedAwardDate))),matchingGroups:summarize(scoped.filter(r=>groups.has(groupKey(r)))),distinctSupplierLabels:new Set(links.map(a=>a.supplierLabel)).size,links,verifiedContractCount:null,verifiedPayment:null,legalEntityMatch:null};
+}
+
 export async function healthcareProcurementContext(opts){
  const [auth,doc]=await Promise.all([currentAuthorizationContext(opts),loadEvidence('tenders',opts)]);
- const labels=new Set(summarizeHealthcareProcurement([]).map(r=>r.label)),rows=[];
+ const labels=new Set(summarizeHealthcareProcurement([]).map(r=>r.label)),rows=[],archiveKeys=new Set();
  const scanned=await tenderScan(doc,{...opts,visit:(r,i,location)=>{
+  archiveKeys.add(JSON.stringify([r.id,r.sourceRowId]));
   if(labels.has(r.publisherEntityLabel))rows.push({observationId:r.id,sourceRowId:r.sourceRowId,tenderId:r.tenderId,publisherEntityLabel:r.publisherEntityLabel,reportedAwardDate:r.dateFields.awarded_date??null,reportedStartDate:r.dateFields.tender_start_date??null,reportedCloseDate:r.dateFields.tender_close_date??null,shard:location,qualifiedContractId:null,qualifiedAuthorizationId:null,verifiedPayment:null,measuredOutcome:null});
  }});
  const coverage=summarizeHealthcareProcurement(rows);
- return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc)],orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,tenderGroups:summarizeHealthcareTenderGroups(rows),awardTiming:summarizeHealthcareAwardTiming(rows,auth.orderDate,auth.fiscalYear),rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
+ let supplierCoverage=null,supplierEvidence=null;
+ try{const s=await loadEvidence('suppliers',opts);need(s.bundle.records.length===s.bundle.recordCount&&new Set(s.bundle.records.map(r=>r.supplierLabel)).size===s.bundle.reviewedLabelCount,'Supplier label population mismatch');supplierCoverage=summarizeHealthcareSupplierCoverage(rows,s.bundle.records,archiveKeys);supplierEvidence=ref(s);}catch(e){if(opts.signal?.aborted)throw e;}
+ return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc),...(supplierEvidence?[supplierEvidence]:[])],supplierCoverage,supplierCoverageStatus:supplierCoverage?'exact_retained_associations':'unavailable_or_failed_verification',orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,tenderGroups:summarizeHealthcareTenderGroups(rows),awardTiming:summarizeHealthcareAwardTiming(rows,auth.orderDate,auth.fiscalYear),rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
 }

@@ -915,6 +915,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    const procurementExport=JSON.parse(await (await import('node:fs/promises')).readFile(await(await procurementDownload).path(),'utf8'));
    assert.equal(procurementExport.scopedObservationCount,640);assert.equal(procurementExport.scanned,33670);
    assert.equal(procurementExport.matchedContractId,null);assert.equal(procurementExport.verifiedPayment,null);
+   assert.match(await procurement.innerText(),/25 of 640 scoped observations have exact retained supplier-label associations/);assert.equal(procurementExport.supplierCoverage.current.withAssociation,1);assert.equal(procurementExport.supplierCoverage.matchingGroups.withAssociation,1);assert.equal(procurementExport.supplierCoverage.verifiedPayment,null);
    assert.match(await procurement.innerText(),/49 reported starts and 49 reported closes before/);
    assert.match(await procurement.innerText(),/49 FY2026–27 award observations across 13 exact reported organization\/tender groups/);
    assert.match(await procurement.innerText(),/57 matching observations across the retained scoped archive/);
