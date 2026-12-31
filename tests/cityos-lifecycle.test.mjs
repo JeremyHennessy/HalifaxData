@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -73,6 +73,8 @@ test('healthcare procurement coverage is exact-label retained observations, not 
  const o={...opts,cutoff:'2026-12-30'},r=await healthcareProcurementContext(o);
  assert.equal(r.scanned,33670);assert.equal(r.scopedObservationCount,640);
  assert.deepEqual(r.awardTiming.start,{before:49,sameDay:0,after:0,unknown:0});assert.deepEqual(r.awardTiming.close,r.awardTiming.start);assert.deepEqual(r.awardTiming.award,{before:47,sameDay:0,after:2,unknown:0});assert.equal(r.awardTiming.matchedAuthorization,null);
+ assert.deepEqual([r.tenderGroups.currentAwardObservations,r.tenderGroups.distinctGroups,r.tenderGroups.allMatchingScopedObservations,r.tenderGroups.otherDatedAwardObservations,r.tenderGroups.unknownAwardObservations,r.tenderGroups.missingCurrentTenderIdentity,r.tenderGroups.priorFiscalStartAndClose],[49,13,57,8,0,0,46]);
+ assert.ok(r.tenderGroups.groups.every(g=>g.matchedContractId===null&&g.verifiedPayment===null&&g.measuredOutcome===null));
  assert.deepEqual(r.coverage.map(x=>[x.observations,x.fy2025_26,x.fy2026_27]),[[140,0,0],[62,0,0],[0,0,0],[238,100,45],[60,0,0],[140,11,4]]);
  assert.equal(r.coverage[3].distinctTenderStrings,50);assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');
  assert.ok(r.rows.every(x=>x.qualifiedContractId===null&&x.qualifiedAuthorizationId===null&&x.verifiedPayment===null));
@@ -97,4 +99,16 @@ test('award timing retains unknown and same-day dates without implying funding',
  assert.equal(r.start.unknown,1);assert.equal(r.close.sameDay,1);assert.equal(r.award.after,1);assert.equal(r.matchedAuthorization,null);
  assert.throws(()=>summarizeHealthcareAwardTiming([{...row,reportedStartDate:'2026-02-31'}],'2026-09-23','2026-27'));
  assert.throws(()=>summarizeHealthcareAwardTiming([row],'bad','2026-27'));
+});
+
+test('tender groups preserve exact labels, missing identity, fiscal boundaries and unknown award dates',()=>{
+ const row=(i,d,label='A',tenderId='T',start='2025-06-01',close='2025-07-01')=>({observationId:String(i),sourceRowId:'s'+i,publisherEntityLabel:label,tenderId,reportedAwardDate:d,reportedStartDate:start,reportedCloseDate:close});
+ const rows=[row(1,'2026-04-01'),row(2,'2026-03-31'),row(3,null),row(4,'2026-04-01','B'),row(5,'2026-04-01','A',null),row(6,'2026-04-01','A','T','2024-01-01','2025-01-01')];
+ const r=summarizeHealthcareTenderGroups(rows);
+ assert.deepEqual([r.currentAwardObservations,r.distinctGroups,r.allMatchingScopedObservations,r.otherDatedAwardObservations,r.unknownAwardObservations,r.missingCurrentTenderIdentity,r.priorFiscalStartAndClose],[4,2,5,1,1,1,2]);
+ assert.deepEqual(r,summarizeHealthcareTenderGroups([...rows].reverse()));
+ assert.throws(()=>summarizeHealthcareTenderGroups([row(1,'2026-02-30')]));
+ assert.throws(()=>summarizeHealthcareTenderGroups([rows[0],rows[0]]));
+ assert.throws(()=>summarizeHealthcareTenderGroups([row(1,'2026-04-01','A',42)]));
+ assert.throws(()=>summarizeHealthcareTenderGroups([row(1,'2026-04-01','A','T','2025-02-30')]));
 });
