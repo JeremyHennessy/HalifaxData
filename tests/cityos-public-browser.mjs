@@ -510,6 +510,8 @@ const reliability=page.locator('#transit-reliability-benchmark');
    await transitDraft.getByRole('button',{name:'Calculate conditional net requirement',exact:true}).click();assert.match(await page.locator('#transit-draft-result').innerText(),/\$914,486/);assert.match(await page.locator('#transit-draft-result').innerText(),/\$62,978,586/);assert.match(await page.locator('#transit-draft-result').innerText(),/\$484,014/);
    await perspective.selectOption('ai');assert.equal(await transitDraft.isVisible(),false);await perspective.selectOption('compare');assert.ok(await transitDraft.isVisible());
    report.assertions.push('Extracted draft transit fiscal stages, exact bridge, overlap safeguards and conditional alternative '+width);
+   // The cutoff rebuild is asynchronous; wait for the actual municipal selector before testing synchronous perspective filtering.
+   await page.locator('#finance-year').waitFor({state:'visible'});
    await perspective.selectOption('real');assert.equal(await simBudget.isVisible(),false);assert.ok(await page.locator('#finance-year').isVisible());
    await perspective.selectOption('ai');assert.ok(await simBudget.isVisible());assert.equal(await page.locator('#finance-year').isVisible(),false);assert.equal(await approval.isVisible(),false);
    await perspective.selectOption('compare');assert.ok(await simBudget.isVisible());assert.ok(await page.locator('#finance-year').isVisible());assert.ok(await approval.isVisible());report.assertions.push('Shared perspective persists through navigation and filters Treasury '+width);
