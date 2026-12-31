@@ -916,6 +916,10 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.equal(procurementExport.scopedObservationCount,640);assert.equal(procurementExport.scanned,33670);
    assert.equal(procurementExport.matchedContractId,null);assert.equal(procurementExport.verifiedPayment,null);
    assert.match(await procurement.innerText(),/49 reported starts and 49 reported closes before/);
+   assert.match(await procurement.innerText(),/49 FY2026–27 award observations across 13 exact reported organization\/tender groups/);
+   assert.match(await procurement.innerText(),/57 matching observations across the retained scoped archive/);
+   assert.deepEqual([procurementExport.tenderGroups.distinctGroups,procurementExport.tenderGroups.otherDatedAwardObservations,procurementExport.tenderGroups.priorFiscalStartAndClose],[13,8,46]);
+   assert.ok(procurementExport.tenderGroups.groups.every(g=>g.matchedContractId===null&&g.verifiedPayment===null));
    assert.deepEqual(procurementExport.awardTiming.start,{before:49,sameDay:0,after:0,unknown:0});
    assert.deepEqual(procurementExport.awardTiming.close,procurementExport.awardTiming.start);assert.equal(procurementExport.awardTiming.award.after,2);assert.equal(procurementExport.awardTiming.matchedAuthorization,null);
    if(width===360){const scroll=procurement.locator('.table-wrap');await scroll.scrollIntoViewIfNeeded();await scroll.focus();assert.ok(await scroll.evaluate(el=>document.activeElement===el&&el.scrollWidth>el.clientWidth));await page.keyboard.press('ArrowRight');await page.waitForFunction(el=>el.scrollLeft>0,await scroll.elementHandle(),{timeout:5000});await scroll.evaluate(el=>{el.scrollLeft=0;});}
