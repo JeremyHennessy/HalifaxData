@@ -147,12 +147,24 @@ export function summarizeHealthcareProcurement(rows){
   return {label,observations:subset.length,distinctTenderStrings:new Set(subset.map(r=>r.tenderId).filter(v=>v!==null&&v!==undefined&&v!=='')).size,firstAwardDate:dates[0]??null,lastAwardDate:dates.at(-1)??null,missingAwardDates:subset.length-dates.length,fy2025_26:dates.filter(d=>year(d)===2025).length,fy2026_27:dates.filter(d=>year(d)===2026).length,verifiedContracts:null,verifiedPayments:null,legalEntityMatch:null};
  });
 }
+// Compare reported procurement dates with the exact order date, not an account or contract link.
+export function summarizeHealthcareAwardTiming(rows,orderDate,fiscalYear){
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ need(valid(orderDate)&&fiscalYear==='2026-27','Exact authorization period required');
+ const keys=['before','sameDay','after','unknown'];
+ const bins=()=>Object.fromEntries(keys.map(k=>[k,0]));
+ const start=bins(),close=bins(),award=bins();let observations=0;
+ const add=(d,b)=>{need(d===null||valid(d),'Invalid reported procurement date');b[d===null?'unknown':d<orderDate?'before':d===orderDate?'sameDay':'after']++;};
+ for(const r of rows){const d=r.reportedAwardDate;need(d===null||valid(d),'Invalid reported award date');if(d===null||d<'2026-04-01'||d>='2027-04-01')continue;observations++;add(r.reportedStartDate,start);add(r.reportedCloseDate,close);add(d,award);}
+ return {orderDate,fiscalYear,observations,start,close,award,matchedAuthorization:null,verifiedPayment:null};
+}
+
 export async function healthcareProcurementContext(opts){
  const [auth,doc]=await Promise.all([currentAuthorizationContext(opts),loadEvidence('tenders',opts)]);
  const labels=new Set(summarizeHealthcareProcurement([]).map(r=>r.label)),rows=[];
  const scanned=await tenderScan(doc,{...opts,visit:(r,i,location)=>{
-  if(labels.has(r.publisherEntityLabel))rows.push({observationId:r.id,sourceRowId:r.sourceRowId,tenderId:r.tenderId,publisherEntityLabel:r.publisherEntityLabel,reportedAwardDate:r.dateFields.awarded_date??null,shard:location,qualifiedContractId:null,qualifiedAuthorizationId:null,verifiedPayment:null,measuredOutcome:null});
+  if(labels.has(r.publisherEntityLabel))rows.push({observationId:r.id,sourceRowId:r.sourceRowId,tenderId:r.tenderId,publisherEntityLabel:r.publisherEntityLabel,reportedAwardDate:r.dateFields.awarded_date??null,reportedStartDate:r.dateFields.tender_start_date??null,reportedCloseDate:r.dateFields.tender_close_date??null,shard:location,qualifiedContractId:null,qualifiedAuthorizationId:null,verifiedPayment:null,measuredOutcome:null});
  }});
  const coverage=summarizeHealthcareProcurement(rows);
- return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc)],orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
+ return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc)],orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,awardTiming:summarizeHealthcareAwardTiming(rows,auth.orderDate,auth.fiscalYear),rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
 }

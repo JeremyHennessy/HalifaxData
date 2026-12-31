@@ -915,6 +915,11 @@ const reliability=page.locator('#transit-reliability-benchmark');
    const procurementExport=JSON.parse(await (await import('node:fs/promises')).readFile(await(await procurementDownload).path(),'utf8'));
    assert.equal(procurementExport.scopedObservationCount,640);assert.equal(procurementExport.scanned,33670);
    assert.equal(procurementExport.matchedContractId,null);assert.equal(procurementExport.verifiedPayment,null);
+   assert.match(await procurement.innerText(),/49 reported starts and 49 reported closes before/);
+   assert.deepEqual(procurementExport.awardTiming.start,{before:49,sameDay:0,after:0,unknown:0});
+   assert.deepEqual(procurementExport.awardTiming.close,procurementExport.awardTiming.start);assert.equal(procurementExport.awardTiming.award.after,2);assert.equal(procurementExport.awardTiming.matchedAuthorization,null);
+   if(width===360){const scroll=procurement.locator('.table-wrap');await scroll.scrollIntoViewIfNeeded();await scroll.focus();assert.ok(await scroll.evaluate(el=>document.activeElement===el&&el.scrollWidth>el.clientWidth));await page.keyboard.press('ArrowRight');await page.waitForFunction(el=>el.scrollLeft>0,await scroll.elementHandle(),{timeout:5000});await scroll.evaluate(el=>{el.scrollLeft=0;});}
+   report.assertions.push('Healthcare procurement timing and narrow table access '+width);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await procurement.screenshot({path:out+'/healthcare-procurement-coverage-'+width+'.png'});
    report.assertions.push('Retained healthcare procurement coverage, missing contract links and exact export '+width);
