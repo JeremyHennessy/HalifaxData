@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups,summarizeHealthcareSupplierCoverage} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups,summarizeHealthcareSupplierCoverage,summarizeHealthcareAmountEvidence} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -77,6 +77,12 @@ test('healthcare procurement coverage is exact-label retained observations, not 
  assert.ok(r.tenderGroups.groups.every(g=>g.matchedContractId===null&&g.verifiedPayment===null&&g.measuredOutcome===null));
  assert.deepEqual(r.coverage.map(x=>[x.observations,x.fy2025_26,x.fy2026_27]),[[140,0,0],[62,0,0],[0,0,0],[238,100,45],[60,0,0],[140,11,4]]);
  assert.equal(r.supplierCoverageStatus,'exact_retained_associations');assert.deepEqual(r.supplierCoverage.scoped,{observations:640,withAssociation:25,withoutRetainedAssociation:615});assert.deepEqual(r.supplierCoverage.current,{observations:49,withAssociation:1,withoutRetainedAssociation:48});assert.deepEqual(r.supplierCoverage.matchingGroups,{observations:57,withAssociation:1,withoutRetainedAssociation:56});assert.equal(r.supplierCoverage.distinctSupplierLabels,9);assert.equal(r.supplierCoverage.archiveAssociationsVerified,4658);assert.equal(r.supplierCoverage.verifiedContractCount,null);assert.equal(r.supplierCoverage.verifiedPayment,null);
+ assert.deepEqual(r.amountEvidence.all,{observations:640,literalReviewCount:123,unreportedCount:0,tokens:{'0':95,'1':20,'0.01':8}});
+ assert.deepEqual(r.amountEvidence.current,{observations:49,literalReviewCount:16,unreportedCount:0,tokens:{'0':15,'1':0,'0.01':1}});
+ assert.equal(r.amountEvidence.currentReviewGroups.length,2);assert.equal(r.amountEvidence.currentReviewWithoutTenderIdentity,0);
+ assert.deepEqual(r.amountEvidence.currentReviewGroups.map(g=>[g.tenderId,g.literalReviewCount]),[['PH26RFPFORPREFILLEDFLUSHSYRINGES',1],['PI26BIOLOGICSANDBIOSIMILARS',15]]);
+ assert.equal(r.amountEvidence.verifiedContractPrice,null);assert.equal(r.amountEvidence.verifiedPayment,null);assert.equal(r.amountEvidence.amountAggregationAllowed,false);
+ assert.ok(r.rows.every(x=>typeof x.reportedAmountToken==='string'||x.reportedAmountToken===null));
  assert.equal(r.coverage[3].distinctTenderStrings,50);assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');
  assert.ok(r.rows.every(x=>x.qualifiedContractId===null&&x.qualifiedAuthorizationId===null&&x.verifiedPayment===null));
  assert.equal(r.verifiedPayment,null);assert.equal(r.matchedContractId,null);assert.equal(r.actualExpense,null);assert.equal(r.availableFunding,null);
@@ -119,4 +125,15 @@ test('supplier coverage rejects ambiguous associations without inventing contrac
  const scoped=[{"observationId":"a","sourceRowId":"sa","publisherEntityLabel":"X","tenderId":"T","reportedAwardDate":"2026-04-01"},{"observationId":"b","sourceRowId":"sb","publisherEntityLabel":"X","tenderId":"T","reportedAwardDate":"2025-04-01"}],keys=new Set(["[\"a\",\"sa\"]","[\"b\",\"sb\"]"]),associations=[{"observationId":"a","sourceRowId":"sa","supplierLabel":"S"}];
  const r=summarizeHealthcareSupplierCoverage(scoped,associations,keys);assert.equal(r.current.withAssociation,1);assert.equal(r.matchingGroups.withoutRetainedAssociation,1);assert.equal(r.verifiedContractCount,null);
  assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[...associations,...associations],keys));assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[{...associations[0],sourceRowId:'sb'}],keys));assert.throws(()=>summarizeHealthcareSupplierCoverage(scoped,[{...associations[0],supplierLabel:''}],keys));
+});
+
+test('amount review distinguishes exact tokens, missingness, groups and rejects malformed evidence',()=>{
+ const row=(i,t,d='2026-04-01',tenderId='T',label='A')=>({observationId:String(i),sourceRowId:'s'+i,publisherEntityLabel:label,tenderId,reportedAwardDate:d,reportedAmountToken:t});
+ const rows=[row(1,'0'),row(2,'0.01'),row(3,'1','2026-03-31'),row(4,null,'2026-04-01',null),row(5,'100'),row(6,'0.00'),row(7,'1','2026-04-01','T','B')];
+ const r=summarizeHealthcareAmountEvidence(rows);
+ assert.deepEqual(r.all,{observations:7,literalReviewCount:4,unreportedCount:1,tokens:{'0':1,'1':2,'0.01':1}});
+ assert.equal(r.current.literalReviewCount,3);assert.equal(r.current.unreportedCount,1);assert.equal(r.currentReviewWithoutTenderIdentity,1);assert.equal(r.currentReviewGroups.length,2);
+ assert.deepEqual(r,summarizeHealthcareAmountEvidence([...rows].reverse()));
+ assert.equal(r.verifiedContractPrice,null);assert.equal(r.verifiedPayment,null);assert.equal(r.amountAggregationAllowed,false);
+ for(const bad of [[...rows,rows[0]],[row(9,0)],[row(9,'USD 1')],[row(9,'1','2026-02-30')]])assert.throws(()=>summarizeHealthcareAmountEvidence(bad));
 });
