@@ -97,6 +97,22 @@ function crossClassificationAttribution(classifications){
 }
 
 // Source-bound three-column reconciliation; no new transport or clinical attribution.
+function serviceProtectionFrontier(rows,total){
+ const need=ok=>{if(!ok)throw Error('Service protection frontier reconciliation mismatch');};
+ need(rows.length===8&&new Set(rows.map(r=>r.row)).size===8&&new Set(rows.map(r=>r.label)).size===8&&rows.every(r=>Array.isArray(r.sourceFactIds)&&r.sourceFactIds.length===3));
+ const gap=BigInt(total.actualVsBudget);
+ const positive=rows.filter(r=>BigInt(r.actualVsBudget)>0n).sort((a,b)=>a.row-b.row);
+ const pool=positive.reduce((n,r)=>n+BigInt(r.actualVsBudget),0n);
+ need(gap>0n&&positive.length===6&&rows.reduce((n,r)=>n+BigInt(r.actualVsBudget),0n)===gap&&pool>=gap);
+ const scenarios=Array.from({length:2**positive.length},(_,mask)=>{
+  const protectedRows=positive.filter((_,i)=>Boolean(mask&(1<<i)));
+  const protectedVariance=protectedRows.reduce((n,r)=>n+BigInt(r.actualVsBudget),0n);
+  const unprotected=pool-protectedVariance, maximum=unprotected<gap?unprotected:gap;
+  return {mask,protectedLabels:protectedRows.map(r=>r.label),protectedRows:protectedRows.map(r=>r.row),protectedVariance:String(protectedVariance),maximumArithmeticReduction:String(maximum),remainingGap:String(gap-maximum),exactClosurePossible:maximum===gap};
+ });
+ return {classification:'conditional_historical_accounting_not_adopted',unit:'thousands_of_Canadian_dollars',gap:String(gap),positiveVariancePool:String(pool),categories:positive.map(r=>({row:r.row,label:r.label,variance:r.actualVsBudget,sourceFactIds:r.sourceFactIds})),totalSourceFactIds:total.sourceFactIds,scenarios,exactClosureCount:scenarios.filter(s=>s.exactClosurePossible).length,actualSavings:null,serviceEffect:null,clinicalFeasibility:null,limits:['Protected categories and below-budget categories are held at historical recognized expense; other categories may hypothetically reduce only to their own aligned budgets.','This is an arithmetic bound, not an operationally feasible reduction, a spending recommendation, cash, or a simulated adoption.','Matched clinical workload, staffing, fixed commitments, quality, access, equity and safety constraints are required before considering any intervention.']};
+}
+
 export function serviceBudgetBridge(b){
  const require=(ok)=>{if(!ok)throw Error('Service budget bridge scope or reconciliation mismatch');};
  require(b.id==='nshealth-2026-expense-budget-context'&&b.source.sha256==='7139704b83705b60baef78c906c79b5cacd8dd391a7ec8c55e28317a1339729d'&&b.accountingContext.reportingEntity==='Nova Scotia Health Authority including the Provincial Drug Distribution Program (PDDP)');
@@ -131,7 +147,7 @@ export function serviceBudgetBridge(b){
  const leaders=annualOrder.slice(0,2), growthSum=leaders.reduce((n,r)=>n+BigInt(r.annualChange),0n), varianceSum=leaders.reduce((n,r)=>n+BigInt(r.actualVsBudget),0n), netGrowth=BigInt(total.annualChange);
  require(netGrowth>0n&&leaders.every(r=>BigInt(r.annualChange)>0n));
  const serviceInvestigation={classification:'derived_historical_two_lens_investigation',annualGrowthOrder:annualOrder.map(r=>r.row),budgetVarianceOrder:budgetOrder.map(r=>r.row),topAnnualGrowthRows:leaders.map(r=>({row:r.row,label:r.label,annualChange:r.annualChange,actualVsBudget:r.actualVsBudget,sourceFactIds:r.sourceFactIds})),topAnnualGrowthCombined:String(growthSum),topAnnualGrowthCombinedVariance:String(varianceSum),topAnnualGrowthShareOfNetBasisPoints:String((growthSum*10000n+netGrowth/2n)/netGrowth),netAnnualGrowth:total.annualChange,savings:null,outcomeEffect:null,limitations:['Rankings describe the same expenses under different financial comparisons, not two additive costs.','Investigate cost-centre allocations, staffing and contract scope for the support categories; match clinical workload, staffing hours and quality for inpatient care.','No evidence of avoidable expenditure, excess administration or achievable savings.']};
- return {classification:'derived_historical_same_statement_service_budget_bridge',varianceComposition,serviceInvestigation,unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:b.source.sha256,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',reportingEntity:b.accountingContext.reportingEntity,budgetBasis:b.accountingContext.budgetBasis,comparativeBasis:b.accountingContext.comparativeBasis,total,rows:rows.sort((a,z)=>BigInt(a.actualVsBudget)>BigInt(z.actualVsBudget)?-1:BigInt(a.actualVsBudget)<BigInt(z.actualVsBudget)?1:a.row-z.row),note24BudgetTotalFactId:note[0].id,clinicalOutcome:null,clinicalCapacity:null,limitations:['Budget compared with reclassified prior-year actual is not an original approved year-over-year budget change.','Consolidated budget versus actual is not proof of unauthorized expenditure, waste, cash outflow or future savings.','No matched clinical activity, case mix, staffed capacity, quality or access denominators in this financial bundle.']};
+ return {classification:'derived_historical_same_statement_service_budget_bridge',varianceComposition,serviceInvestigation,serviceProtectionFrontier:serviceProtectionFrontier(rows,total),unit:'thousands_of_Canadian_dollars',sourceSnapshotSha256:b.source.sha256,priorPeriodEnd:'2025-03-31',currentPeriodEnd:'2026-03-31',reportingEntity:b.accountingContext.reportingEntity,budgetBasis:b.accountingContext.budgetBasis,comparativeBasis:b.accountingContext.comparativeBasis,total,rows:rows.sort((a,z)=>BigInt(a.actualVsBudget)>BigInt(z.actualVsBudget)?-1:BigInt(a.actualVsBudget)<BigInt(z.actualVsBudget)?1:a.row-z.row),note24BudgetTotalFactId:note[0].id,clinicalOutcome:null,clinicalCapacity:null,limitations:['Budget compared with reclassified prior-year actual is not an original approved year-over-year budget change.','Consolidated budget versus actual is not proof of unauthorized expenditure, waste, cash outflow or future savings.','No matched clinical activity, case mix, staffed capacity, quality or access denominators in this financial bundle.']};
 }
 
 // Disjoint expense type partition from the already validated same-statement rows.
