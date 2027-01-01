@@ -19,3 +19,16 @@ test('college funding context uses verified native source bytes, separates recog
  await assert.rejects(()=>loadEvidence('college',{cutoff:'2026-10-27',fetcher}));
  for(const mutate of [d=>d.receipt.bundleSha256='wrong',d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').paymentEvidence=true,d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').rawValue='0',d=>d.bundle.records.push(d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees')),d=>{let x=d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees');x.rawValue='1';x.rawToken='1';},d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').perimeter='College only']){const bad=structuredClone(d);mutate(bad);assert.throws(()=>collegeRevenueDecision(bad));}
 });
+
+import {collegeLiquidityDecision} from '../app/institution.js';
+test('college cash sensitivity uses the reviewed cash bridge, not a forecast or payment claim',async()=>{
+ const fetcher=async url=>new Response(fs.readFileSync(url));
+ const d=await loadEvidence('cash-bridge',{cutoff:'2026-12-31',fetcher});
+ const z=collegeLiquidityDecision(d);
+ assert.equal(z.current.operating,-19018487);assert.equal(z.prior.operating,33024832);
+ assert.deepEqual(z.scenarios.map(x=>x.requiredWorkingCapitalChange),[19018487,16643757,22966651]);
+ assert.deepEqual(z.scenarios.map(x=>x.net),[2374730,0,0]);assert.equal(z.scenarios[1].operating,-2374730);
+ assert.equal(z.actualAvailableFunds,null);assert.equal(z.actualPayment,null);assert.equal(z.serviceOutcome,null);assert.equal(z.adopted,false);
+ await assert.rejects(()=>loadEvidence('cash-bridge',{cutoff:'2026-10-27',fetcher}));
+ for(const mutate of [d=>d.receipt.bundleSha256="wrong",d=>d.bundle.records[0].individualPaymentEvidence=true,d=>d.bundle.records[0].rawValue="0",d=>d.bundle.records[0].periodStart="2024-04-01",d=>d.bundle.checks[0].equations[0].inputRecordIds.pop(),d=>d.bundle.records[1].id=d.bundle.records[0].id]){const bad=structuredClone(d);mutate(bad);assert.throws(()=>collegeLiquidityDecision(bad));}
+});

@@ -35,3 +35,34 @@ export function collegeRevenueDecision(doc){
  if(changes.reduce((n,x)=>n+x.change,0)!==current.total.value-prior.total.value)throw Error('College change does not reconcile');
  return {classification:'historical_recognized_revenue_not_cash',current,prior,changes,change:current.total.value-prior.total.value,provincialChange:current.provinciallyLabelled-prior.provinciallyLabelled,otherChange:current.otherRecognized-prior.otherRecognized,actualPaymentCAD:null,serviceOutcome:null,receivingDepartmentAmendedEstimateCAD:null,source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,evidenceId:receipt.evidenceId,url:b.sourceURL},limits:['Recognized revenue, not actual provincial payments, appropriation or available cash. Other recognized revenue is not established as exclusively non-government revenue.','Both years use the same consolidated College/Foundation statement and comparative vintage. Source dollars; CAD inferred from context. Budget dash is not zero; no budget composition inferred.','No causal link to enrollment, service capacity, contracts or outcomes established.'],nextEvidence:['Receiving department amended program schedule and authority','Matched actual provincial payments and college grant receipts','Comparable enrollment, completions and program delivery costs']};
 }
+
+export function collegeLiquidityDecision(doc){
+ const b=doc.bundle,r=doc.receipt;
+ const need=(v)=>{if(!v)throw Error('College cash evidence or reconciliation mismatch');};
+ need(doc.entry?.id==='cash-bridge'&&doc.entry.artifactGitBlob==='1d4838d65f1c2053872c6ff9ef00401dac27c629'&&doc.entry.receiptGitBlob==='281620a029c2f4228d3c22a3ac20c146c8be3528'&&doc.artifactSha256==='ba4c70be68e44cd82c0ae8db503453310ed01e2c3897e7bb33c92e884ace05fd'&&r?.status==='accepted'&&r.bundleSha256===doc.artifactSha256&&r.evidenceId==='nscc-cash-bridge-independent-review-20261028'&&b?.schemaVersion==='nscc-cash-bridge-v1'&&b.publication?.allowed===true&&b.publication.consequentialAllegation===false&&b.publication.reviewId===r.evidenceId&&b.records?.length===46&&b.checks?.length===2);
+ const byId=new Map();
+ for(const x of b.records){
+  const year=x.fiscalYear,start=year==='2025-26'?2025:year==='2024-25'?2024:null,stock=x.measureType==='stock';
+  need(start!==null&&!byId.has(x.id)&&typeof x.id==='string'&&x.stage===(start===2025?'audited_statement_actual':'prior_year_comparative_as_presented')&&x.currency==='CAD'&&x.currencyExplicitlySpecified===false&&x.multiplier===1&&x.unit==='source_dollars'&&x.individualPaymentEvidence===false&&typeof x.rawValue==='string'&&/^-?\d+$/.test(x.rawValue)&&Number.isSafeInteger(Number(x.rawValue))&&x.sourceLocator?.rowLabel===x.label&&x.sourceLocator.columnAsReported===String(start+1));
+  let token=x.rawToken.replaceAll(',','');if(token.startsWith('(')&&token.endsWith(')'))token='-'+token.slice(1,-1);need(token===x.rawValue);
+  need(stock?(x.periodStart===null&&x.periodEnd===null&&['opening_balance','closing_balance'].includes(x.aggregationRole)&&x.asOf===String(start+(x.aggregationRole==='closing_balance'?1:0))+'-03-31'):(x.asOf===null&&x.periodStart===start+'-04-01'&&x.periodEnd===(start+1)+'-03-31'));
+  byId.set(x.id,x);
+ }
+ const sum=xs=>{const v=xs.reduce((a,x)=>a+Number(x.rawValue),0);need(Number.isSafeInteger(v));return v;};
+ const period=year=>{
+  const matches=b.checks.filter(c=>c.fiscalYear===year);need(matches.length===1);const c=matches[0];need(c.equations.length===7);
+  const rows=b.records.filter(x=>x.fiscalYear===year);
+  const pick=(label,section,role)=>{const m=rows.filter(x=>x.label===label&&x.section===section&&x.aggregationRole===role);need(m.length===1);return m[0];};
+  const wc=pick('Changes in non-cash working capital (Note 9)','cash_flow','component'),op=pick('Operating subtotal','cash_flow','subtotal'),cap=pick('Capital subtotal','cash_flow','subtotal'),inv=pick('Investing subtotal','cash_flow','subtotal'),net=pick('Net (decrease) increase in cash','cash_flow','balance'),opening=pick('Cash, beginning of year','cash_flow','opening_balance'),closing=pick('Cash, end of year','cash_flow','closing_balance');
+  const operatingRows=rows.filter(x=>x.section==='cash_flow'&&x.aggregationRole==='component'&&x.label!=='Purchase of tangible capital assets'&&!['Proceeds on the sale of investments','Purchase of investments','Net purchase of investments - Foundation'].includes(x.label));
+  const components=rows.filter(x=>x.section==='working_capital'&&x.aggregationRole==='component');
+  need(operatingRows.length===6&&components.length===6&&sum(operatingRows)===Number(op.rawValue)&&sum(components)===Number(wc.rawValue)&&sum([op,cap,inv])===Number(net.rawValue)&&sum([opening,net])===Number(closing.rawValue));
+  const eqIds=new Set();
+  for(const e of c.equations){const inputs=e.inputRecordIds.map(id=>byId.get(id)),out=byId.get(e.outputRecordId);need(!eqIds.has(e.id)&&e.operation==='sum_equals'&&inputs.length>0&&new Set(e.inputRecordIds).size===inputs.length&&inputs.every(x=>x?.fiscalYear===year)&&out?.fiscalYear===year&&sum(inputs)===Number(out.rawValue)&&e.calculated===out.rawValue&&e.reported===out.rawValue&&e.residual==='0');eqIds.add(e.id);}
+  return {year,operating:Number(op.rawValue),workingCapital:Number(wc.rawValue),capital:Number(cap.rawValue),investing:Number(inv.rawValue),net:Number(net.rawValue),closing:Number(closing.rawValue),sourceIds:rows.map(x=>x.id),workingCapitalComponents:components.map(x=>({label:x.label,value:Number(x.rawValue),id:x.id}))};
+ };
+ const current=period('2025-26'),prior=period('2024-25'),base=current.operating-current.workingCapital;
+ const scenario=(id,wc,investing)=>({id,requiredWorkingCapitalChange:wc-current.workingCapital,assumedWorkingCapital:wc,capital:current.capital,investing,operating:base+wc,net:base+wc+current.capital+investing});
+ const scenarios=[scenario('operating_break_even',-base,current.investing),scenario('net_cash_break_even',-base-current.capital-current.investing,current.investing),scenario('net_cash_break_even_no_investing_inflow',-base-current.capital,0)];
+ return {classification:'conditional_historical_accounting_sensitivity_not_forecast',current,prior,base,scenarios,actualAvailableFunds:null,actualPayment:null,serviceOutcome:null,adopted:false,source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,evidenceId:r.evidenceId,url:b.sourceURL},limits:'Consolidated College and Foundation, source dollars (CAD contextual). Other historical flows are fixed except the explicitly zero net investing assumption. These thresholds are accounting sensitivities, not savings, forecasts, achievable collections, payment deferral advice or evidence of unrestricted cash. No policy adopted.',nextEvidence:['Restricted versus unrestricted cash and investment balances','Receivable and payable aging, grant terms and payment dates','Comparable program delivery costs, enrolment definitions and service outcomes']};
+}
