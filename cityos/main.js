@@ -1463,7 +1463,7 @@ function provincialDepartmentalBudgetPanel(ctx){
   college.addEventListener('toggle',()=>{if(!college.open||collegeStarted||!active(ctx)||!s.isConnected)return;collegeStarted=true;collegeStatus.textContent='Checking the separate institutional statement…';
    loadEvidence('college',context(ctx)).then(doc=>{if(!active(ctx)||!s.isConnected)return;const x=collegeRevenueDecision(doc);
     collegeStatus.textContent='Both historical revenue totals reconcile to their six source components.';
-    college.append(el('p','Provincially labelled revenue rose from '+num(x.prior.provinciallyLabelled)+' to '+num(x.current.provinciallyLabelled)+' source dollars ('+x.prior.provincialSharePercent.toFixed(2)+'% to '+x.current.provincialSharePercent.toFixed(2)+'% of recognized revenue).'),
+    college.append(el('p',`Provincially labelled revenue rose from ${num(x.prior.provinciallyLabelled)} to ${num(x.current.provinciallyLabelled)} source dollars (${x.prior.provincialSharePercent.toFixed(2)}% to ${x.current.provincialSharePercent.toFixed(2)}% of recognized revenue).`),
      el('p','Other recognized revenue changed by '+num(x.otherChange)+'; total revenue changed by '+num(x.change)+' source dollars.'),
      note(x.limits.join(' ')),treasuryTable(['Revenue component','2024–25','2025–26','Change'],x.changes.map(y=>[y.label,y.prior,y.current,y.change])),
      el('h3','Evidence required before changing funding'),append(el('ul'),...x.nextEvidence.map(t=>el('li',t))),
