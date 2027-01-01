@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from code_bundles import bundle_id, digest
 from retain_code import BASE, retain, one_transient_retention_retry
-from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, INLINE_PATHS, MANIFEST, MAX_FILE,
+from workbench_retention import (CURRENT_PATHS, ORIGINAL_PATHS, INLINE_PATHS, PARTITIONED_PREDECESSOR_PATHS, MANIFEST, MAX_FILE,
                                  GENERATED, MAX_GENERATED_CONTEXT, file_limit,
                                  assemble_workbenches, prior_entries, validate_entry)
 
@@ -161,3 +161,18 @@ class WorkbenchRetention(unittest.TestCase):
                     retain(self.root, lambda url,limit: json.dumps(m).encode() if "/release.json?" in url
                            else assets[url.removeprefix(BASE)])
                 self.assertFalse((self.root/"retained-code"/MANIFEST).exists())
+
+    def test_institution_module_preserves_exact_partitioned_predecessor(self):
+        self.assertEqual(CURRENT_PATHS - PARTITIONED_PREDECESSOR_PATHS, {"app/institution.js"})
+        self.assertEqual(PARTITIONED_PREDECESSOR_PATHS, INLINE_PATHS | {"cityos/public-evidence-checkins.js"})
+        old, assets = release(PARTITIONED_PREDECESSOR_PATHS, "pre-college")
+        m = manifest([old], assets)
+        retain(self.root, lambda url,limit: json.dumps(m).encode() if "/release.json?" in url
+               else assets[url.removeprefix(BASE)])
+        combined = dict(self.new_assets)
+        self.assertEqual(assemble_workbenches(self.root,self.current,combined),[self.current,old])
+        self.assertEqual(combined,{**self.new_assets,**assets})
+        for shape in (INLINE_PATHS | {"app/institution.js"}, ORIGINAL_PATHS | {"app/institution.js"}):
+            unsupported, _ = release(shape, "unsupported")
+            with self.assertRaisesRegex(ValueError, "allowlist"):
+                validate_entry(unsupported)
