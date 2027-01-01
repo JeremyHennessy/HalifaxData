@@ -96,6 +96,25 @@ function crossClassificationAttribution(classifications){
  return {classification:'derived_historical_identification_limit',status:'joint_allocation_not_reported',actualSupportCompensation:null,actualSupportCompensationChange:null,savings:null,unit:'thousands_of_Canadian_dollars',sourceFactIds:[...support.flatMap(r=>r.sourceFactIds),...compensation.sourceFactIds],conditionalNonnegativeAllocationBounds:bounds,conditionalAssumption:'All service-by-expense-type cells are nonnegative; mathematical feasible ranges only, not estimates or evidence that actual cells obey this assumption.',requiredEvidence:['Matched cost-centre by expense-type ledger for both years','Reconciled internal allocations and scope changes','Paid staffing hours, compensation composition and purchased-service contracts','Matched service volumes, complexity, quality and access outcomes']};
 }
 
+// Conditional retention of historical below-budget offsets; not a forecast or policy.
+function serviceOffsetStress(rows,total,positive,scenarios){
+ const negative=rows.filter(r=>BigInt(r.actualVsBudget)<0n).sort((a,b)=>a.row-b.row);
+ need(negative.length===2&&negative[0].row===7&&negative[1].row===8&&negative[0].label==='Corporate support'&&negative[1].label==='Research, innovation and discovery','Service offset identity mismatch');
+ const gap=BigInt(total.actualVsBudget),pool=positive.reduce((n,r)=>n+BigInt(r.actualVsBudget),0n);
+ const cases=[0,2,1,3].map(mask=>{
+  const restored=negative.filter((_,i)=>Boolean(mask&(1<<i)));
+  const offsetRestored=restored.reduce((n,r)=>n-BigInt(r.actualVsBudget),0n);
+  const stressedGap=gap+offsetRestored;
+  const results=scenarios.map(s=>{
+   const available=pool-BigInt(s.protectedVariance);
+   const maximum=available<stressedGap?available:stressedGap;
+   return {protectionMask:s.mask,maximumArithmeticReduction:String(maximum),remainingGap:String(stressedGap-maximum),exactClosurePossible:maximum===stressedGap};
+  });
+  return {offsetMask:mask,restoredLabels:restored.map(r=>r.label),offsetRestored:String(offsetRestored),stressedGap:String(stressedGap),exactClosureCount:results.filter(s=>s.exactClosurePossible).length,scenarios:results};
+ });
+ return {classification:'conditional_historical_offset_restoration_not_adopted',offsets:negative.map(r=>({row:r.row,label:r.label,amount:String(-BigInt(r.actualVsBudget)),sourceFactIds:r.sourceFactIds})),cases,actualSavings:null,clinicalEffect:null,clinicalFeasibility:null};
+}
+
 // Source-bound three-column reconciliation; no new transport or clinical attribution.
 function serviceProtectionFrontier(rows,total){
  const need=ok=>{if(!ok)throw Error('Service protection frontier reconciliation mismatch');};
@@ -110,7 +129,7 @@ function serviceProtectionFrontier(rows,total){
   const unprotected=pool-protectedVariance, maximum=unprotected<gap?unprotected:gap;
   return {mask,protectedLabels:protectedRows.map(r=>r.label),protectedRows:protectedRows.map(r=>r.row),protectedVariance:String(protectedVariance),maximumArithmeticReduction:String(maximum),remainingGap:String(gap-maximum),exactClosurePossible:maximum===gap};
  });
- return {classification:'conditional_historical_accounting_not_adopted',unit:'thousands_of_Canadian_dollars',gap:String(gap),positiveVariancePool:String(pool),categories:positive.map(r=>({row:r.row,label:r.label,variance:r.actualVsBudget,sourceFactIds:r.sourceFactIds})),totalSourceFactIds:total.sourceFactIds,scenarios,exactClosureCount:scenarios.filter(s=>s.exactClosurePossible).length,actualSavings:null,serviceEffect:null,clinicalFeasibility:null,limits:['Protected categories and below-budget categories are held at historical recognized expense; other categories may hypothetically reduce only to their own aligned budgets.','This is an arithmetic bound, not an operationally feasible reduction, a spending recommendation, cash, or a simulated adoption.','Matched clinical workload, staffing, fixed commitments, quality, access, equity and safety constraints are required before considering any intervention.']};
+ return {classification:'conditional_historical_accounting_not_adopted',unit:'thousands_of_Canadian_dollars',gap:String(gap),positiveVariancePool:String(pool),categories:positive.map(r=>({row:r.row,label:r.label,variance:r.actualVsBudget,sourceFactIds:r.sourceFactIds})),totalSourceFactIds:total.sourceFactIds,scenarios,offsetStress:serviceOffsetStress(rows,total,positive,scenarios),exactClosureCount:scenarios.filter(s=>s.exactClosurePossible).length,actualSavings:null,serviceEffect:null,clinicalFeasibility:null,limits:['Protected categories and below-budget categories are held at historical recognized expense; other categories may hypothetically reduce only to their own aligned budgets.','This is an arithmetic bound, not an operationally feasible reduction, a spending recommendation, cash, or a simulated adoption.','Matched clinical workload, staffing, fixed commitments, quality, access, equity and safety constraints are required before considering any intervention.']};
 }
 
 export function serviceBudgetBridge(b){
