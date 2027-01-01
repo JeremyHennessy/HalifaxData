@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadEvidence,searchEvidence} from '../cityos/evidence.js';
-import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups,summarizeHealthcareSupplierCoverage,summarizeHealthcareAmountEvidence} from '../cityos/lifecycle-model.js';
+import {recordDossier,supplierDossier,appropriationDossier,utilityDossier,yearEndAuthorizationContext,currentAuthorizationContext,healthcareProcurementContext,summarizeHealthcareProcurement,summarizeHealthcareAwardTiming,summarizeHealthcareTenderGroups,summarizeHealthcareSupplierCoverage,summarizeHealthcareAmountEvidence,summarizeHealthcareDecisionReadiness} from '../cityos/lifecycle-model.js';
 const read=async url=>new Response(await fs.readFile(url));
 const opts={fetcher:read,cutoff:'2026-11-30'};
 test('export checks exact record membership, provenance and unchanged missing values',async()=>{
@@ -83,6 +83,11 @@ test('healthcare procurement coverage is exact-label retained observations, not 
  assert.deepEqual(r.amountEvidence.currentReviewGroups.map(g=>[g.tenderId,g.literalReviewCount]),[['PH26RFPFORPREFILLEDFLUSHSYRINGES',1],['PI26BIOLOGICSANDBIOSIMILARS',15]]);
  assert.equal(r.amountEvidence.verifiedContractPrice,null);assert.equal(r.amountEvidence.verifiedPayment,null);assert.equal(r.amountEvidence.amountAggregationAllowed,false);
  assert.ok(r.rows.every(x=>typeof x.reportedAmountToken==='string'||x.reportedAmountToken===null));
+ assert.deepEqual(r.decisionReadiness.all,{observations:640,flagged:9,incomplete:0,awardBeforeClose:9,awardBeforeStart:8,closeBeforeStart:0});
+ assert.deepEqual(r.decisionReadiness.current,{observations:49,flagged:0,incomplete:0,awardBeforeClose:0,awardBeforeStart:0,closeBeforeStart:0});
+ assert.equal(r.decisionReadiness.flaggedRows.length,9);assert.equal(r.decisionReadiness.followupLeads.length,1);
+ assert.equal(r.decisionReadiness.followupLeads[0].tenderId,'IWK-2026-0201');assert.equal(r.decisionReadiness.followupLeads[0].supplierLabel,'Avondale Construction Limited');assert.equal(r.decisionReadiness.followupLeads[0].verifiedPayment,null);
+ assert.equal(r.decisionReadiness.actualElapsedProcurementTimeVerified,false);
  assert.equal(r.coverage[3].distinctTenderStrings,50);assert.equal(r.healthAndCareAuthorizationSourceDollars,'187323000');
  assert.ok(r.rows.every(x=>x.qualifiedContractId===null&&x.qualifiedAuthorizationId===null&&x.verifiedPayment===null));
  assert.equal(r.verifiedPayment,null);assert.equal(r.matchedContractId,null);assert.equal(r.actualExpense,null);assert.equal(r.availableFunding,null);
@@ -136,4 +141,11 @@ test('amount review distinguishes exact tokens, missingness, groups and rejects 
  assert.deepEqual(r,summarizeHealthcareAmountEvidence([...rows].reverse()));
  assert.equal(r.verifiedContractPrice,null);assert.equal(r.verifiedPayment,null);assert.equal(r.amountAggregationAllowed,false);
  for(const bad of [[...rows,rows[0]],[row(9,0)],[row(9,'USD 1')],[row(9,'1','2026-02-30')]])assert.throws(()=>summarizeHealthcareAmountEvidence(bad));
+});
+
+test('chronology and follow-up preserve missingness, overlapping exceptions and supplier unavailability',()=>{
+ const row=(i,a,b,c,t='100')=>({observationId:String(i),sourceRowId:'s'+i,publisherEntityLabel:'A',tenderId:'T'+i,reportedAwardDate:a,reportedStartDate:b,reportedCloseDate:c,reportedAmountToken:t});
+ const rows=[row(1,'2026-04-01','2026-03-01','2026-03-31'),row(2,'2026-04-01','2026-04-03','2026-04-02'),row(3,'2026-04-01',null,'2026-03-31'),row(4,'2026-04-01','2026-04-01','2026-04-01','0')];
+ const supp={links:rows.map(x=>({observationId:x.observationId,sourceRowId:x.sourceRowId,supplierLabel:'S'}))};
+ const d=summarizeHealthcareDecisionReadiness(rows,supp);assert.deepEqual(d.all,{observations:4,flagged:1,incomplete:1,awardBeforeClose:1,awardBeforeStart:1,closeBeforeStart:1});assert.equal(d.followupLeads.length,1);assert.equal(d.followupLeads[0].observationId,'1');assert.deepEqual(d,summarizeHealthcareDecisionReadiness([...rows].reverse(),supp));assert.equal(summarizeHealthcareDecisionReadiness(rows,null).followupLeads,null);assert.throws(()=>summarizeHealthcareDecisionReadiness([...rows,rows[0]],null));assert.throws(()=>summarizeHealthcareDecisionReadiness([row(5,'2026-02-30',null,null)],null));assert.throws(()=>summarizeHealthcareDecisionReadiness(rows,{links:[{observationId:'unknown',sourceRowId:'unknown',supplierLabel:'S'}]}));
 });

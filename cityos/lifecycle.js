@@ -92,6 +92,18 @@ export function appropriationPanel(ctx,opts){
     }
     amountReview.append(list,el('p',a.currentReviewWithoutTenderIdentity+' review observations without an exact tender identity. Individual source row identifiers, raw tokens and shard locations are retained in the dossier.'));
     target.append(el('h4','Can these awards establish contract prices?'),el('p',a.all.literalReviewCount+' of '+a.all.observations+' retained observations have literal amount tokens 0, 1 or 0.01; '+a.current.literalReviewCount+' of '+a.current.observations+' current fiscal-year award observations. Unreported amount fields: '+a.all.unreportedCount+' retained, '+a.current.unreportedCount+' current-year. These are source-token review flags, not proof of prices, placeholders or payments. Other reported amounts are also not verified contract prices.'),amountReview);
+    const review=p.decisionReadiness,chronology=el('details'),exceptions=el('ul');
+    chronology.append(el('summary','Reported chronology exceptions'));
+    for(const row of review.flaggedRows){
+     const item=el('li',row.publisherEntityLabel+' — '+(row.tenderId||'Tender identity unavailable')+': reported open '+(row.reportedStartDate||'unknown')+', close '+(row.reportedCloseDate||'unknown')+', award '+(row.reportedAwardDate||'unknown')+'.');item.style.overflowWrap='anywhere';exceptions.append(item);
+    }
+    chronology.append(exceptions,el('p','Exact observation and source-row identities are included in the dossier. Do not use flagged or incomplete records for unqualified elapsed-time analysis.'));
+    target.append(el('h4','Can these dates support procurement timing decisions?'),el('p',review.all.flagged+' of '+review.all.observations+' retained observations have reported date-order exceptions; '+review.current.flagged+' of '+review.current.observations+' current fiscal-year award observations. Incomplete date triples: '+review.all.incomplete+' retained, '+review.current.incomplete+' current-year. These are reported-data exceptions, not evidence of misconduct or verified actual elapsed times.'),chronology);
+    const follow=el('div'),leads=review.followupLeads;
+    follow.append(el('h4','Which current awards should be investigated first?'),el('p',leads===null?'Supplier associations unavailable; follow-up leads cannot be determined.':leads.length+' current award observations have a single retained supplier label, exact tender identity, complete ordered reported dates and no literal amount review flag. These are investigation leads only, not verified contracts.'));
+    if(leads!==null){const list=el('ul');for(const lead of leads){const item=el('li',lead.tenderId+' — '+lead.supplierLabel+' ('+lead.publisherEntityLabel+'); reported award '+lead.reportedAwardDate+'.');item.style.overflowWrap='anywhere';list.append(item);}follow.append(list);}
+    follow.append(el('p','Next evidence: executed agreement and amendments, matched funding and invoice/payment records, accepted delivery and measured service outcome. No payment or delivery is established.'));
+    target.append(follow);
    },ctx,'Export procurement coverage dossier');
    procurement.s.id='healthcare-procurement-coverage';out.append(procurement.s);
   }else out.append(notice('2026–27 authorization comparison unavailable at this evidence cutoff or failed exact verification.'));

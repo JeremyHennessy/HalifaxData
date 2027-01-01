@@ -231,6 +231,34 @@ export function summarizeHealthcareAmountEvidence(rows){
  return {classification:'literal_amount_token_review_not_price_or_payment',all,current,currentReviewWithoutTenderIdentity,currentReviewGroups,amountAggregationAllowed:false,verifiedContractPrice:null,verifiedPayment:null};
 }
 
+export function summarizeHealthcareDecisionReadiness(rows,supplierCoverage){
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ const key=r=>JSON.stringify([r.observationId,r.sourceRowId]);
+ const current=d=>d!==null&&d>='2026-04-01'&&d<'2027-04-01';
+ const links=new Map(),seen=new Set(),flags=[],leads=[];
+ for(const a of supplierCoverage?.links??[]){const k=key(a);if(!links.has(k))links.set(k,[]);links.get(k).push(a.supplierLabel);}
+ const bins=()=>({observations:0,flagged:0,incomplete:0,awardBeforeClose:0,awardBeforeStart:0,closeBeforeStart:0});
+ const all=bins(),fy=bins();
+ for(const r of rows){
+  const k=key(r);if(typeof r.observationId!=='string'||!r.observationId||typeof r.sourceRowId!=='string'||!r.sourceRowId||seen.has(k))throw Error('Exact unique chronology observation required');seen.add(k);
+  const a=r.reportedAwardDate,b=r.reportedStartDate,c=r.reportedCloseDate;
+  if([a,b,c].some(d=>d!==null&&!valid(d)))throw Error('Invalid chronology date');
+  const issues=[];
+  if(a!==null&&c!==null&&a<c)issues.push('awardBeforeClose');
+  if(a!==null&&b!==null&&a<b)issues.push('awardBeforeStart');
+  if(c!==null&&b!==null&&c<b)issues.push('closeBeforeStart');
+  const incomplete=[a,b,c].includes(null);
+  const add=x=>{x.observations++;if(issues.length)x.flagged++;if(incomplete)x.incomplete++;for(const issue of issues)x[issue]++;};
+  add(all);if(current(a))add(fy);
+  if(issues.length)flags.push({observationId:r.observationId,sourceRowId:r.sourceRowId,publisherEntityLabel:r.publisherEntityLabel,tenderId:r.tenderId,reportedAwardDate:a,reportedStartDate:b,reportedCloseDate:c,issues});
+  const token=r.reportedAmountToken,labels=links.get(k);
+  if(current(a)&&supplierCoverage!==null&&labels?.length===1&&!incomplete&&!issues.length&&typeof token==='string'&&/^-?\d+(?:\.\d+)?$/.test(token)&&!['0','1','0.01'].includes(token)&&typeof r.tenderId==='string'&&r.tenderId.trim())leads.push({observationId:r.observationId,sourceRowId:r.sourceRowId,publisherEntityLabel:r.publisherEntityLabel,tenderId:r.tenderId,supplierLabel:labels[0],reportedAwardDate:a,executedContractId:null,verifiedPayment:null,acceptedDelivery:null});
+ }
+ if([...links.keys()].some(k=>!seen.has(k)))throw Error('Supplier association outside scoped rows');
+ const order=(a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0;
+ return {classification:'reported_chronology_and_investigation_leads_not_contracts',all,current:fy,flaggedRows:flags.sort(order),followupLeads:supplierCoverage===null?null:leads.sort(order),actualElapsedProcurementTimeVerified:false,verifiedPayment:null};
+}
+
 export async function healthcareProcurementContext(opts){
  const [auth,doc]=await Promise.all([currentAuthorizationContext(opts),loadEvidence('tenders',opts)]);
  const labels=new Set(summarizeHealthcareProcurement([]).map(r=>r.label)),rows=[],archiveKeys=new Set();
@@ -241,5 +269,5 @@ export async function healthcareProcurementContext(opts){
  const coverage=summarizeHealthcareProcurement(rows);
  let supplierCoverage=null,supplierEvidence=null;
  try{const s=await loadEvidence('suppliers',opts);need(s.bundle.records.length===s.bundle.recordCount&&new Set(s.bundle.records.map(r=>r.supplierLabel)).size===s.bundle.reviewedLabelCount,'Supplier label population mismatch');supplierCoverage=summarizeHealthcareSupplierCoverage(rows,s.bundle.records,archiveKeys);supplierEvidence=ref(s);}catch(e){if(opts.signal?.aborted)throw e;}
- return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc),...(supplierEvidence?[supplierEvidence]:[])],supplierCoverage,supplierCoverageStatus:supplierCoverage?'exact_retained_associations':'unavailable_or_failed_verification',orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,tenderGroups:summarizeHealthcareTenderGroups(rows),amountEvidence:summarizeHealthcareAmountEvidence(rows),awardTiming:summarizeHealthcareAwardTiming(rows,auth.orderDate,auth.fiscalYear),rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
+ return {...baseReport('healthcare_procurement_coverage',opts.cutoff),evidence:[...auth.evidence,ref(doc),...(supplierEvidence?[supplierEvidence]:[])],supplierCoverage,supplierCoverageStatus:supplierCoverage?'exact_retained_associations':'unavailable_or_failed_verification',orderNumber:auth.orderNumber,orderDate:auth.orderDate,fiscalYear:auth.fiscalYear,healthAndCareAuthorizationSourceDollars:auth.healthAndCareAuthorizationSourceDollars,healthAndCareClauseIds:auth.healthAndCareClauseIds,scanned,scopedObservationCount:rows.length,coverage,tenderGroups:summarizeHealthcareTenderGroups(rows),amountEvidence:summarizeHealthcareAmountEvidence(rows),decisionReadiness:summarizeHealthcareDecisionReadiness(rows,supplierCoverage),awardTiming:summarizeHealthcareAwardTiming(rows,auth.orderDate,auth.fiscalYear),rows,matchedContractId:null,availableFunding:null,actualExpense:null,verifiedPayment:null,measuredOutcome:null,limitations:['Exact reported labels only, including purchasing intermediaries; no alias or legal-entity merger.','Retained award observations are not unique or executed contracts. Award-date fiscal windows are not accounting periods. Zero retained matches does not mean zero procurement.','No authorization-to-contract, expenditure, payment or delivery relationship established. No amount aggregation.']};
 }
