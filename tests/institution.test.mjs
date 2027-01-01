@@ -5,3 +5,17 @@ test('stock dates and flow periods are not interchangeable',()=>{for(const mutat
 test('institution loader accepts exact reviewed source bytes with cancellation',async()=>{const c=new AbortController();const fetcher=async(url,options)=>{assert.equal(options.signal,c.signal);return new Response(fs.readFileSync(url));};assert.equal((await getInstitution(c.signal,fetcher)).bundle.records.length,54);await assert.rejects(()=>getInstitution(c.signal,async url=>new Response(url.endsWith('records.json')?'{}':fs.readFileSync(url))),/checksum/);});
 
 test('coordinated role and date changes cannot relabel an opening stock as spending',()=>{const x=structuredClone(b),r=x.records.find(r=>r.aggregationRole==='opening_balance');r.aggregationRole='component';r.measureType='flow';r.asOf=null;r.periodStart='2025-04-01';r.periodEnd='2026-03-31';assert.throws(()=>validateInstitution(x,review));});
+
+import {collegeRevenueDecision} from '../app/institution.js';
+import {loadEvidence} from '../cityos/evidence.js';
+test('college funding context uses verified native source bytes, separates recognized revenue from cash and respects cutoff',async()=>{
+ const fetcher=async url=>new Response(fs.readFileSync(url));
+ const d=await loadEvidence('college',{cutoff:'2026-12-31',fetcher});
+ const x=collegeRevenueDecision(d);
+ assert.equal(x.current.provinciallyLabelled,217966319);assert.equal(x.prior.provinciallyLabelled,212484833);
+ assert.equal(x.current.total.value,293622862);assert.equal(x.change,-1233676);assert.equal(x.otherChange,-6715162);
+ assert.equal(x.current.provincialSharePercent.toFixed(2),'74.23');assert.equal(x.prior.provincialSharePercent.toFixed(2),'72.06');
+ assert.equal(x.actualPaymentCAD,null);assert.equal(x.serviceOutcome,null);assert.equal(x.receivingDepartmentAmendedEstimateCAD,null);
+ await assert.rejects(()=>loadEvidence('college',{cutoff:'2026-10-27',fetcher}));
+ for(const mutate of [d=>d.receipt.bundleSha256='wrong',d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').paymentEvidence=true,d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').rawValue='0',d=>d.bundle.records.push(d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees')),d=>{let x=d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees');x.rawValue='1';x.rawToken='1';},d=>d.bundle.records.find(x=>x.stage==='audited_statement_actual'&&x.label==='Tuition and fees').perimeter='College only']){const bad=structuredClone(d);mutate(bad);assert.throws(()=>collegeRevenueDecision(bad));}
+});
