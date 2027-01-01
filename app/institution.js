@@ -8,3 +8,30 @@ export function validateInstitution(b,review){if(!exact(b,'top')||['coverage','p
  }if(ids.size!==b.coverage.valueSlots||labels.size!==b.coverage.rows||numeric!==b.coverage.numericValues)throw new Error('Institutional coverage mismatch');return b;}
 export function filterInstitution(rows,{query='',stage='',type=''}={}){const q=query.trim().toLowerCase();return rows.filter(r=>(!q||r.label.toLowerCase().includes(q))&&(!stage||r.stage===stage)&&(!type||r.measureType===type));}
 export async function getInstitution(signal,fetcher=fetch){const review=await verifiedJSON('data/nscc/publication-review.json',null,null,signal,fetcher);if(review.status!=='accepted'||!/^[a-f0-9]{64}$/.test(review.bundleSha256))throw new Error('Institutional review unavailable');return{review,bundle:validateInstitution(await verifiedJSON('data/nscc/records.json',review.bundleSha256,null,signal,fetcher),review)};}
+
+export function collegeRevenueDecision(doc){
+ const b=doc.bundle,receipt=doc.receipt;
+ if(doc.entry?.id!=='college'||b?.schemaVersion!=='nscc-recognized-financials-v1'||receipt?.status!=='accepted'||receipt.bundleSha256!==doc.artifactSha256||b.publication?.reviewId!==receipt.evidenceId||b.publication?.allowed!==true||b.publication?.consequentialAllegation!==false)throw Error('College evidence binding mismatch');
+ const provincial=['Provincial operating grant','PNS - retirement health benefits','Other Provincial government funding'];
+ const other=['Tuition and fees','Contract training and service contracts','Other (Note 7)'];
+ const specs=[['audited_statement_actual','2025-26',1,'2026'],['prior_year_comparative_as_presented','2024-25',2,'2025']];
+ const ids=new Set();
+ const period=([stage,year,index,column])=>{
+  const pick=(label,role)=>{
+   const matches=b.records.filter(x=>x.label===label&&x.stage===stage);
+   if(matches.length!==1)throw Error('College source cell uniqueness mismatch');
+   const x=matches[0],start=Number(year.slice(0,4));
+   if(ids.has(x.id)||!x.id||x.aggregationRole!==role||x.fiscalYear!==year||x.columnAsReported!==column||x.sourceLocator?.columnIndex!==index||x.sourceLocator?.pdfPage!==8||x.sourceLocator?.rowLabel!==label||x.measureType!=='flow'||x.periodStart!==start+'-04-01'||x.periodEnd!==(start+1)+'-03-31'||x.asOf!==null||x.perimeter!=='College and Foundation with inter-company eliminations'||x.basis!=='Consolidated PSAS revenue/expenditure recognition, not cash disbursement'||x.currency!=='CAD'||x.currencyExplicitlySpecified!==false||x.multiplier!==1||x.unit!=='source_dollars'||x.paymentEvidence!==false||x.presence!=='present'||typeof x.rawValue!=='string'||!/^\d+$/.test(x.rawValue)||!Number.isSafeInteger(Number(x.rawValue))||x.rawToken?.replaceAll(',','')!==x.rawValue)throw Error('College comparable revenue cell mismatch');
+   ids.add(x.id);return {id:x.id,label,value:Number(x.rawValue),sourceLocator:x.sourceLocator};
+  };
+  const components=[...provincial,...other].map(label=>pick(label,'component')),total=pick('Total revenue','reported_subtotal');
+  const sum=xs=>xs.reduce((n,x)=>n+x.value,0);
+  const p=sum(components.slice(0,3)),o=sum(components.slice(3));
+  if(p+o!==total.value||total.value<=0||!Number.isSafeInteger(p+o))throw Error('College revenue does not reconcile');
+  return {year,stage,components,total,provinciallyLabelled:p,otherRecognized:o,provincialSharePercent:100*p/total.value};
+ };
+ const [current,prior]=specs.map(period);
+ const changes=current.components.map((x,i)=>({label:x.label,current:x.value,prior:prior.components[i].value,change:x.value-prior.components[i].value,sourceIds:[x.id,prior.components[i].id]}));
+ if(changes.reduce((n,x)=>n+x.change,0)!==current.total.value-prior.total.value)throw Error('College change does not reconcile');
+ return {classification:'historical_recognized_revenue_not_cash',current,prior,changes,change:current.total.value-prior.total.value,provincialChange:current.provinciallyLabelled-prior.provinciallyLabelled,otherChange:current.otherRecognized-prior.otherRecognized,actualPaymentCAD:null,serviceOutcome:null,receivingDepartmentAmendedEstimateCAD:null,source:{artifactSha256:doc.artifactSha256,receiptSha256:doc.receiptSha256,evidenceId:receipt.evidenceId,url:b.sourceURL},limits:['Recognized revenue, not actual provincial payments, appropriation or available cash. Other recognized revenue is not established as exclusively non-government revenue.','Both years use the same consolidated College/Foundation statement and comparative vintage. Source dollars; CAD inferred from context. Budget dash is not zero; no budget composition inferred.','No causal link to enrollment, service capacity, contracts or outcomes established.'],nextEvidence:['Receiving department amended program schedule and authority','Matched actual provincial payments and college grant receipts','Comparable enrollment, completions and program delivery costs']};
+}

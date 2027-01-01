@@ -17,7 +17,7 @@ CODE_FILES=(
     "government/model.js","government/operations-model.js","government/procurement-model.js",
     "government/funding-model.js","government/utility-approval-model.js",
     "app/tenders.js","app/model.js","app/transfers.js","app/budget-tables.js",
-    "app/water-projects.js","app/water-approvals.js",
+    "app/water-projects.js","app/water-approvals.js","app/institution.js",
 )
 GENERATED="cityos/public-context.js"
 EVIDENCE_PARTITION="cityos/public-evidence-checkins.js"
