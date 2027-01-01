@@ -1,6 +1,6 @@
 import {departmentalBudgetBridge,provincialFiscalVariance,provincialRevenueBridge,continuingCareAuthorityContext,continuingCareQueueScenario,continuingCareQueueTarget} from '../app/budget-tables.js';
 import {CATALOG,DOMAINS,entry} from './catalog.js';
-import {collegeRevenueDecision} from '../app/institution.js';
+import {collegeRevenueDecision,collegeLiquidityDecision} from '../app/institution.js';
 import {loadEvidence,available,recordsFor,recordTitle,recordId,preview,matching,searchEvidence,linkedTender,tenderScan,loadResponsibilityIndex,loadResearch,loadAutonomousExperiment,loadLongitudinalExperiment,loadPopulationHistory,loadCitywideExperiment,loadPopulationBenchmark,loadCitywideFrontier,loadCitywideTrajectory,loadSourceOperations,loadOperatingAgenda,loadOperatingWorld,loadMatchedAuthority,loadLinkedGovernment,loadEvidenceCheckins,loadLibraryEvidence,loadReportedEntities,loadHousingSpaContext,loadBudgetApprovalContext,loadCommunityWellbeingContext,loadHomelessnessCountContext,loadSupportiveHousingContext,loadPlanningRequirementsContext,loadDevelopmentPipelineContext,loadPlanningDecisionReview,loadBuildingPermitContext,loadPairedGovernment,loadHousingConstructionContext,loadHousingTransitAccessContext,loadLabourMarketContext,loadGovernmentContinuation,loadUtilityRateContext,loadDevelopmentValueContext,loadPriceIndexContext,loadOperatingReassessment,loadCouncilIntelligenceLeads,loadBudgetDirectionContext,fiscalOptions,illustrativeBill,loadAdaptiveSignalContext,signalBreakEven,loadCouncilDecisionBriefs,loadEngagementCalendar,engagementNoticeStatus,loadTransitDraftBudget,transitDraftStress,transitDraftIncrementRisk,transitReliabilityBenchmark,loadMillCoveContext,millCoveFundingCase,loadMarketStockContext,loadEngagementFollowup,engagementFollowupStatus,loadConstructionPriceContext,constructionCostBridge,loadCouncilCapitalDocket,loadUtilityTrafficNotices,utilityTrafficNoticeStatus,loadBudgetCalendarContext,budgetCalendarStatus,loadMunicipalRoadAdvisory,municipalRoadAdvisoryStatus,serviceBenefitLedger,loadProvincialAffordability,loadNovemberLabourRelease,capitalLifecycleOptions,loadProvincialBudgetEngagement,loadWindsorExchangeContext,loadRobieCorridorReadiness,robieCostEffectiveness,auditRemediationPlan,capitalAuditFollowup,transitRevenueDecisionSlice,loadExecutiveAgenda,loadSchoolTravelResearch,loadHerringCoveDecision,provincialFiscalStress,provincialRepeatedPressure,provincialBudgetProtection,provincialStressedBudgetProtection,provincialBudgetResponseLimits,provincialBudgetFirstYearResponse,historicalOffloadBounds,ambulanceFeeControl,offloadResourceFeasibility} from './evidence.js';
 import {cents,compareAssessmentAlternatives,evaluateMatchedSchoolTravel} from '../government/model.js';
 import {operatingChecks,operatingHistory,operatingExpenditureBridge,operatingRevenueBridge,municipalTransferStress,winterReportReadiness} from '../government/operations-model.js';
@@ -1469,6 +1469,20 @@ function provincialDepartmentalBudgetPanel(ctx){
      el('h3','Evidence required before changing funding'),append(el('ul'),...x.nextEvidence.map(t=>el('li',t))),
      append(el('p'),link('Inspect institutional source cells',docPath('college','records'))),append(el('p'),link('Inspect separate cash/accrual evidence',docPath('cash-bridge'))),append(el('p'),link('Inspect departmental responsibility and budget presentation',docPath('governance'))),
      disclose('Exact source cell identities and reconciliation',x),button('Export college revenue decision evidence',()=>{if(active(ctx)&&s.isConnected)downloadDossier(x,'ns-college-revenue-decision.json');}));
+
+    const liquidity=el('details');liquidity.id='ns-college-liquidity';liquidity.append(el('summary','Cash-flow break-even — what would have to change?'));
+    const ls=status('Open to check the separate reviewed cash-flow evidence.');liquidity.append(ls);let started=false;
+    liquidity.addEventListener('toggle',()=>{if(!liquidity.open||started||!active(ctx)||!s.isConnected)return;started=true;ls.textContent='Checking the cash-flow reconciliation…';
+     loadEvidence('cash-bridge',context(ctx)).then(cash=>{if(!active(ctx)||!s.isConnected)return;const z=collegeLiquidityDecision(cash);const [operating,net,noInvesting]=z.scenarios;
+      ls.textContent='Historical cash flows reconcile; conditional thresholds are not forecasts.';
+      liquidity.append(el('p','Operating cash flow: '+num(z.prior.operating)+' in 2024–25; '+num(z.current.operating)+' in 2025–26 source dollars.'),
+       el('p','Operating break-even requires a working-capital adjustment improvement of '+num(operating.requiredWorkingCapitalChange)+'. Overall cash break-even requires '+num(net.requiredWorkingCapitalChange)+', but operating cash would remain '+num(net.operating)+'.'),
+       el('p','With zero net investing inflow instead of the historical inflow, overall break-even requires '+num(noInvesting.requiredWorkingCapitalChange)+'.'),
+       note(z.limits),el('h3','Evidence needed before a funding decision'),append(el('ul'),...z.nextEvidence.map(t=>el('li',t))),
+       append(el('p'),link('Inspect reviewed cash-flow source cells',docPath('cash-bridge','records'))),
+       disclose('Exact cash-flow source identities and conditional calculations',z),button('Export college cash-flow decision evidence',()=>{if(active(ctx)&&s.isConnected)downloadDossier(z,'ns-college-liquidity.json');}));
+     }).catch(()=>{if(active(ctx)&&s.isConnected)ls.textContent='Cash-flow evidence unavailable at selected cutoff. No threshold inferred.';});
+    });college.append(liquidity);
    }).catch(()=>{if(active(ctx)&&s.isConnected)collegeStatus.textContent='College evidence unavailable at selected cutoff. No financial value inferred.';});
   });s.append(college);
 

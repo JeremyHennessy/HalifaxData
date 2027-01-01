@@ -375,7 +375,16 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.equal(await collegeRevenue.locator('tbody tr').count(),6);assert.ok(await collegeRevenue.getByRole('button',{name:'Export college revenue decision evidence'}).isEnabled());
    assert.equal(await collegeRevenue.getByRole('link',{name:'Inspect institutional source cells'}).getAttribute('href'),'#/evidence/college?section=records');
    {const layout=await collegeRevenue.locator('.treasury-responsive').evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth,display:getComputedStyle(e.querySelector('table')).display,rows:[...e.querySelectorAll('tbody tr')].map(r=>[...r.cells].map(c=>c.textContent)),labels:[...e.querySelectorAll('tbody tr:first-child td')].map(c=>c.dataset.columnLabel),role:e.querySelector('table').getAttribute('role')}));assert.ok(layout.scroll<=layout.client+1,'College revenue components fit without horizontal scrolling');assert.equal(layout.display,width<=700?'block':'table');assert.equal(layout.role,'table');assert.deepEqual(layout.labels,['Revenue component','2024–25','2025–26','Change']);assert.deepEqual(layout.rows,[['Provincial operating grant','175,485,654','178,644,573','3,158,919'],['PNS - retirement health benefits','4,077,700','2,306,714','-1,770,986'],['Other Provincial government funding','32,921,479','37,015,032','4,093,553'],['Tuition and fees','42,992,995','37,069,760','-5,923,235'],['Contract training and service contracts','2,859,747','4,436,102','1,576,355'],['Other (Note 7)','36,518,963','34,150,681','-2,368,282']]);}
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await collegeRevenue.screenshot({path:out+'/published-cityos-college-revenue-'+width+'.png'});await collegeRevenue.locator(':scope > summary').click();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await collegeRevenue.screenshot({path:out+'/published-cityos-college-revenue-'+width+'.png'});
+   const liquidity=collegeRevenue.locator('#ns-college-liquidity');await liquidity.locator(':scope > summary').click();
+   await liquidity.getByText('Historical cash flows reconcile; conditional thresholds are not forecasts.',{exact:true}).waitFor();
+   assert.match(await liquidity.innerText(),/19,018,487.*16,643,757.*-2,374,730.*22,966,651/s);
+   assert.match(await liquidity.innerText(),/not savings, forecasts/);
+   assert.ok(await liquidity.getByRole('button',{name:'Export college cash-flow decision evidence'}).isEnabled());
+   assert.equal(await liquidity.getByRole('link',{name:'Inspect reviewed cash-flow source cells'}).getAttribute('href'),'#/evidence/cash-bridge?section=records');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await liquidity.screenshot({path:out+'/published-cityos-college-liquidity-'+width+'.png'});await liquidity.locator(':scope > summary').click();await collegeRevenue.locator(':scope > summary').click();
+   report.assertions.push('College conditional historical cash-flow thresholds '+width);
    report.assertions.push('College comparable recognized revenue and funding evidence boundaries '+width);
    const careAuthority=nsBudget.locator('#ns-continuing-care-authority');
    await careAuthority.locator(':scope > summary').click();
