@@ -13,6 +13,10 @@ class WorkbenchPublication(unittest.TestCase):
         # Tests supply the known data paths. The actual builder additionally
         # passes only paths returned by all existing independent validators.
         return json.loads((ROOT/"cityos/serve-paths.json").read_text())
+    def test_public_code_dependencies_available_in_loopback(self):
+        # The loopback preview must serve every reviewed static code dependency.
+        self.assertEqual(set(CODE_FILES) - set(self.paths()), set())
+
     def test_public_code_and_neutral_context_exact(self):
         release,assets=workbench_assets(ROOT,self.paths())
         self.assertEqual(len(release["files"]),len(CODE_FILES)+2)

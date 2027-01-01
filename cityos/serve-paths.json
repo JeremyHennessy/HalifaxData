@@ -1,5 +1,6 @@
 [
   "app/budget-tables.js",
+  "app/institution.js",
   "app/model.js",
   "app/tenders.js",
   "app/transfers.js",
