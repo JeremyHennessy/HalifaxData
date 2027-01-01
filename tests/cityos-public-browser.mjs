@@ -937,7 +937,7 @@ const reliability=page.locator('#transit-reliability-benchmark');
    assert.equal(procurementExport.decisionReadiness.flaggedRows.length,9);assert.equal(procurementExport.decisionReadiness.current.incomplete,0);assert.equal(procurementExport.decisionReadiness.actualElapsedProcurementTimeVerified,false);
    assert.equal(procurementExport.decisionReadiness.followupLeads.length,1);assert.equal(procurementExport.decisionReadiness.followupLeads[0].verifiedPayment,null);
    assert.match(await procurement.innerText(),/IWK-2026-0201 — Avondale Construction Limited/);
-   await procurement.getByText('Reported chronology exceptions',{exact:true}).click();assert.equal(await procurement.locator('details').filter({has:procurement.getByText('Reported chronology exceptions',{exact:true})}).locator('li').count(),9);
+   await procurement.getByText('Reported chronology exceptions',{exact:true}).click();assert.equal(await procurement.locator('details').filter({has:page.getByText('Reported chronology exceptions',{exact:true})}).locator('li').count(),9);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    report.assertions.push('Healthcare chronology and exact follow-up evidence '+width);
    report.assertions.push('Healthcare procurement timing and narrow table access '+width);
