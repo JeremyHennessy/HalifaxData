@@ -1,1 +1,0 @@
-{"attemptId":"000001","capture":null,"failureType":"ValueError","finishedAt":"2026-12-01T23:57:03.143916+00:00","httpStatus":null,"requests":["getCubeMetadata"],"reservationId":"d6cdad808ec5543fe58c1275539e47f2c861c1d6036d9c57f98d36d5135d3512","schemaVersion":"statcan-labour-outcome-v1","status":"held"}
