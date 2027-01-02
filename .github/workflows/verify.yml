@@ -17,13 +17,18 @@ permissions:
   contents: read
 jobs:
   test:
+    # Jan 2 PR315 exact candidate completed in ~41m; both production attempts
+    # 164983392869 and 165002318197 cancelled at ~55m12s in npm test.
+    # Retry reached transit feedback at 52m36s vs candidate 34m36s;
+    # candidate had 389.5s remaining. At 1.52x, estimated finish ~62m30s.
+    # Bound aggregate job at 70m; retain all tests and downstream gates.
     # PR263 run 49667152826 twice exhausted the 45-minute aggregate job
     # budget without a reported failing assertion. Retry 153016219166 reached
     # the transit-margin oracle 75s before cancellation; accepted main job
     # 152892891958 needed another 257s after that oracle. Bound the aggregate
     # job at 55 minutes; no test command, individual test, or other gate changes.
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 70
     outputs:
       tested_sha: ${{ steps.tested.outputs.sha }}
     steps:
