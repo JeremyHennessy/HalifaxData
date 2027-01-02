@@ -1,0 +1,908 @@
+{
+  "schemaVersion": "hrm-provincial-profile-research-v1",
+  "classification": "public_numeric_research_transcription_not_independently_admitted",
+  "publisher": "Nova Scotia Department of Municipal Affairs",
+  "title": "Halifax Regional Municipality — Municipal Profile and Financial Condition Indicators Results 2024 to 2025",
+  "landingURL": "https://www.novascotia.ca/documents/municipal-profile-and-financial-condition-indicators-report-2024-2025-halifax-regional-municipality",
+  "sourceURL": "https://www.novascotia.ca/sites/default/files/documents/1-2752/halifax-regional-municipality-municipal-profile-and-financial-condition-indicators-results-2024-2025-municipal-report-en.pdf",
+  "sourcePageCount": 39,
+  "inspectedOn": "2026-12-01",
+  "publishedOn": null,
+  "sourceArtifactSha256": null,
+  "independentReceiptSha256": null,
+  "sourceBytesRetained": false,
+  "sourceRenderedPagesInspected": [
+    12,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+  ],
+  "fiscalLabel": "2024-25",
+  "periodStart": null,
+  "periodEnd": null,
+  "perimeter": "hrm",
+  "stage": "provincial_profile_reported_historical_financial_information_return",
+  "currencyCode": null,
+  "currencyNote": "Canadian municipal report, dollar sign and units displayed; currency code not explicit on selected pages.",
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "collectionAuthorized": false,
+  "highlights": [
+    {
+      "id": "consolidated-revenue",
+      "measure": "Total consolidated revenue",
+      "displayedAmount": "1229.7",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_total_revenue",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "own-source-revenue",
+      "measure": "Own-source revenue excluding government transfers",
+      "displayedAmount": "1147.5",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_subtotal",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "general-operating-revenue",
+      "measure": "Total general operating revenue",
+      "displayedAmount": "1088.0",
+      "displayUnit": "million",
+      "scope": "general_operating_fund",
+      "role": "reported_total_revenue",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "consolidated-expenses",
+      "measure": "Total consolidated expenses",
+      "displayedAmount": "1169.8",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_total_expense",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "general-operating-expenses",
+      "measure": "Total general operating expenses",
+      "displayedAmount": "960.7",
+      "displayUnit": "million",
+      "scope": "general_operating_fund",
+      "role": "reported_total_expense",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "consolidated-annual-surplus",
+      "measure": "Annual consolidated surplus",
+      "displayedAmount": "59.8",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_annual_surplus",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "consolidated-accumulated-surplus",
+      "measure": "Consolidated accumulated surplus",
+      "displayedAmount": "2735.5",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_accumulated_surplus",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "general-operating-annual-surplus",
+      "measure": "Annual general operating surplus",
+      "displayedAmount": "3.5",
+      "displayUnit": "million",
+      "scope": "general_operating_fund",
+      "role": "reported_annual_surplus",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "consolidated-long-term-debt",
+      "measure": "Total consolidated long-term debt",
+      "displayedAmount": "226.9",
+      "displayUnit": "million",
+      "scope": "consolidated",
+      "role": "reported_debt",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "general-capital-long-term-debt",
+      "measure": "General capital fund long-term debt",
+      "displayedAmount": "224.0",
+      "displayUnit": "million",
+      "scope": "general_capital_fund",
+      "role": "reported_debt",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    },
+    {
+      "id": "general-operating-bank-indebtedness",
+      "measure": "General operating fund bank indebtedness",
+      "displayedAmount": "0",
+      "displayUnit": "dollars",
+      "scope": "general_operating_fund",
+      "role": "reported_bank_indebtedness",
+      "fiscalLabel": "2024-25",
+      "sourceLocator": {
+        "printedPage": 13,
+        "pdfPhysicalPage": 16
+      },
+      "sourceCurrencySymbol": "$",
+      "currencyCode": null,
+      "underlyingExactValueVerified": false
+    }
+  ],
+  "groups": [
+    {
+      "id": "consolidated-revenue-detail",
+      "reportedTotalId": "consolidated-revenue",
+      "rows": [
+        {
+          "id": "consolidated-revenue-detail:net-property-taxes-pilt",
+          "measure": "Net property taxes and payments in lieu",
+          "displayedAmount": "843470000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:sales",
+          "measure": "Sales of services",
+          "displayedAmount": "148692000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:own-other",
+          "measure": "Other own-source revenue",
+          "displayedAmount": "104105000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:conditional-transfers",
+          "measure": "Conditional government transfers",
+          "displayedAmount": "67240000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:grants-in-lieu",
+          "measure": "Grants in lieu of taxes",
+          "displayedAmount": "51786000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:unconditional-transfers",
+          "measure": "Unconditional government transfers",
+          "displayedAmount": "14874000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:electric",
+          "measure": "Electric fund revenue",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:services-other-government",
+          "measure": "Services to other governments",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:water-fund",
+          "measure": "Water fund revenue",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-revenue-detail:gbe-net",
+          "measure": "Net income from government business enterprises",
+          "displayedAmount": "-507000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 14,
+            "pdfPhysicalPage": 17
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        }
+      ]
+    },
+    {
+      "id": "general-operating-revenue-detail",
+      "reportedTotalId": "general-operating-revenue",
+      "rows": [
+        {
+          "id": "general-operating-revenue-detail:net-property-taxes-pilt",
+          "measure": "Net property taxes and payments in lieu",
+          "displayedAmount": "843471000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:sales",
+          "measure": "Sales of services",
+          "displayedAmount": "94055000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:own-other",
+          "measure": "Other own-source revenue",
+          "displayedAmount": "66262000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:grants-in-lieu",
+          "measure": "Grants in lieu of taxes",
+          "displayedAmount": "51786000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:conditional-transfers",
+          "measure": "Conditional government transfers",
+          "displayedAmount": "17530000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:unconditional-transfers",
+          "measure": "Unconditional government transfers",
+          "displayedAmount": "14874000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-revenue-detail:services-other-government",
+          "measure": "Services to other governments",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "revenue_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 15,
+            "pdfPhysicalPage": 18
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        }
+      ]
+    },
+    {
+      "id": "consolidated-expense-detail",
+      "reportedTotalId": "consolidated-expenses",
+      "rows": [
+        {
+          "id": "consolidated-expense-detail:transportation",
+          "measure": "Transportation services",
+          "displayedAmount": "378661000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:protective",
+          "measure": "Protective services",
+          "displayedAmount": "303946000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:recreation-culture",
+          "measure": "Recreation and cultural services",
+          "displayedAmount": "188283000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:general-government",
+          "measure": "General government services",
+          "displayedAmount": "176588000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:environmental-health",
+          "measure": "Environmental health services",
+          "displayedAmount": "55162000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:environmental-development",
+          "measure": "Environmental development services",
+          "displayedAmount": "52775000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:extraordinary-special",
+          "measure": "Extraordinary or special items",
+          "displayedAmount": "14408000",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:electric",
+          "measure": "Electric fund expenses",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:public-health",
+          "measure": "Public health services",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "consolidated-expense-detail:water-fund",
+          "measure": "Water fund expenses",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "consolidated",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 16,
+            "pdfPhysicalPage": 19
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        }
+      ]
+    },
+    {
+      "id": "general-operating-expense-detail",
+      "reportedTotalId": "general-operating-expenses",
+      "rows": [
+        {
+          "id": "general-operating-expense-detail:protective",
+          "measure": "Protective services",
+          "displayedAmount": "294904000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:transportation",
+          "measure": "Transportation services",
+          "displayedAmount": "270259000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:general-government",
+          "measure": "General government services",
+          "displayedAmount": "162860000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:recreation-culture",
+          "measure": "Recreation and cultural services",
+          "displayedAmount": "118317000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:environmental-health",
+          "measure": "Environmental health services",
+          "displayedAmount": "51355000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:environmental-development",
+          "measure": "Environmental development services",
+          "displayedAmount": "48604000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:extraordinary-special",
+          "measure": "Extraordinary or special items",
+          "displayedAmount": "14409000",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "general-operating-expense-detail:public-health",
+          "measure": "Public health services",
+          "displayedAmount": "0",
+          "displayUnit": "dollars",
+          "scope": "general_operating_fund",
+          "role": "expense_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 17,
+            "pdfPhysicalPage": 20
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        }
+      ]
+    },
+    {
+      "id": "accumulated-surplus-funds",
+      "reportedTotalId": "consolidated-accumulated-surplus",
+      "rows": [
+        {
+          "id": "accumulated-surplus-funds:general-capital",
+          "measure": "General capital fund, including capital assets",
+          "displayedAmount": "2038.9",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "accumulated-surplus-funds:government-business-enterprises",
+          "measure": "Government business enterprises",
+          "displayedAmount": "312.1",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "accumulated-surplus-funds:operating-reserve",
+          "measure": "Operating reserve fund",
+          "displayedAmount": "265.7",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "accumulated-surplus-funds:capital-reserve",
+          "measure": "Capital reserve fund",
+          "displayedAmount": "163.0",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "accumulated-surplus-funds:other-entities",
+          "measure": "Other entities",
+          "displayedAmount": "1.4",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        },
+        {
+          "id": "accumulated-surplus-funds:general-operating",
+          "measure": "General operating fund",
+          "displayedAmount": "-45.7",
+          "displayUnit": "million",
+          "scope": "consolidated",
+          "role": "accumulated_surplus_component",
+          "fiscalLabel": "2024-25",
+          "sourceLocator": {
+            "printedPage": 18,
+            "pdfPhysicalPage": 21
+          },
+          "sourceCurrencySymbol": "$",
+          "currencyCode": null,
+          "underlyingExactValueVerified": false
+        }
+      ]
+    }
+  ],
+  "sourceNotes": [
+    "Financial highlights printed p13; detailed consolidated and general-operating revenue and expense categories printed pp14–17; accumulated surplus breakdown printed p18; debt printed p19.",
+    "The profile describes consolidated and non-consolidated reporting separately. Selected figures cite the 2024–25 Financial Information Return. The underlying original statements and exact accounting bridge were not obtained.",
+    "Chart values are displayed source numbers, not necessarily exact ledger amounts. Consolidated expenses have a footnote on net treatment of extraordinary/special revenue items.",
+    "Do not sum across scopes or add reserve/asset balances to annual flows. Accumulated surplus is not cash or available spending. Long-term debt is not all liabilities.",
+    "All 52 monetary values were checked visually against rendered publisher pages and extracted text; this is one research pass, not independent final review. No source PDF, chart or extended prose copied into repository.",
+    "Provincial publication rights for a reusable data product are not fully reviewed. Research transcription only; no public-site release or current model input."
+  ]
+}

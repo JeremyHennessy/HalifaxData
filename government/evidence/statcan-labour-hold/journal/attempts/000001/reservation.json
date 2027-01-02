@@ -1,0 +1,1 @@
+{"attemptId":"000001","maxRequests":3,"methods":["getCubeMetadata","getSeriesInfoFromCubePidCoord","getDataFromVectorsAndLatestNPeriods"],"reservedAt":"2026-12-01T23:57:00.660832+00:00","schemaVersion":"statcan-labour-reservation-v1","scopeId":"14c7a63cd3e6636d2ed67950bcadefd5865f2c19be48fed3cf6f48441e05c657","sourceCommit":"77476bc9cd0b80702c7d359d14d93c50a9be09fe"}

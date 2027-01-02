@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "statcan-labour-held-journal-checkpoint-v1",
+  "journalHead": "8ef18bcb765bac1db9e21eeac144b51a8a1b1b0b",
+  "files": {
+    "attempts/000001/outcome.json": {
+      "gitBlob": "cd700998ae8306fdc5d866d822095694b440def2",
+      "bytes": 305
+    },
+    "attempts/000001/reservation.json": {
+      "gitBlob": "4c69c9a2e73b3ba1a0673400b1dc335203a99953",
+      "bytes": 370
+    },
+    "scope.json": {
+      "gitBlob": "07443923a2c869dec880de51776a0ca0e8902adc",
+      "bytes": 1538
+    }
+  }
+}

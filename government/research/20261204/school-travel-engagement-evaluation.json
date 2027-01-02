@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "school-travel-engagement-research-v1",
+  "classification": "manually_reviewed_aggregate_engagement_not_measured_traffic_or_policy",
+  "knownOn": "2026-12-04",
+  "geography": "Halifax Regional Municipality",
+  "sources": {
+    "engagementReport": {
+      "publisher": "Halifax Regional Municipality / Maximum City",
+      "url": "https://engagehalifax.ca/download_file/3476/1144",
+      "publicationDate": null,
+      "physicalPagesReviewed": [
+        4,
+        17,
+        50,
+        70,
+        71
+      ],
+      "supplementaryTextPage": 57
+    },
+    "project": {
+      "publisher": "Halifax Regional Municipality",
+      "url": "https://engagehalifax.ca/AST-baseline-study",
+      "reportedWebinarOn": "2026-09-28"
+    },
+    "award": {
+      "publisher": "Halifax Regional Municipality procurement portal",
+      "url": "https://halifax.bidsandtenders.ca/Module/Tenders/en/Tender/Detail/30a1579a-ce95-46ae-82d0-f7d6d2a0a15a",
+      "bidId": "HRM-2025-0426",
+      "publishedOn": "2025-10-27",
+      "awardedOn": "2025-12-16",
+      "awardSummarySupplier": "Maximum City Inc.",
+      "awardSummaryCents": 8254000,
+      "currency": "CAD",
+      "genericAwardedVendorTableConflicts": true,
+      "actualPaidCents": null,
+      "currentAvailableImplementationFundingCents": null
+    }
+  },
+  "engagement": {
+    "startMonth": "2026-04",
+    "endMonth": "2026-08",
+    "engagementCount": 1157,
+    "surveyResponseCount": 839,
+    "uniquePersonCount": null,
+    "sampling": "convenience_nonprobability",
+    "mainMode": {
+      "page": 17,
+      "figure": "4a",
+      "validResponses": 688,
+      "roundedPercent": {
+        "walkRoll": 34,
+        "privateAutomobile": 27,
+        "schoolBus": 18,
+        "transit": 15,
+        "bicycle": 5,
+        "sharedCar": 1
+      },
+      "activePercent": 39,
+      "activeOrBusTransitPercent": 72
+    },
+    "trafficSafety": {
+      "page": 50,
+      "figure": "5r",
+      "validResponses": 817,
+      "roundedPercent": {
+        "verySafe": 3,
+        "somewhatSafe": 21,
+        "neutral": 9,
+        "somewhatUnsafe": 27,
+        "veryUnsafe": 40
+      },
+      "unsafePercent": 67
+    },
+    "resourcingSupport": {
+      "textPage": 57,
+      "roundedPercent": 75,
+      "validResponses": null
+    }
+  },
+  "pendingNoRetryObservation": {
+    "id": "hrm-school-travel-council-document-render",
+    "url": "https://www.halifax.ca/media/84603",
+    "observedOn": "2026-12-04",
+    "result": "research_renderer_unavailable",
+    "httpStatus": null,
+    "sourceBytesRetained": false,
+    "retryAllowed": false,
+    "collectionAuthorized": false,
+    "evidence": "Prior research handoff PR209 comment 7422240846; not retried in this review",
+    "canonicalRegistrationPending": true
+  },
+  "proposedResponse": {
+    "classification": "independent_unfunded_research_options_not_adopted",
+    "options": [
+      {
+        "id": "A0",
+        "description": "Maintain existing services"
+      },
+      {
+        "id": "A1",
+        "description": "Supervised walking groups"
+      },
+      {
+        "id": "A2",
+        "description": "Timed school-street vehicle access with accessibility and emergency exemptions"
+      },
+      {
+        "id": "A3",
+        "description": "Crossing and sidewalk improvements"
+      }
+    ],
+    "selectedOption": null,
+    "pilotSchools": null,
+    "currentApprovedBudgetCents": null,
+    "actualCouncilMotionVerified": false,
+    "finalFeasibilityStudyVerified": false,
+    "minimumEvidence": [
+      "Matched pilot and comparison school-day aggregate trips before and after, with identical mode definitions and comparable season and measurement windows",
+      "Vehicle counts and speed on pilot and neighboring streets",
+      "Accessibility, school-bus reliability, emergency access and school partner feasibility",
+      "Independent evaluation of pre-trends, selection bias, spillover, sampling uncertainty and implementation costs",
+      "Matched-horizon incremental operating and capital costs, source of funds and jurisdiction"
+    ]
+  },
+  "originalSourceBytesRetained": false,
+  "broadReuseLicenceEstablished": false,
+  "sourceContentPublicationAllowed": false,
+  "personalDataRetained": false,
+  "participantRecordsRetained": false,
+  "representativeEngagementEstablished": false,
+  "empiricalTrafficValidationEstablished": false,
+  "collectionAuthorized": false,
+  "automatedCollectionAuthorized": false,
+  "modelAdmissionAllowed": false,
+  "realWorldActionAllowed": false,
+  "actualDecisionAdopted": false,
+  "simulatedDecisionAdopted": false,
+  "actualLedgerPostings": []
+}

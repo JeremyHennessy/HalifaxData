@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "harbour-bridge-maintenance-research-v1",
+  "classification": "primary_public_notice_text_research_not_qualified_capture_or_current_conditions",
+  "knownOn": "2026-12-06",
+  "publishedOn": "2026-12-04",
+  "publisher": "Halifax Harbour Bridges, division of Link Nova Scotia",
+  "perimeter": "bridge_operator_not_hrm",
+  "source": {
+    "url": "https://halifaxharbourbridges.ca/news/overnight-closures-for-maintenance-on-the-mackay-bridge-planned-in-december/",
+    "method": "public_HTML_text_render",
+    "locator": "dated announcement and separate Monthly Traffic Volumes footer",
+    "rawBytesRetained": false,
+    "sha256": null
+  },
+  "timezone": "America/Halifax",
+  "asset": "MacKay Bridge",
+  "purpose": "Expansion joint maintenance ahead of colder weather",
+  "plannedWindows": [
+    {
+      "start": "2026-12-08T21:00:00-04:00",
+      "end": "2026-12-09T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-09T21:00:00-04:00",
+      "end": "2026-12-10T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-10T21:00:00-04:00",
+      "end": "2026-12-11T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-11T21:00:00-04:00",
+      "end": "2026-12-12T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-12T21:00:00-04:00",
+      "end": "2026-12-13T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-13T21:00:00-04:00",
+      "end": "2026-12-14T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-14T21:00:00-04:00",
+      "end": "2026-12-15T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-15T21:00:00-04:00",
+      "end": "2026-12-16T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    },
+    {
+      "start": "2026-12-16T21:00:00-04:00",
+      "end": "2026-12-17T05:00:00-04:00",
+      "classification": "announced_not_observed"
+    }
+  ],
+  "plannedTotalClosureHours": 72,
+  "reportedConstraints": {
+    "allTrafficClosedOnMacKayDuringWindows": true,
+    "dartmouthBoundDiversion": "Barrington Street",
+    "halifaxBoundHighway111Diversion": "Victoria Road",
+    "princessMargaretBoulevardRampsClosedBothDirections": true,
+    "macdonaldExpectedOpen": true,
+    "macdonaldProhibitedVehicleWeightAboveKg": 3200,
+    "passengerBusException": true
+  },
+  "monthlyFooter": {
+    "label": "NOVEMBER",
+    "year": null,
+    "macKayVehicleCrossings": 2033157,
+    "macdonaldVehicleCrossings": 1160442,
+    "combinedVehicleCrossings": 3193599,
+    "classification": "operator_reported_month_label_only_not_qualified_baseline",
+    "directionAndTimeStratum": null,
+    "vehicleClassBreakdown": null,
+    "sourceLocator": "Monthly Traffic Volumes footer, not dated announcement body"
+  },
+  "comparison": {
+    "classification": "prospective_observational_design_not_validated",
+    "intervention": "announced nightly closure windows",
+    "comparator": "matched open-bridge weekday and clock-time strata before and after works, excluding other closure nights; verify baseline pretrends and separate weekend or event effects",
+    "metrics": [
+      "vehicle crossings by bridge, direction, class and 15-minute interval",
+      "aggregate person travel time across all relevant routes, including buses",
+      "transit reliability and accessibility",
+      "heavy vehicle detour time and distance",
+      "unserved or time-shifted trips",
+      "actual closure minutes and maintenance completion"
+    ],
+    "confounders": [
+      "holiday events and fare-free transit on December 12 if separately authenticated",
+      "weather",
+      "other road works",
+      "incidents",
+      "bus schedules"
+    ],
+    "evaluationRequirements": [
+      "authenticated time-stamped operator counts and closure log",
+      "matched transit aggregate performance and occupancy",
+      "qualified network geography and vehicle restrictions",
+      "maintenance costs and comparable no-action lifecycle risk",
+      "rights, retention and source-specific operational registration before any acquisition"
+    ],
+    "holdout": "prespecify withheld comparable time strata before analysis; report missing or noncomparable strata",
+    "actualClosureHours": null,
+    "actualCompletionOn": null,
+    "measuredDelay": null,
+    "divertedTrips": null,
+    "verifiedMaintenanceCost": null,
+    "noActionLifecycleCost": null,
+    "measuredSafetyEffect": null,
+    "rankedAlternatives": [],
+    "selectedAlternative": null
+  },
+  "broadReuseLicenceEstablished": false,
+  "sourceContentPublicationAllowed": false,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "realWorldActionAllowed": false,
+  "actualLedgerPostings": [],
+  "limitations": [
+    "Rendered factual metadata and original paraphrases only; no source document bytes, broad reuse rights, operational authorization or qualified geometry established.",
+    "Nine planned eight-hour windows are 72 scheduled hours, not observed closure duration or traffic impact.",
+    "The November footer lacks an explicit year and time-of-day or directional denominators. Do not use it to estimate nightly diverted demand, travel delay or causal effects.",
+    "Traffic page text provided qualitative labels but no timestamped direction-specific observations; no live status admitted.",
+    "No comparison to a no-maintenance engineering alternative until residual risk and lifecycle costs are established. No municipal appropriation inferred."
+  ]
+}

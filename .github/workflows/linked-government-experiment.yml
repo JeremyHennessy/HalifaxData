@@ -1,0 +1,30 @@
+name: Bounded linked government continuation experiment
+on:
+  pull_request:
+    paths:
+      - 'government/operating_world_successor_execution.py'
+      - '.github/workflows/linked-government-experiment.yml'
+permissions:
+  contents: read
+concurrency:
+  group: halifaxdata-linked-government-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  execute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute linked synthetic periods four and five in temporary private state
+        run: python3 -m government.operating_world_successor_execution --output "$RUNNER_TEMP/linked-government-result.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linked-government-result
+          path: ${{ runner.temp }}/linked-government-result.json
+          if-no-files-found: error
+          retention-days: 14

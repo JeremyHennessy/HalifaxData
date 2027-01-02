@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fundingBridge} from '../government/bissett-funding-model.js';
+const data=JSON.parse(readFileSync(new URL('../government/research/20261206/bissett-run-funding-context.json',import.meta.url),'utf8'));
+test('primary announcement reconciles; derivative conflicting amount retained',()=>{const r=fundingBridge(data);assert.equal(r.announcedSum,6400000);assert.equal(r.primaryResidual,0);assert.equal(r.secondaryReconstructedSum,7400000);assert.equal(r.secondaryResidual,1000000);});
+test('conditional absence never assigns an actual municipal liability',()=>{for(const [ids,n] of [[[],0],[['federal'],2560000],[['municipal'],2819999],[['utility'],1020001],[['federal','municipal','utility'],6400000]]){const r=fundingBridge(data,ids);assert.equal(r.conditionalUnrealized,n);assert.equal(r.conditionalRemaining,6400000-n);assert.equal(r.actualFundingAvailable,null);assert.equal(r.actualMunicipalLiability,null);assert.equal(r.noActionLifecycleCost,null);assert.deepEqual(r.actualLedgerPostings,[]);assert.equal(r.modelAdmissionAllowed,false);}});
+test('fail closed on authority, amount, perimeter or conflict mutation',()=>{for(const mutate of [x=>x.contributions[0].amount++,x=>x.contributions[1].perimeter='halifax-water',x=>x.currentFundingAvailable=0,x=>x.modelAdmissionAllowed=true,x=>x.sources[2].reportedFederalAmount=2560000,x=>x.actualLedgerPostings.push({amount:1})]){const x=structuredClone(data);mutate(x);assert.throws(()=>fundingBridge(x));}for(const ids of [['federal','federal'],['unknown'],null])assert.throws(()=>fundingBridge(data,ids));});

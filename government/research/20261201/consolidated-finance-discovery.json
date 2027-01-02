@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "consolidated-finance-source-discovery-v1",
+  "classification": "unadmitted_catalogue_research",
+  "observedOn": "2026-12-01",
+  "title": "Municipal Fiscal Statistics - Consolidated Revenues and Expenses by Municipality",
+  "publisher": "Government of Nova Scotia",
+  "datasetId": "shcq-4v93",
+  "catalogueURL": "https://open.canada.ca/data/en/dataset/cfbfcfe6-5507-9ea9-9c60-83f595b2defb",
+  "publisherURL": "https://data.novascotia.ca/datasets/shcq-4v93",
+  "indexedOfficialCSVResource": "https://data.novascotia.ca/api/views/shcq-4v93/rows.csv?accessType=DOWNLOAD",
+  "catalogueReportedCoverage": {
+    "start": "2016-04-01",
+    "end": "2024-03-31"
+  },
+  "catalogueReportedLicence": "Open Government Licence – Nova Scotia",
+  "observations": [
+    "Indexed catalogue identifies a historical FIR aggregate, not a current audited financial position.",
+    "Direct catalogue open reported HTTP 403. Publisher landing and metadata could not be rendered; HTTP status unknown.",
+    "No CSV download or source activation attempted. Preserve exact access observations and investigate permitted source route before any operational request."
+  ],
+  "sourceBytesRetained": false,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "currentFinancialPosition": null
+}

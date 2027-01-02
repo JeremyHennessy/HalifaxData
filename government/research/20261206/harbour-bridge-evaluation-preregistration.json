@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "harbour-bridge-evaluation-preregistration-v1",
+  "classification": "prospective_research_design_not_observation_or_authorization",
+  "registeredOn": "2026-12-06",
+  "timezone": "America/Halifax",
+  "inputs": [
+    {
+      "path": "government/research/20261206/harbour-bridge-maintenance-context.json",
+      "gitBlob": "7fbb16a81421ba829bd3e3f9aa02f16fb53d45d9"
+    },
+    {
+      "path": "government/evidence/macdonald-adaptive-signals-2026/transcription.json",
+      "gitBlob": "73ec7184b4f035c2bd53e4d405e02bd45a88cee4"
+    }
+  ],
+  "windowConvention": "21:00 local on listed start date through 05:00 next date; 32 nonoverlapping 15-minute bins; Atlantic standard time",
+  "windows": [
+    {
+      "interventionNight": "2026-12-08",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-24",
+      "baselineHoldoutNight": "2026-12-01",
+      "weekday": 2,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-09",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-25",
+      "baselineHoldoutNight": "2026-12-02",
+      "weekday": 3,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-10",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-26",
+      "baselineHoldoutNight": "2026-12-03",
+      "weekday": 4,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-11",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-27",
+      "baselineHoldoutNight": "2026-12-04",
+      "weekday": 5,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-12",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-28",
+      "baselineHoldoutNight": "2026-12-05",
+      "weekday": 6,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-13",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-29",
+      "baselineHoldoutNight": "2026-12-06",
+      "weekday": 0,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-14",
+      "interventionRole": "initial_estimation",
+      "referenceNight": "2026-11-30",
+      "baselineHoldoutNight": "2026-12-07",
+      "weekday": 1,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-15",
+      "interventionRole": "withheld_intervention_check",
+      "referenceNight": "2026-11-24",
+      "baselineHoldoutNight": "2026-12-01",
+      "weekday": 2,
+      "intervalMinutes": 15,
+      "intervals": 32
+    },
+    {
+      "interventionNight": "2026-12-16",
+      "interventionRole": "withheld_intervention_check",
+      "referenceNight": "2026-11-25",
+      "baselineHoldoutNight": "2026-12-02",
+      "weekday": 3,
+      "intervalMinutes": 15,
+      "intervals": 32
+    }
+  ],
+  "distinctReferenceNights": 7,
+  "distinctBaselineHoldoutNights": 7,
+  "plannedInterventionBins": 288,
+  "initialInterventionBins": 224,
+  "withheldInterventionBins": 64,
+  "plannedReferenceBins": 224,
+  "plannedBaselineHoldoutBins": 224,
+  "eligibility": "Candidate reference dates only; independently confirm both bridges open, actual works, compatible direction/mode/vehicle class, detector coverage, weather and incident conditions, and no major noncomparable event. Baseline week ending Dec 8 05:00 is not wholly elapsed at registration. Do not replace failed matches after seeing outcomes. Missing/invalid bins remain missing; report coverage and reasons.",
+  "primaryOutcome": {
+    "name": "mean aggregate person travel time for comparable complete journeys",
+    "numerator": "sum of person-minutes across matched origin/destination, direction and mode including detour routes",
+    "denominator": "observed comparable person journeys, not vehicle counts",
+    "additional": "report total person-hours, counts, time-shifted/unserved trips and coverage separately; no imputation from monthly crossings"
+  },
+  "analysis": {
+    "baseline": "Estimate weekday/clock-time references using Nov 24–30. Freeze specification before looking at Dec 1–7 baseline holdout. Test against that holdout, reporting bias and absolute error by stratum; do not claim pass without a prespecified practically meaningful tolerance supported by measurement precision.",
+    "intervention": "Initial Dec 8–14 nights and separately withheld Dec 15–16; distinguish scheduled exposure from independently verified closure minutes. No model refit against withheld intervention outcomes; revised protocols versioned. Repeated Tuesday/Wednesday references are shared, not independent replicates; account for clustering by night and reference reuse. No causal attribution without adequate comparison, network coverage and confounder evidence.",
+    "confounders": [
+      "Macdonald corridor adaptive signal pilot and concurrent turn/lane changes: actual site commissioning, dates and effects unknown; no claim signals are active",
+      "Dec 12 possible fare-free transit: separately authenticate or mark unresolved",
+      "weather, incidents, other works, transit schedules, special events and seasonal change"
+    ],
+    "guardrails": [
+      "bus passenger travel time and reliability",
+      "pedestrian accessibility and delay",
+      "heavy-vehicle detour distance/time",
+      "safety exposure",
+      "unserved/time-shifted trips",
+      "no-action maintenance risk and lifecycle cost"
+    ],
+    "decision": "No ranking, adoption or cost claim without qualified observed exposure, denominators, costs, maintenance outcomes and viable alternative; operator accounts separate from HRM."
+  },
+  "sourceCaptureAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "actualObservations": [],
+  "actualEffect": null,
+  "actualCost": null,
+  "independentValidation": null,
+  "limitations": [
+    "No new source request or bytes. Existing research is not qualified capture.",
+    "No actual observation used to choose the date split in this run; unknown prior external observation history.",
+    "Small prospective observational design, not randomized or a powered causal experiment.",
+    "No future actual availability assumed; no detector or route geometry established."
+  ]
+}

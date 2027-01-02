@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "statcan-labour-cma-source-scope-v1",
+  "classification": "new_bounded_public_aggregate_api_scope",
+  "productId": 14100459,
+  "geography": "205",
+  "boundaryVintage": 2021,
+  "measure": "Unemployment rate",
+  "statistic": "Estimate",
+  "title": "Labour force characteristics by census metropolitan area, three-month moving average, seasonally adjusted",
+  "methods": [
+    "getCubeMetadata",
+    "getSeriesInfoFromCubePidCoord",
+    "getDataFromVectorsAndLatestNPeriods"
+  ],
+  "guide": "https://www.statcan.gc.ca/en/developers/wds/user-guide",
+  "licence": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+  "tableURL": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410045901",
+  "policyCheckedOn": "2026-12-01",
+  "policyExpiresOn": "2027-03-01",
+  "cadenceDays": 7,
+  "maxRequests": 3,
+  "legacyHistoryComplete": false,
+  "priorUnresolvedResearch": [
+    {
+      "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261106/t007a-eng.csv",
+      "result": "research_renderer_unsupported_csv_then_raw_download_failed_no_reliable_publisher_http_status",
+      "retryAllowed": false
+    }
+  ],
+  "scopeRule": "Distinct table 14100459, public small-query WDS methods only. No retry or substitution for the failed Daily CSV; preserve all prior publisher holds. If an actual source denial or uncertainty occurs, stop this scope and retain it. No HRM/CMA identity join.",
+  "attribution": "Adapted from Statistics Canada, Table 14-10-0459-01, Labour force characteristics by census metropolitan area, three-month moving average, seasonally adjusted. This does not constitute an endorsement by Statistics Canada of this product."
+}

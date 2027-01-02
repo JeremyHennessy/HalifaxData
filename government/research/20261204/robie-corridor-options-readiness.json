@@ -1,0 +1,238 @@
+{
+  "schemaVersion": "halifaxdata-robie-options-research-v1",
+  "classification": "unadmitted_research_successor_not_a_decision",
+  "id": "robie-corridor-options-readiness-2026-12-04",
+  "knownOn": "2026-12-04",
+  "predecessor": {
+    "id": "robie-transit-engagement-2026-12-03",
+    "revision": 1,
+    "path": "government/research/20261203/council-decision-briefs.json",
+    "blob": "b2a98046255ac466320802f9ceb9ade1431ff7d9"
+  },
+  "scope": "Robie Street transit priority corridor: independent alternatives, public engagement, housing and heritage impacts; segment boundaries require approved design.",
+  "sources": [
+    {
+      "id": "global-robie",
+      "publisher": "Global News",
+      "publishedOn": "2026-12-03",
+      "updatedOn": "2026-12-03",
+      "url": "https://globalnews.ca/news/12177729/robie-street-transit-priority-corridor-expropriation/",
+      "role": "previously retained original reporting; reconfirmed",
+      "facts": [
+        "Reported completion of 30 of 33 property transactions; not authenticated acquisition inventory.",
+        "Reported renewed consultation requests and an expected 2028 construction start."
+      ]
+    },
+    {
+      "id": "gazette-robie",
+      "publisher": "The Dalhousie Gazette",
+      "publishedOn": "2026-12-03",
+      "url": "https://dalgazette.com/news/robie-street-widening-for-transit-route-set-to-destroy-historic-homes/",
+      "role": "separate reporting outlet; direct HTML inspected December 4; shared interview sources may overlap",
+      "facts": [
+        "Additional reporting identifies concerns about heritage, tree removal and tenant rehousing alongside transit benefits.",
+        "A community group projects approximately 70 households affected; not an observed displacement count.",
+        "Article reports a 149 million project estimate and a community group's higher estimate near 200 million; neither cost scope nor price basis independently authenticated."
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "engagement-concern",
+      "sourceIds": [
+        "global-robie",
+        "gazette-robie"
+      ],
+      "classification": "cross_reported_issue_not_representative_opinion"
+    },
+    {
+      "id": "property-transactions",
+      "sourceIds": [
+        "global-robie"
+      ],
+      "classification": "single_source_report",
+      "value": 30,
+      "denominator": 33,
+      "unit": "transactions",
+      "useInModel": false
+    },
+    {
+      "id": "household-impact",
+      "sourceIds": [
+        "gazette-robie"
+      ],
+      "classification": "attributed_stakeholder_projection",
+      "value": 70,
+      "approximate": true,
+      "unit": "households",
+      "useInModel": false
+    },
+    {
+      "id": "reported-project-estimate",
+      "sourceIds": [
+        "gazette-robie"
+      ],
+      "classification": "secondary_report_unverified_scope",
+      "value": 149000000,
+      "unit": "source_dollars",
+      "priceBasis": null,
+      "useInModel": false
+    },
+    {
+      "id": "stakeholder-cost-estimate",
+      "sourceIds": [
+        "gazette-robie"
+      ],
+      "classification": "attributed_stakeholder_estimate",
+      "value": 200000000,
+      "approximate": true,
+      "unit": "source_dollars",
+      "priceBasis": null,
+      "useInModel": false
+    }
+  ],
+  "hold": {
+    "url": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250424tsc1311revised.pdf",
+    "status": "retained_existing_no_retry",
+    "retried": false,
+    "indexedExtractAdmitted": false
+  },
+  "alternatives": [
+    {
+      "id": "A0",
+      "label": "Existing network and committed maintenance",
+      "definition": "Reference case: retain current service and road layout, include unavoidable maintenance and legally committed costs, disclose existing land holdings separately."
+    },
+    {
+      "id": "A1",
+      "label": "Current widening design",
+      "definition": "Obtain exact approved scope and stages; evaluate remaining construction, acquisition obligations, mitigation, renewal and operations rather than treating historical costs as avoidable."
+    },
+    {
+      "id": "A2",
+      "label": "Targeted transit priority within existing right-of-way",
+      "definition": "Evaluate segment-specific bus lanes, signal priority and queue jumps; include general traffic, emergency access, walking, cycling, loading and diversion."
+    },
+    {
+      "id": "A3",
+      "label": "Staged pilot with engagement before irreversible work",
+      "definition": "Evaluate feasible reversible measures with time-bounded consultation and measured comparison; include delay, holding, design, procurement and displacement mitigation costs."
+    }
+  ],
+  "inputs": [
+    {
+      "id": "approved_design",
+      "unit": "versioned project geometry and scope",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "existing_commitments",
+      "unit": "CAD with effective date and legal status",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "remaining_capex",
+      "unit": "CAD by year, same real base year",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "avoidable_land_and_mitigation",
+      "unit": "CAD by year, net of nonrecoverable commitments",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "operations_renewal",
+      "unit": "incremental CAD/year",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "residual_value",
+      "unit": "CAD at common horizon",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "funding_and_authority",
+      "unit": "eligible funding, constraints and verified decision",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "passenger_counts_by_period_direction",
+      "unit": "persons per observation interval",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "matched_travel_times",
+      "unit": "minutes per person-trip, route segment and time window",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "other_mode_and_diversion",
+      "unit": "person-trips and minutes on corridor and adjacent routes",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "safety_and_accessibility",
+      "unit": "exposure-normalized safety and access measures",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "housing_heritage_tree_impacts",
+      "unit": "privacy-safe separate units; observed vs forecast",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "tenant_support_and_engagement",
+      "unit": "coverage and unresolved themes, aggregate counts only",
+      "required": true,
+      "value": null
+    },
+    {
+      "id": "real_discount_rate_and_horizon",
+      "unit": "fraction and years, same for all options",
+      "required": true,
+      "value": null
+    }
+  ],
+  "evaluation": {
+    "baseline": "Freeze approved design, count windows, reference date and network before alternatives are evaluated. Match direction, peak period, season, day type, construction status and service changes. Pre-register exclusions, estimation method, minimum detectable effect and holdout periods using observed variance.",
+    "validation": "Compare against a no-change forecast and independent later observations; report MAE and interval coverage for travel-time prediction, uncertainty of effects and possible displaced delay. No causal attribution from unmatched before/after comparisons.",
+    "financialMethod": "For each option, discount incremental forward capex, mitigation, operating and renewal costs, minus terminal recoverable residual value, relative to A0, using identical real CAD base year, horizon and discount rate. Historical sunk costs remain separately disclosed, never treated as savings. Do not double count land acquisition inside construction totals or include transfers as social resource costs; show municipal net budget and societal resource perspectives separately.",
+    "transportMethod": "Passenger-minutes saved = sum across matched periods and modes of person-trip counts times reference minus alternative travel time, using consistent demand assumptions and transparent induced-demand sensitivity. Report transit and other-mode effects separately before summing; negative benefits remain negative.",
+    "decisionMetric": "For alternatives with positive discounted passenger-minutes saved, incremental present cost / discounted person-hours saved gives cost-effectiveness; otherwise withhold the ratio and report costs and adverse outcomes separately. No monetized benefit-cost ratio without qualified values of time, safety and other monetized benefits.",
+    "guardrails": [
+      "No automatic ranking or recommendation without authority, funding, feasible design, measurement and housing/heritage/accessibility mitigation evidence.",
+      "Unresolved displacement or safety risks are not zero or interchangeable with travel-time gains.",
+      "Evaluate distributional impacts separately for transit riders, other road users, tenants, local businesses and people with mobility needs.",
+      "Consultation design must cover affected populations, accessible formats, independent feedback summaries and a documented response; no actual outreach or representative sentiment claimed."
+    ],
+    "nextAction": "Acquire a current official project scope and acquisition status through independently eligible channels; obtain privacy-safe corridor measurements and cost breakdowns; resolve constraints, preregister and validate an A0/A1/A2/A3 comparison before drafting a costed council decision brief."
+  },
+  "readiness": {
+    "alternativesSpecified": 4,
+    "requiredInputs": 14,
+    "qualifiedInputs": 0,
+    "empiricalModelValidated": false,
+    "actualDecisionAuthenticated": false,
+    "costedComparisonEstablished": false,
+    "preferredOption": null
+  },
+  "collectionAuthorized": false,
+  "modelAdmissionAllowed": false,
+  "originalSourceBytesRetained": false,
+  "realWorldActionAllowed": false,
+  "simulatedPolicyAdopted": false,
+  "actualLedgerPostings": [],
+  "nativePublicationEstablished": false
+}

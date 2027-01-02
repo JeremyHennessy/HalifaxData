@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "harbour-bridge-measurement-source-feasibility-v1",
+  "classification": "indexed_source_discovery_not_capture_or_permission",
+  "reviewedOn": "2026-12-06",
+  "protocol": {
+    "path": "government/research/20261206/harbour-bridge-evaluation-preregistration.json",
+    "gitBlob": "aa8450c296ea99638460f5bba1241c7d1d3b210a"
+  },
+  "accessHistory": {
+    "legacyGitBlob": "27e767a10dd868a8675e8047e599d6b8eb0c746c",
+    "laterGitBlob": "328e7bb33ca6d544925f2ea7d52fff8b9af85e19",
+    "canonicalGovernmentJournal": "cad84d88117f99d25d1644f118abda00f61d3858",
+    "canonicalHistoryComplete": false,
+    "sharedEndpointConcerns": [
+      {
+        "id": "hrm-building-permit-licence",
+        "url": "https://data-hrm.hub.arcgis.com/pages/open-data-licence",
+        "result": "research_renderer_unavailable"
+      },
+      {
+        "id": "hrm-building-permit-item-metadata",
+        "url": "https://www.arcgis.com/sharing/rest/content/items/6cef25e4172e4466a1eb8d3fd794f571?f=pjson",
+        "result": "research_renderer_unavailable"
+      },
+      {
+        "id": "hrm-building-permit-layer-json",
+        "url": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/PPLC_Issued_Building_Permits/FeatureServer/0?f=pjson",
+        "result": "research_renderer_unavailable"
+      }
+    ],
+    "provincialTrafficVolumeRestriction": "ns-provincial-traffic-volume-render",
+    "noHoldCleared": true
+  },
+  "sources": [
+    {
+      "id": "hhb-live-traffic",
+      "publisher": "Halifax Harbour Bridges",
+      "url": "https://halifaxharbourbridges.ca/traffic/",
+      "basis": "public search-index excerpt, no original response capture",
+      "identified": "Four directional bridge traffic displays with qualitative current volume and graphs; publisher's 2023 website announcement identifies live camera/current traffic and interactive flow information.",
+      "supportingURL": "https://halifaxharbourbridges.ca/news/halifax-harbour-bridges-launches-new-corporate-website-retires-hhb-traffic-app/",
+      "historicalBinAvailability": null,
+      "actualClosureLogAvailability": null,
+      "personJourneyAvailability": null,
+      "rightsForAutomatedRetention": null,
+      "acquisitionAuthorized": false,
+      "decisionUse": "Current qualitative traffic context cannot substitute for 15-minute historical observations or measured complete person journeys."
+    },
+    {
+      "id": "hrm-traffic-studies-index",
+      "publisher": "Halifax Regional Municipality",
+      "catalogueURL": "https://data.urbandatacentre.ca/catalogue/halifax-data-mapping-and-analytics-hub-18260e-hrm-traffic-studies",
+      "serviceURL": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/HRM_Traffic_Studies/FeatureServer",
+      "layerURL": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/HRM_Traffic_Studies/FeatureServer/0",
+      "serviceItemId": "8b3b76c83b824c5f8da18047eead1da6",
+      "basis": "indexed catalogue and indexed official REST metadata; not source rows",
+      "reportedCoverage": "2014 to present (catalogue description; not proof of current study coverage)",
+      "catalogueReportedRows": 11083,
+      "catalogueReportedRowCountAsOf": "catalogue accessed 2026-10-18; update 2026-10-22",
+      "geometryType": "esriGeometryPoint",
+      "reportedSpatialReference": 3857,
+      "reportedMaxRecordCount": 2000,
+      "knownFields": [
+        "OBJECTID",
+        "GLOBALID",
+        "FILE_NAME",
+        "FULL_CIVIC",
+        "SURVEYDATE1",
+        "SURVEYDATE2",
+        "YEAR",
+        "EQUIP_TYPE",
+        "DAY_WEEK1",
+        "DAY_WEEK2"
+      ],
+      "licenceLabel": "Open Data Licence",
+      "licenceTextAuthenticated": false,
+      "studyDataContainedInIndex": false,
+      "individualCountFileAccessVerified": false,
+      "coverageOfProtocolNights": null,
+      "sharedEndpointConcern": true,
+      "acquisitionAuthorized": false,
+      "decisionUse": "Potential targeted study locator only; study metadata point cannot establish bridge traffic, actual closure exposure, person time, network coverage or official district geometry."
+    }
+  ],
+  "requirements": [
+    {
+      "measurement": "actual bridge open/closed intervals, direction, duration and restriction changes",
+      "owner": "Halifax Harbour Bridges",
+      "status": "unverified_source_availability"
+    },
+    {
+      "measurement": "15-minute directional aggregate crossing counts and vehicle classes for prespecified dates",
+      "owner": "Halifax Harbour Bridges",
+      "status": "unverified_source_availability"
+    },
+    {
+      "measurement": "matched complete journey person-minutes and person journey counts by mode and direction",
+      "owner": "operator and municipal transport data custodians",
+      "status": "unverified_source_availability"
+    },
+    {
+      "measurement": "transit passenger loads and travel time, diversions, incidents and commissioning dates",
+      "owner": "HRM / Halifax Transit",
+      "status": "unverified_source_availability"
+    },
+    {
+      "measurement": "maintenance implementation cost, asset risk and lifecycle effects",
+      "owner": "bridge operator",
+      "status": "unverified_source_availability"
+    }
+  ],
+  "noRequestsToDiscoveredServiceEndpoints": true,
+  "originalSourceBytesRetained": false,
+  "actualSourceRowsRetained": 0,
+  "actualObservationBinsAdmitted": 0,
+  "collectionAuthorized": false,
+  "publicationAllowed": false,
+  "modelAdmissionAllowed": false,
+  "simulatedDecisionAdopted": false,
+  "actualEffect": null,
+  "actualCost": null,
+  "limitations": [
+    "Search-index metadata is discovery, not verified original source representation or current data.",
+    "Shared ArcGIS publisher root and licence concerns are not proof of denial for the traffic service; no exact held path or alternative API/query attempted.",
+    "No historical download availability or permission established for bridge data. No scraping camera images or personal/vehicle identifiers, no external contact or access request submitted.",
+    "Do not use catalogue row counts, qualitative traffic labels, study point metadata or monthly crossings as observed protocol bins."
+  ]
+}

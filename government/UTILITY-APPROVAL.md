@@ -1,0 +1,7 @@
+# Retained utility approval trace
+
+Optional isolated preview using the exact accepted staff-report parent, three accepted nested decision contexts and preserved Churchill prior artifact/receipt. Six selected projects report ten matter references. Three projects have previously reviewed original decision contexts covering four matter references: Cowie M09997/M10305, Churchill M10687, Akerley M10446. The remaining six references have no retained decision context in this package, not evidence that approval was absent.
+
+Cowie: original estimated total 7,910,000 plus additional 800,000 yields revised 8,710,000; staff budget 8,710,000. Churchill: approved estimate 8,825,000, additional-funding request component 8,218,000, staff budget 9,805,000. Akerley: approval 8,930,000, staff budget 8,520,000. All source dollars, explicit currency code and full accounting basis unestablished. No subtraction as savings/overrun/loss or aggregation of overlapping components. Preserve exact fact IDs, stages and document locators. Current utility balance, asset condition, funding and actual delivery remain unknown.
+
+Parent verification is mandatory. A missing or altered optional context preserves parent facts and other valid contexts; context counts are lower bounds. No absent amount becomes zero. Three unit methods and desktop/mobile/failure journeys authored. No new acquisition, actual ledger posting, publisher modification or release. Full CI and independent visual acceptance required.

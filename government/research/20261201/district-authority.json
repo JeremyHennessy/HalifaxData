@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "district-authority-research-v1",
+  "classification": "source_text_research_not_qualified_geometry_or_current_legal_certification",
+  "inspectedOn": "2026-12-01",
+  "collectionAuthorized": false,
+  "modelAdmissionAllowed": false,
+  "publicationAllowed": false,
+  "decision": {
+    "publisher": "Nova Scotia Utility and Review Board",
+    "case": "2023 NSUARB 229",
+    "matter": "M10924",
+    "documentNumber": "309466",
+    "decisionDate": "2023-12-21",
+    "sourceURL": "https://nsuarb.novascotia.ca/sites/default/files/NSUARB%20Board%20Decision%20-%20Halifax%20Regional%20Municipality%20M10924.pdf",
+    "pageCountAsRendered": 39,
+    "rawSourceSha256": null,
+    "independentReceiptSha256": null,
+    "sourceBytesRetained": false,
+    "screenshotResult": "cache_miss",
+    "inspection": "Publicly indexed and opened extracted text only; screenshot requests for physical pages 1, 3, 38 and 39 failed. Do not describe as visually verified.",
+    "approvedDistrictCount": 16,
+    "councillorsPerDistrict": 1,
+    "countLocators": [
+      {
+        "printedPage": 3,
+        "paragraph": 2
+      },
+      {
+        "printedPage": 38,
+        "paragraph": 95
+      }
+    ],
+    "directedRevisionChecks": [
+      {
+        "id": "prospect-road",
+        "districts": [
+          13
+        ],
+        "description": "Keep Prospect Road, including the Exhibition Park/Ragged Lake segment, in District 13."
+      },
+      {
+        "id": "blue-mountain-birch-cove",
+        "districts": [
+          10,
+          12,
+          16
+        ],
+        "description": "Check the Board-directed revisions around Blue Mountain–Birch Cove Lakes."
+      },
+      {
+        "id": "long-lake",
+        "districts": [
+          11
+        ],
+        "description": "Include the eastern half of Long Lake within District 11."
+      },
+      {
+        "id": "woodside",
+        "districts": [
+          5
+        ],
+        "description": "Check the southeastern extension toward Woodside south of Pleasant Street along the harbour."
+      }
+    ],
+    "revisionLocator": {
+      "printedPage": 3,
+      "paragraph": 2
+    },
+    "orderDependency": {
+      "printedPage": 39,
+      "paragraph": 97,
+      "description": "Final order follows receipt of the revised digital maps; the original proposed map is not the final approved geometry."
+    }
+  },
+  "municipalReport": {
+    "publisher": "Halifax Regional Municipality",
+    "title": "2024 Election Polling Divisions & Tariff of Fees and Expenses",
+    "reportDate": "2024-03-26",
+    "sourceURL": "https://cdn.halifax.ca/sites/default/files/documents/city-hall/regional-council/240326rci07.pdf",
+    "locator": {
+      "printedPage": 2,
+      "section": "Discussion"
+    },
+    "orderDateAsReported": "2024-01-12",
+    "effectiveDateAsReported": "2024-10-19",
+    "inspection": "Indexed official text only; no raw source or visual inspection of this report.",
+    "rawSourceSha256": null
+  },
+  "actualFinalOrderAcquired": false,
+  "finalOrderHash": null,
+  "officialEffectiveIntervalVerified": false,
+  "currentLegalAmendmentHistoryVerified": false,
+  "officialGeometryAcquired": false,
+  "geometryHash": null,
+  "crosswalkVerified": false,
+  "sourceAccessReview": {
+    "decisionTextAvailable": true,
+    "decisionPageRenderUnavailable": true,
+    "decisionRawAcquisitionAttempted": false,
+    "retryRequiresReview": true,
+    "existingRetainedRestrictionsUnchanged": true,
+    "scope": "Cache miss in research viewer is not a reported publisher HTTP denial. No attempt to retrieve geometry or alternate copy."
+  },
+  "limitations": [
+    "Separate regulator decision and municipal report are discovery of historical authority and temporal context, not current legal qualification.",
+    "Final order and revised digital maps, exact official dataset identity, subsequent amendments, licence, full topology and independently reviewed raw bytes remain required.",
+    "Do not use proposed elector estimates as final district populations; electors are not population counts.",
+    "Decision cites 2021 Census population 440071 (printed p5 paragraph 7); previous provincial profile research transcribed 440052. Preserve both source-specific vintages; do not resolve without exact definitions and source review."
+  ]
+}

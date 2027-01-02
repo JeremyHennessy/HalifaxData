@@ -1,0 +1,30 @@
+name: Bounded matched government authority experiment
+on:
+  pull_request:
+    paths:
+      - 'government/operating_world_matched_execution.py'
+      - '.github/workflows/matched-authority-experiment.yml'
+permissions:
+  contents: read
+concurrency:
+  group: halifaxdata-matched-authority-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  execute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute all three matched synthetic periods in temporary private state
+        run: python3 -m government.operating_world_matched_execution --output "$RUNNER_TEMP/matched-authority-result.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-authority-result
+          path: ${{ runner.temp }}/matched-authority-result.json
+          if-no-files-found: error
+          retention-days: 14

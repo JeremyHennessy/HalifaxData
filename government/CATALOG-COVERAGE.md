@@ -1,0 +1,9 @@
+# Retained catalogue coverage, not operational admission
+
+Run `python3 -m government.catalog_coverage --cutoff 2026-11-30` from the repository root. This read-only diagnostic checks the exact frozen catalogue map, all 26 representative artifact SHA-256 identities and exact retained acceptance receipt Git blob identities; the tender index uses its existing index-specific receipt field. It reconstructs the base snapshot and supplemental context before reporting their actual evidence membership. A missing or changed artifact aborts; no transport, database mutation, public output, or permission to refresh.
+
+Expected at cutoff 2026-11-30: six catalogue entries contribute to base historical context, three contribute to supplemental historical context, one is a dependency only, and sixteen are catalogue-only. Two additional accepted context projections are outside these 26 catalogue entries (transit-finance and hrm-audit-context). These are counts of catalogue entries, not all accepted projections, unique publishers, source URLs, or city facts. Grouped stories may have additional optional projections not covered here.
+
+Catalogue-only does not mean unused by the existing watchdog or rejected as public historical evidence. The per-entry disposition records specific obstacles to city model use: different municipal or provincial scope, ambiguous accounting stage, missing HRM allocation, missing source bytes, overlap or unresolved identity. Department counts represent routing only; no inferred district or fiscal allocation. No current actual state or ledger is admitted.
+
+The 139 original source references and historical restrictions remain separately reconciled by source_admission and evidence_recovery. No new source access or current model qualification is claimed. Independent review and exact candidate CI are still required.

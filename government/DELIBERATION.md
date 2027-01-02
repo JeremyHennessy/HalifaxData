@@ -1,0 +1,9 @@
+# Fictional council deliberation and vote record
+
+Offline additive experiment, not actual council procedure, not an actual independent review. Two versioned proposal types persist an explicitly fictional review of an already stored portfolio, then an explicitly fictional ballot of an already stored review. The existing private SQLite schema is unchanged. Replay independently reconstructs the pinned evidence, portfolio, fictional review and fictional vote and rejects a missing exact predecessor. Prior accepted proposal identities are unchanged.
+
+Each legal/finance/science/audit role is assigned an explicit synthetic opinion: not reviewed, assumed no concern, or assumed concern. A fictional recommendation requires all four assumed no-concern opinions, a portfolio fitting the assumed budget, quorum and majority. The fictional rule uses 3–25 declared anonymous seats, quorum and passage both a strict majority of all seats, with yes/no/abstain/absent distinguished. This is invented for testing and not derived from HRM Council rules, actual membership, voting history or law. It is not a policy ranking and does not infer resource or horizon feasibility.
+
+All real independent gates remain not completed, no selected alternative, no actual ledger posting or real-world action. Fictional votes do not establish actual approval, reviewer identity, authority or a current financial baseline. No source access, publication, scheduler, or production change. A privileged writer can construct a wholly alternate valid history unless an independent anchor is later qualified. Test: python3 -m unittest discover -s tests -p test_government_deliberation.py. Exact candidate test results and independent review remain required.
+
+Next: prospectively register comparable policy hypotheses, outcomes, common horizons and data-quality requirements before observing results; separately qualify actual evidence and review identity.

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "citywide-synthetic-trajectory-profile-v1",
+  "classification": "explicit_synthetic_transition_parameters",
+  "periods": 5,
+  "annualHousingEntrants": 10,
+  "annualTransitOnTimeLoss": 120,
+  "annualSupplementalEntrants": {
+    "economy": 12,
+    "safety": 8,
+    "wellbeing": 20,
+    "environment": 15,
+    "water": 8,
+    "culture": 24,
+    "procurement": 10
+  },
+  "budgetRule": "renew_each_period_without_carryover",
+  "facilityCohortRule": "fixed_historical_no_new_entries"
+}
