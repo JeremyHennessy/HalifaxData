@@ -114,6 +114,13 @@ def resolve_parent_info(obj, prior, period):
     # Historical replay and later periods keep the original parent schema.
     from government import operating_world_corrective_public as correction_public
     corrective = prior.get(correction_public.RECORD) if period == 8 else None
+    # A branch-local eighth-period housing alternative cannot silently be
+    # discarded or treated as adopted. Until its disposition is registered,
+    # neither execution nor history replay may advance that branch to nine.
+    if period == 9:
+        need(not any(x["proposal"]["schemaVersion"] == "matched-eighth-housing-recovery-v1"
+                     for x in prior.values()),
+             "Explicit eighth-housing disposition required before period nine")
     return parent_info(obj, corrective=corrective)
 
 

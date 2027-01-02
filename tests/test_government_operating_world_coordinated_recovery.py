@@ -279,6 +279,14 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                     self.assertEqual(restore.rows(archive_db), rows_after)
                     self.assertFalse(housing_recovery.execute(archive_db)["created"])
                     self.assertEqual(restore.rows(archive_db), rows_after)
+                    # Reject silent loss of the recorded branch-local alternative
+                    # before creating any ninth-period snapshot, agenda or ledger.
+                    with self.assertRaisesRegex(ValueError, "Explicit eighth-housing disposition required before period nine"):
+                        progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                            period=9, cutoff="2026-12-14")
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                    self.assertEqual(state.check_history(archive_db), trial["history"])
+                    print("EIGHTH_HOUSING_UNRESOLVED_PROGRESSION_REJECTED", flush=True)
                 finally:
                     archive_db.close()
                 print("EIGHTH_HOUSING_RECOVERY_PRIVATE_TEST_PASSED", trial["record"]["id"], flush=True)
