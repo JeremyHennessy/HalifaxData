@@ -228,6 +228,60 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                         self.assertEqual(state.check_history(archive_db), before_restore)
                     finally:
                         archive_db.close()
+                # Exercise a new same-period housing alternative in the recovered
+                # private branch, preserving the exact 23-record original prefix.
+                from government import operating_world_eighth_housing_recovery as housing_recovery
+                archive_db = state.connect(archive_path)
+                try:
+                    prefix = restore.rows(archive_db)
+                    trial = housing_recovery.execute(archive_db)
+                    self.assertTrue(trial["created"])
+                    self.assertEqual(restore.rows(archive_db)[:23], prefix)
+                    self.assertEqual(trial["history"]["recordCount"], 24)
+                    decision = trial["record"]["proposal"]
+                    self.assertFalse(decision["canonicalAdoption"])
+                    self.assertFalse(decision["carryforwardEstablished"])
+                    self.assertEqual(decision["actualLedgerPostings"], [])
+                    for mode in housing_recovery.MODES:
+                        w = decision["worlds"][mode]
+                        q = p8["worlds"][mode]["proposal"]
+                        self.assertEqual(w["failedCohort"], 4)
+                        self.assertEqual(w["unitCostCents"], 2000000)
+                        self.assertGreaterEqual(w["maximumFeasibleAttempts"], 2)
+                        self.assertEqual(w["selectedAttempts"], 2)
+                        outcome = w["selectedOutcome"]
+                        self.assertEqual(outcome["additionalCompleted"], 1)
+                        self.assertEqual(outcome["additionalAllocationCents"], 4000000)
+                        self.assertEqual(outcome["closingState"]["core"]["housingEligible"], 3)
+                        self.assertEqual(outcome["closingState"]["supplemental"], q["closingState"]["supplemental"])
+                        self.assertEqual(outcome["simulatedBudget"]["allocatedCents"], 57650000)
+                        self.assertEqual(outcome["simulatedBudget"]["unallocatedReservedCents"], 104850000)
+                        self.assertEqual(outcome["resources"]["shared_staff_hours"]["demand"] -
+                                         q["resources"]["shared_staff_hours"]["demand"], 40)
+                        self.assertEqual(outcome["resources"]["shared_equipment_hours"]["demand"] -
+                                         q["resources"]["shared_equipment_hours"]["demand"], 4)
+                        self.assertEqual(outcome["resources"]["shared_servicing_review_slots"]["demand"] -
+                                         q["resources"]["shared_servicing_review_slots"]["demand"], 2)
+                        self.assertEqual(w["alternatives"][0]["targeted"]["additionalCompleted"], 0)
+                        self.assertEqual(w["alternatives"][0]["targeted"]["additionalAllocationCents"], 4000000)
+                        self.assertTrue(all(c["no_retry"]["additionalAllocationCents"] == 0
+                                            for c in w["alternatives"]))
+                        invalid = copy.deepcopy(q)
+                        invalid["programs"]["planning"]["allocatedCents"] += 1
+                        with self.assertRaises(ValueError):
+                            housing_recovery.alternatives(invalid)
+                    rows_after = restore.rows(archive_db)
+                finally:
+                    archive_db.close()
+                archive_db = state.connect(archive_path)
+                try:
+                    self.assertEqual(state.check_history(archive_db), trial["history"])
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                    self.assertFalse(housing_recovery.execute(archive_db)["created"])
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                finally:
+                    archive_db.close()
+                print("EIGHTH_HOUSING_RECOVERY_PRIVATE_TEST_PASSED", trial["record"]["id"], flush=True)
                 print("CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED", eighth.RESULT, flush=True)
                 print("CORRECTIVE_CARRYFORWARD_TEST_PASSED", next_period["record"]["id"], flush=True)
             finally:
