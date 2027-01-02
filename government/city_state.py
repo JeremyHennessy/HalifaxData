@@ -353,6 +353,9 @@ def rebuild_proposal(wrapper, p, *, root=ROOT):
     if version=="incremental-government-period-v1":
         from government import operating_world
         return operating_world.rebuild(wrapper,p,root=root)
+    if version=="matched-eighth-housing-disposition-v1":
+        from government import operating_world_eighth_housing_recovery
+        return operating_world_eighth_housing_recovery.rebuild_disposition(wrapper,p,root=root)
     if version=="matched-eighth-housing-recovery-v1":
         from government import operating_world_eighth_housing_recovery
         return operating_world_eighth_housing_recovery.rebuild(wrapper,p,root=root)
@@ -437,6 +440,9 @@ def check_history(db, *, root=ROOT):
             if p["schemaVersion"]=="matched-government-progression-v1":
                 from government import operating_world_paired_progression
                 operating_world_paired_progression.require_prior_records(p,proposals)
+            if p["schemaVersion"]=="matched-eighth-housing-disposition-v1":
+                from government import operating_world_eighth_housing_recovery
+                operating_world_eighth_housing_recovery.require_disposition_prior(p,proposals)
             if p["schemaVersion"]=="matched-eighth-housing-recovery-v1":
                 from government import operating_world_eighth_housing_recovery
                 operating_world_eighth_housing_recovery.require_prior_records(p,proposals)
@@ -509,6 +515,10 @@ def append(db,kind,obj,*,root=ROOT):
                 from government import operating_world_paired_progression
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
                 operating_world_paired_progression.require_prior_records(p,prior_proposals)
+            if p["schemaVersion"]=="matched-eighth-housing-disposition-v1":
+                from government import operating_world_eighth_housing_recovery
+                prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}
+                operating_world_eighth_housing_recovery.require_disposition_prior(p,prior_proposals)
             if p["schemaVersion"]=="matched-eighth-housing-recovery-v1":
                 from government import operating_world_eighth_housing_recovery
                 prior_proposals={rid:json.loads(body) for rid,body in db.execute("SELECT record_id,body FROM records WHERE kind=\'proposal\'")}

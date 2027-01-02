@@ -287,6 +287,53 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                     self.assertEqual(restore.rows(archive_db), rows_after)
                     self.assertEqual(state.check_history(archive_db), trial["history"])
                     print("EIGHTH_HOUSING_UNRESOLVED_PROGRESSION_REJECTED", flush=True)
+                    # Resolve explicitly on the isolated recovered branch. Check
+                    # the decline comparator without persisting a conflicting choice.
+                    alternative = trial["record"]
+                    wrapper = json.loads(archive_db.execute(
+                        "SELECT body FROM records WHERE kind='snapshot' AND record_id=?",
+                        (decision["snapshotId"],)).fetchone()[0])
+                    declined = housing_recovery.disposition(wrapper, alternative, "decline")
+                    for mode in housing_recovery.MODES:
+                        w = declined["proposal"]["worlds"][mode]
+                        self.assertEqual(w["outcome"]["closingState"], w["originalClosingState"])
+                        self.assertEqual(w["outcome"]["simulatedBudget"], w["originalBudget"])
+                        self.assertEqual(w["outcome"]["resources"], w["originalResources"])
+                        self.assertEqual(w["outcome"]["additionalSimulatedLedger"], [])
+                    adopted = housing_recovery.execute_disposition(
+                        archive_db, expected_alternative=alternative["id"], choice="adopt")
+                    self.assertTrue(adopted["created"])
+                    self.assertEqual(adopted["history"]["recordCount"], 25)
+                    self.assertEqual(restore.rows(archive_db)[:24], rows_after)
+                    disposition_rows = restore.rows(archive_db)
+                    with self.assertRaises(ValueError):
+                        housing_recovery.execute_disposition(
+                            archive_db, expected_alternative=alternative["id"], choice="decline")
+                    self.assertEqual(restore.rows(archive_db), disposition_rows)
+                    self.assertFalse(housing_recovery.execute_disposition(
+                        archive_db, expected_alternative=alternative["id"], choice="adopt")["created"])
+                    # Reopen prior to continuation; no state is supplied by memory.
+                    archive_db.close()
+                    archive_db = state.connect(archive_path)
+                    self.assertEqual(state.check_history(archive_db), adopted["history"])
+                    ninth = progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                                period=9, cutoff="2026-12-14")
+                    self.assertTrue(ninth["created"])
+                    self.assertEqual(restore.rows(archive_db)[:25], disposition_rows)
+                    parent = ninth["record"]["proposal"]["assumptions"]["parent"]
+                    self.assertEqual(parent["housingCarryforward"]["recordId"], adopted["record"]["id"])
+                    for mode in housing_recovery.MODES:
+                        w = parent["housingCarryforward"]["worlds"][mode]
+                        q = ninth["record"]["proposal"]["worlds"][mode]["proposal"]
+                        self.assertEqual(q["priorClosingState"], w["outcome"]["closingState"])
+                        self.assertEqual(q["priorClosingState"]["core"]["housingEligible"], 3)
+                        self.assertEqual(w["outcome"]["additionalAllocationCents"], 4000000)
+                        self.assertEqual(q["actualLedgerPostings"], [])
+                    self.assertEqual(state.check_history(archive_db), ninth["history"])
+                    self.assertFalse(progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                                        period=9, cutoff="2026-12-14")["created"])
+                    print("EIGHTH_HOUSING_EXPLICIT_DISPOSITION_CARRYFORWARD_TEST_PASSED",
+                          adopted["record"]["id"], ninth["record"]["id"], flush=True)
                 finally:
                     archive_db.close()
                 print("EIGHTH_HOUSING_RECOVERY_PRIVATE_TEST_PASSED", trial["record"]["id"], flush=True)

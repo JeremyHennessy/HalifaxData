@@ -181,3 +181,88 @@ def execute(db, *, root=state.ROOT):
     if len(rows) == 24:
         need(before == after, "Duplicate changed history")
     return {"record": obj, "created": result["created"], "history": after}
+
+
+# Separate immutable disposition: no rewrite of the original pair or alternative.
+DISPOSITION_VERSION = "matched-eighth-housing-disposition-v1"
+
+
+def disposition(wrapper, alternative, choice):
+    need(choice in ("adopt", "decline"), "Explicit adopt or decline required")
+    a = alternative["proposal"]
+    baseline = a["assumptions"]["baseline"]
+    need(alternative == evaluate(wrapper, baseline), "Exact housing alternative required")
+    worlds = {}
+    for mode in MODES:
+        q = baseline["proposal"]["worlds"][mode]["proposal"]
+        w = a["worlds"][mode]
+        outcome = (w["selectedOutcome"] if choice == "adopt" else
+                   next(c["no_retry"] for c in w["alternatives"] if c["realizationBp"] == FLOOR))
+        if choice == "adopt":
+            need(w["selectedAttempts"] > 0 and outcome["additionalCompleted"] >= 1,
+                 "Adoption must meet the declared synthetic objective in both worlds")
+        b0, b1 = q["simulatedBudget"], outcome["simulatedBudget"]
+        extra = outcome["additionalAllocationCents"]
+        need(b1["allocatedCents"] == b0["allocatedCents"] + extra and
+             b1["unallocatedReservedCents"] == b0["unallocatedReservedCents"] - extra and
+             all(b1[k] == b0[k] for k in ("annualEnvelopeCents", "reservedCents", "unassignedCents")) and
+             sum(e["cents"] for e in outcome["additionalSimulatedLedger"]) == extra and
+             outcome["transferCents"] == 0 and outcome["actualLedgerPostings"] == [],
+             "Disposition allocation conservation")
+        worlds[mode] = {"baselineRecordId": w["baselineRecordId"],
+                        "originalClosingState": q["closingState"],
+                        "originalBudget": b0, "originalResources": q["resources"],
+                        "outcome": outcome, "reassessAtSimulatedDate": w["reassessAtSimulatedDate"]}
+    body = {"schemaVersion": DISPOSITION_VERSION,
+            "classification": "explicit_private_synthetic_disposition",
+            "snapshotId": wrapper["id"], "cutoff": a["cutoff"], "period": 8, "mode": None,
+            "baselinePairId": baseline["id"], "alternativeId": alternative["id"],
+            "choice": choice, "assumptions": {"alternative": alternative},
+            "worlds": worlds, "simulatedDecisionAdopted": choice == "adopt",
+            "actualDecisionAdopted": False, "actualOutcomes": None, "actualLedgerPostings": [],
+            "realWorldActionAllowed": False, "collectionAuthorized": False,
+            "publicationAllowed": False, "empiricalModelValidated": False,
+            "scheduledCycleExecutionEstablished": False,
+            "limitations": ["Explicit branch disposition, not observed housing delivery.",
+                            "Adoption relies on the declared synthetic 50% floor; zero completions remain possible.",
+                            "Historical allocations remain period eight; only closing stocks carry to period nine."]}
+    return {"id": state.identity(body), "proposal": body}
+
+
+def rebuild_disposition(wrapper, p, *, root=state.ROOT):
+    return disposition(wrapper, p["assumptions"]["alternative"], p["choice"])
+
+
+def require_disposition_prior(p, prior):
+    a = p["assumptions"]["alternative"]
+    need(prior.get(p["alternativeId"]) == a and
+         prior.get(p["baselinePairId"]) == a["proposal"]["assumptions"]["baseline"] and
+         p["baselinePairId"] == eighth.PAIR and
+         not any(x["proposal"]["schemaVersion"] == DISPOSITION_VERSION and
+                 x["id"] != state.identity(p) for x in prior.values()) and
+         not any(x["proposal"]["schemaVersion"] == "matched-government-progression-v1" and
+                 x["proposal"]["period"] > 8 for x in prior.values()),
+         "Stale, conflicting or late eighth-housing disposition")
+
+
+def execute_disposition(db, *, expected_alternative, choice, root=state.ROOT):
+    """Explicitly resolve the exact stored alternative, with idempotent retries."""
+    before = state.check_history(db, root=root)
+    prior = {rid: json.loads(raw) for rid, raw in
+             db.execute("SELECT record_id,body FROM records WHERE kind='proposal'")}
+    a = prior.get(expected_alternative)
+    need(a is not None and a["proposal"]["schemaVersion"] == VERSION,
+         "Exact stored housing alternative required")
+    row = db.execute("SELECT body FROM records WHERE kind='snapshot' AND record_id=?",
+                     (a["proposal"]["snapshotId"],)).fetchone()
+    need(row is not None, "Exact stored snapshot required")
+    obj = disposition(json.loads(row[0]), a, choice)
+    if obj["id"] in prior:
+        need(prior[obj["id"]] == obj, "Disposition identity collision")
+        return {"record": obj, "created": False, "history": before}
+    require_disposition_prior(obj["proposal"], prior)
+    result = state.append(db, "proposal", obj, root=root)
+    after = state.check_history(db, root=root)
+    need(result["created"] and after["records"][:-1] == before["records"] and
+         after["records"][-1]["id"] == obj["id"], "Disposition append mismatch")
+    return {"record": obj, "created": True, "history": after}
