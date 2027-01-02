@@ -228,6 +228,115 @@ class PersistentCoordinatedRecovery(unittest.TestCase):
                         self.assertEqual(state.check_history(archive_db), before_restore)
                     finally:
                         archive_db.close()
+                # Exercise a new same-period housing alternative in the recovered
+                # private branch, preserving the exact 23-record original prefix.
+                from government import operating_world_eighth_housing_recovery as housing_recovery
+                archive_db = state.connect(archive_path)
+                try:
+                    prefix = restore.rows(archive_db)
+                    trial = housing_recovery.execute(archive_db)
+                    self.assertTrue(trial["created"])
+                    self.assertEqual(restore.rows(archive_db)[:23], prefix)
+                    self.assertEqual(trial["history"]["recordCount"], 24)
+                    decision = trial["record"]["proposal"]
+                    self.assertFalse(decision["canonicalAdoption"])
+                    self.assertFalse(decision["carryforwardEstablished"])
+                    self.assertEqual(decision["actualLedgerPostings"], [])
+                    for mode in housing_recovery.MODES:
+                        w = decision["worlds"][mode]
+                        q = p8["worlds"][mode]["proposal"]
+                        self.assertEqual(w["failedCohort"], 4)
+                        self.assertEqual(w["unitCostCents"], 2000000)
+                        self.assertGreaterEqual(w["maximumFeasibleAttempts"], 2)
+                        self.assertEqual(w["selectedAttempts"], 2)
+                        outcome = w["selectedOutcome"]
+                        self.assertEqual(outcome["additionalCompleted"], 1)
+                        self.assertEqual(outcome["additionalAllocationCents"], 4000000)
+                        self.assertEqual(outcome["closingState"]["core"]["housingEligible"], 3)
+                        self.assertEqual(outcome["closingState"]["supplemental"], q["closingState"]["supplemental"])
+                        self.assertEqual(outcome["simulatedBudget"]["allocatedCents"], 57650000)
+                        self.assertEqual(outcome["simulatedBudget"]["unallocatedReservedCents"], 104850000)
+                        self.assertEqual(outcome["resources"]["shared_staff_hours"]["demand"] -
+                                         q["resources"]["shared_staff_hours"]["demand"], 40)
+                        self.assertEqual(outcome["resources"]["shared_equipment_hours"]["demand"] -
+                                         q["resources"]["shared_equipment_hours"]["demand"], 4)
+                        self.assertEqual(outcome["resources"]["shared_servicing_review_slots"]["demand"] -
+                                         q["resources"]["shared_servicing_review_slots"]["demand"], 2)
+                        self.assertEqual(w["alternatives"][0]["targeted"]["additionalCompleted"], 0)
+                        self.assertEqual(w["alternatives"][0]["targeted"]["additionalAllocationCents"], 4000000)
+                        self.assertTrue(all(c["no_retry"]["additionalAllocationCents"] == 0
+                                            for c in w["alternatives"]))
+                        invalid = copy.deepcopy(q)
+                        invalid["programs"]["planning"]["allocatedCents"] += 1
+                        with self.assertRaises(ValueError):
+                            housing_recovery.alternatives(invalid)
+                    rows_after = restore.rows(archive_db)
+                finally:
+                    archive_db.close()
+                archive_db = state.connect(archive_path)
+                try:
+                    self.assertEqual(state.check_history(archive_db), trial["history"])
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                    self.assertFalse(housing_recovery.execute(archive_db)["created"])
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                    # Reject silent loss of the recorded branch-local alternative
+                    # before creating any ninth-period snapshot, agenda or ledger.
+                    with self.assertRaisesRegex(ValueError, "Explicit eighth-housing disposition required before period nine"):
+                        progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                            period=9, cutoff="2026-12-14")
+                    self.assertEqual(restore.rows(archive_db), rows_after)
+                    self.assertEqual(state.check_history(archive_db), trial["history"])
+                    print("EIGHTH_HOUSING_UNRESOLVED_PROGRESSION_REJECTED", flush=True)
+                    # Resolve explicitly on the isolated recovered branch. Check
+                    # the decline comparator without persisting a conflicting choice.
+                    alternative = trial["record"]
+                    wrapper = json.loads(archive_db.execute(
+                        "SELECT body FROM records WHERE kind='snapshot' AND record_id=?",
+                        (decision["snapshotId"],)).fetchone()[0])
+                    declined = housing_recovery.disposition(wrapper, alternative, "decline")
+                    for mode in housing_recovery.MODES:
+                        w = declined["proposal"]["worlds"][mode]
+                        self.assertEqual(w["outcome"]["closingState"], w["originalClosingState"])
+                        self.assertEqual(w["outcome"]["simulatedBudget"], w["originalBudget"])
+                        self.assertEqual(w["outcome"]["resources"], w["originalResources"])
+                        self.assertEqual(w["outcome"]["additionalSimulatedLedger"], [])
+                    adopted = housing_recovery.execute_disposition(
+                        archive_db, expected_alternative=alternative["id"], choice="adopt")
+                    self.assertTrue(adopted["created"])
+                    self.assertEqual(adopted["history"]["recordCount"], 25)
+                    self.assertEqual(restore.rows(archive_db)[:24], rows_after)
+                    disposition_rows = restore.rows(archive_db)
+                    with self.assertRaises(ValueError):
+                        housing_recovery.execute_disposition(
+                            archive_db, expected_alternative=alternative["id"], choice="decline")
+                    self.assertEqual(restore.rows(archive_db), disposition_rows)
+                    self.assertFalse(housing_recovery.execute_disposition(
+                        archive_db, expected_alternative=alternative["id"], choice="adopt")["created"])
+                    # Reopen prior to continuation; no state is supplied by memory.
+                    archive_db.close()
+                    archive_db = state.connect(archive_path)
+                    self.assertEqual(state.check_history(archive_db), adopted["history"])
+                    ninth = progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                                period=9, cutoff="2026-12-14")
+                    self.assertTrue(ninth["created"])
+                    self.assertEqual(restore.rows(archive_db)[:25], disposition_rows)
+                    parent = ninth["record"]["proposal"]["assumptions"]["parent"]
+                    self.assertEqual(parent["housingCarryforward"]["recordId"], adopted["record"]["id"])
+                    for mode in housing_recovery.MODES:
+                        w = parent["housingCarryforward"]["worlds"][mode]
+                        q = ninth["record"]["proposal"]["worlds"][mode]["proposal"]
+                        self.assertEqual(q["priorClosingState"], w["outcome"]["closingState"])
+                        self.assertEqual(q["priorClosingState"]["core"]["housingEligible"], 3)
+                        self.assertEqual(w["outcome"]["additionalAllocationCents"], 4000000)
+                        self.assertEqual(q["actualLedgerPostings"], [])
+                    self.assertEqual(state.check_history(archive_db), ninth["history"])
+                    self.assertFalse(progression.execute(archive_db, expected_parent=next_period["record"]["id"],
+                                                        period=9, cutoff="2026-12-14")["created"])
+                    print("EIGHTH_HOUSING_EXPLICIT_DISPOSITION_CARRYFORWARD_TEST_PASSED",
+                          adopted["record"]["id"], ninth["record"]["id"], flush=True)
+                finally:
+                    archive_db.close()
+                print("EIGHTH_HOUSING_RECOVERY_PRIVATE_TEST_PASSED", trial["record"]["id"], flush=True)
                 print("CORRECTIVE_EIGHTH_ARCHIVE_IDENTITY_PASSED", eighth.RESULT, flush=True)
                 print("CORRECTIVE_CARRYFORWARD_TEST_PASSED", next_period["record"]["id"], flush=True)
             finally:

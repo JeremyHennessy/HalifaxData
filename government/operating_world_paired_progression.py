@@ -114,13 +114,41 @@ def resolve_parent_info(obj, prior, period):
     # Historical replay and later periods keep the original parent schema.
     from government import operating_world_corrective_public as correction_public
     corrective = prior.get(correction_public.RECORD) if period == 8 else None
-    return parent_info(obj, corrective=corrective)
+    # A branch-local eighth-period housing alternative cannot silently be
+    # discarded or treated as adopted. Until its disposition is registered,
+    # neither execution nor history replay may advance that branch to nine.
+    parent = parent_info(obj, corrective=corrective)
+    if period == 9:
+        from government import operating_world_eighth_housing_recovery as housing
+        alternatives = [x for x in prior.values() if x["proposal"]["schemaVersion"] == housing.VERSION]
+        dispositions = [x for x in prior.values() if x["proposal"]["schemaVersion"] == housing.DISPOSITION_VERSION]
+        if alternatives:
+            need(len(alternatives) == len(dispositions) == 1,
+                 "Explicit eighth-housing disposition required before period nine")
+            a, d = alternatives[0], dispositions[0]
+            dp = d["proposal"]
+            need(d["id"] == state.identity(dp) and dp["alternativeId"] == a["id"] and
+                 dp["baselinePairId"] == obj["id"] and dp["assumptions"]["alternative"] == a,
+                 "Housing disposition predecessor mismatch")
+            for mode in MODES:
+                w = dp["worlds"][mode]
+                need(w["baselineRecordId"] == parent["worlds"][mode]["recordId"] and
+                     w["originalClosingState"] == parent["worlds"][mode]["closingState"],
+                     "Housing disposition world mismatch")
+                parent["worlds"][mode]["closingState"] = w["outcome"]["closingState"]
+            parent["housingCarryforward"] = {"recordId": d["id"], "alternativeId": a["id"],
+                                              "choice": dp["choice"], "knownByDate": dp["cutoff"],
+                                              "worlds": dp["worlds"]}
+        else:
+            need(not dispositions, "Housing disposition without alternative")
+    return parent
 
 
 def evaluate(wrapper, *, parent, agenda, period, root=state.ROOT):
     """Rebuild a single candidate. State admission additionally verifies parent."""
     need(type(parent) is dict and set(parent) in ({"pairId", "period", "cutoff", "worlds"},
-              {"pairId", "period", "cutoff", "worlds", "correctiveCarryforward"})
+              {"pairId", "period", "cutoff", "worlds", "correctiveCarryforward"},
+              {"pairId", "period", "cutoff", "worlds", "housingCarryforward"})
          and identity(parent["pairId"]) and set(parent["worlds"]) == set(MODES),
          "Exact compact predecessor required")
     period = state.integer(period, FIRST, LAST)
@@ -136,6 +164,13 @@ def evaluate(wrapper, *, parent, agenda, period, root=state.ROOT):
         need(period == 8 and carry["recordId"] == correction_public.RECORD
              and carry["knownByDate"] == "2026-12-14" and state.date(cutoff) >= state.date(carry["knownByDate"]),
              "Correction must be known before continuation")
+    if "housingCarryforward" in parent:
+        carry = parent["housingCarryforward"]
+        need(period == 9 and identity(carry["recordId"]) and identity(carry["alternativeId"])
+             and carry["choice"] in ("adopt", "decline") and state.date(cutoff) >= state.date(carry["knownByDate"])
+             and set(carry["worlds"]) == set(MODES) and
+             all(parent["worlds"][mode]["closingState"] == carry["worlds"][mode]["outcome"]["closingState"]
+                 for mode in MODES), "Housing disposition must bind corrected opening stock")
     frozen = world.frozen_agenda(wrapper, agenda, root)
     worlds = {}
     for mode in MODES:
